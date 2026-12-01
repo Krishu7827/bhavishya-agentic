@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: "Speak a task" opens the notch with the mic on; the task runs in a new chat. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="speak_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_mic"
+        android:shortcutShortLabel="@string/shortcut_speak_task_short"
+        android:shortcutLongLabel="@string/shortcut_speak_task_long"
+        android:shortcutDisabledMessage="@string/shortcut_speak_task_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="site.bhavishya.agent"
+            android:targetClass="site.bhavishya.agent.floating.VoiceShortcutActivity" />
+    </shortcut>
+</shortcuts>

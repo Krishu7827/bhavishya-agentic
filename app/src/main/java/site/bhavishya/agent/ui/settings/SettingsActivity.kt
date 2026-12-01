@@ -301,6 +301,16 @@ class SettingsActivity : BaseActivity() {
         subscriptionItem.setTrailingText("Free")
         subscriptionItem.setLeadingIconColor(getColor(R.color.colorTextPrimary))
 
+        // Refer & earn: share your code, friends' sign-ups give both of you extra daily AI
+        val referralItem = userGroup.addMenuItem(
+            leadingIcon = android.R.drawable.ic_menu_share,
+            title = "Refer & earn",
+            onClick = { site.bhavishya.agent.subscription.ReferralActivity.start(this) },
+            showDivider = false
+        )
+        referralItem.setTrailingText("Extra AI")
+        referralItem.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+
         // Update subscription status asynchronously (network on IO via PremiumManager)
         lifecycleScope.launch {
             if (authSession.state.value !is site.bhavishya.agent.auth.AuthSession.State.Available) return@launch

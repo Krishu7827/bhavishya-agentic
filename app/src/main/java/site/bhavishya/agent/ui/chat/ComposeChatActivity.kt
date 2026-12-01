@@ -40,8 +40,10 @@ class ComposeChatActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "ComposeChatActivity"
-        private const val EXTRA_TASK = "task"
+        const val EXTRA_TASK = "task"
         private const val EXTRA_CHAT = "chat"
+        /** With EXTRA_TASK: start the task in a new chat (app-icon "Speak a task" shortcut). */
+        const val EXTRA_NEW_CHAT = "new_chat"
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -159,6 +161,13 @@ class ComposeChatActivity : ComponentActivity() {
         FloatingCircleManager.onVoiceTask = { text ->
             // No permission sheet here: the user is in another app; sendTask reports what is missing.
             runOnUiThread { taskFlowController.sendTask(text) }
+        }
+        // App-icon long-press "Speak a task": same flow, but in a fresh chat thread.
+        FloatingCircleManager.onVoiceTaskNewChat = { text ->
+            runOnUiThread {
+                if (!appViewModel.isTaskRunning()) newChat()
+                taskFlowController.sendTask(text)
+            }
         }
 
         // The notch island stays up everywhere until the user closes it with ✕.
@@ -320,6 +329,7 @@ class ComposeChatActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         FloatingCircleManager.onVoiceTask = null
+        FloatingCircleManager.onVoiceTaskNewChat = null
         chatSessionController.onDestroy()
         executor.shutdown()
     }
@@ -460,6 +470,8 @@ class ComposeChatActivity : ComponentActivity() {
         val chatText = intent?.getStringExtra(EXTRA_CHAT)?.takeIf { it.isNotBlank() }
         val automationText = taskText ?: chatText ?: return
         val isTask = taskText != null
+        val inNewChat = isTask && intent?.getBooleanExtra(EXTRA_NEW_CHAT, false) == true
+        intent?.removeExtra(EXTRA_NEW_CHAT)
         captureExternalAutomationCallback(intent, isTask)
 
         XLog.i(
@@ -471,6 +483,7 @@ class ComposeChatActivity : ComponentActivity() {
         handler.postDelayed(object : Runnable {
             override fun run() {
                 if (isTask) {
+                    if (inNewChat && !appViewModel.isTaskRunning()) newChat()
                     taskFlowController.sendTask(automationText)
                     return
                 }

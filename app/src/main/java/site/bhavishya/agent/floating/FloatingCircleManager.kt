@@ -156,6 +156,16 @@ object FloatingCircleManager {
     @Volatile
     var onVoiceTask: ((String) -> Unit)? = null
 
+    /**
+     * Like [onVoiceTask], but the spoken task must start in a fresh chat (launcher shortcut).
+     * ComposeChatActivity sets it; when the chat screen isn't alive the task opens it instead.
+     */
+    @Volatile
+    var onVoiceTaskNewChat: ((String) -> Unit)? = null
+
+    /** The current listening session came from the app-icon shortcut: its task goes to a new chat. */
+    @Volatile private var voiceIntoNewChat = false
+
     // ==================== Visibility ====================
 
     fun canDrawOverlays(context: Context = BhavishyaApplication.instance): Boolean =
@@ -582,6 +592,27 @@ object FloatingCircleManager {
 
     // ==================== Voice ====================
 
+    /**
+     * App-icon long-press → "Speak a task": open the island, turn the mic on, and run what the
+     * user says in a new chat. Returns false when the island can't be drawn (overlay permission).
+     */
+    fun startVoiceInNewChat(): Boolean {
+        if (!canDrawOverlays() || suspendedForSecureApp) return false
+        ThreadUtils.runOnUiThread {
+            if (BhavishyaApplication.appViewModelInstance.isTaskRunning()) {
+                forceShow()
+                showNotice("A task is running", "Stop it first, then long-press the app icon again to speak a new one.")
+                return@runOnUiThread
+            }
+            if (currentState == State.LISTENING) return@runOnUiThread // already listening
+            questionLatch?.let { return@runOnUiThread } // the agent is waiting for an answer; don't hijack it
+            voiceIntoNewChat = true
+            forceShow()
+            startVoice()
+        }
+        return true
+    }
+
     private fun startVoice() {
         val app = appRef ?: BhavishyaApplication.instance
         if (currentState != State.LISTENING) stateBeforeListening = currentState
@@ -639,6 +670,7 @@ object FloatingCircleManager {
     }
 
     fun onVoiceError(message: String) = ThreadUtils.runOnUiThread {
+        voiceIntoNewChat = false
         if (questionLatch != null && stateBeforeListening == State.QUESTION) {
             panelExpanded = true
             setState(State.QUESTION)
@@ -657,6 +689,7 @@ object FloatingCircleManager {
     }
 
     fun onVoiceCancelled() = ThreadUtils.runOnUiThread {
+        voiceIntoNewChat = false
         if (currentState != State.LISTENING) return@runOnUiThread
         val back = stateBeforeListening.takeIf { it != State.LISTENING } ?: State.IDLE
         panelExpanded = back == State.QUESTION || back == State.NOTICE
@@ -667,6 +700,7 @@ object FloatingCircleManager {
         val app = BhavishyaApplication.instance
         val vm = BhavishyaApplication.appViewModelInstance
         if (vm.isTaskRunning()) {
+            voiceIntoNewChat = false
             onVoiceError("A task is already running. Stop it first.")
             return
         }
@@ -680,6 +714,11 @@ object FloatingCircleManager {
     private fun dispatchVoiceTask(task: String) {
         XLog.i(TAG, "voice task: $task")
         setState(State.STARTING)
+        if (voiceIntoNewChat) {
+            voiceIntoNewChat = false
+            dispatchToNewChat(task)
+            return
+        }
         try {
             val handler = onVoiceTask
             if (handler != null) {
@@ -691,6 +730,27 @@ object FloatingCircleManager {
             }
         } catch (e: Exception) {
             XLog.e(TAG, "dispatchVoiceTask failed", e)
+            setErrorState(e.message ?: "Couldn't start the task.")
+        }
+    }
+
+    /** Shortcut tasks: a fresh chat thread in the open chat screen, or open the chat screen with it. */
+    private fun dispatchToNewChat(task: String) {
+        try {
+            val handler = onVoiceTaskNewChat
+            if (handler != null) {
+                handler(task)
+            } else {
+                val app = BhavishyaApplication.instance
+                app.startActivity(
+                    Intent(app, site.bhavishya.agent.ui.chat.ComposeChatActivity::class.java)
+                        .putExtra(site.bhavishya.agent.ui.chat.ComposeChatActivity.EXTRA_TASK, task)
+                        .putExtra(site.bhavishya.agent.ui.chat.ComposeChatActivity.EXTRA_NEW_CHAT, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                )
+            }
+        } catch (e: Exception) {
+            XLog.e(TAG, "dispatchToNewChat failed", e)
             setErrorState(e.message ?: "Couldn't start the task.")
         }
     }
@@ -708,6 +768,7 @@ object FloatingCircleManager {
                 },
                 NotchChip("Cancel") {
                     pendingVoiceTask = null
+                    voiceIntoNewChat = false
                     setState(State.IDLE)
                 }
             )
@@ -724,6 +785,7 @@ object FloatingCircleManager {
                     mainHandler.postDelayed(this, 700)
                 } else {
                     pendingVoiceTask = null
+                    voiceIntoNewChat = false
                     setErrorState("Screen access is still off, so I couldn't start.")
                 }
             }

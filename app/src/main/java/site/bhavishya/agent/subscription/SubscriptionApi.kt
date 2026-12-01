@@ -68,6 +68,13 @@ class SubscriptionApi {
     fun cancel(token: String, refund: Boolean): SubscriptionStatus =
         SubscriptionStatus.from(call("POST", "/subscription/cancel", token, JSONObject().put("refund", refund)))
 
+    /** The user's referral code and bonus. Creates the code on first call. */
+    fun getReferral(token: String): ReferralInfo = ReferralInfo.from(call("GET", "/referral", token))
+
+    /** A new user enters a friend's code; both get extra daily AI. Throws with the server's reason. */
+    fun applyReferral(token: String, code: String): ReferralInfo =
+        ReferralInfo.from(call("POST", "/referral/apply", token, JSONObject().put("code", code)))
+
     private fun call(method: String, path: String, token: String?, body: JSONObject? = null): JSONObject {
         val builder = Request.Builder().url(baseUrl + path).header("Accept", "application/json")
         if (token != null) builder.header("Authorization", "Bearer $token")
@@ -187,6 +194,33 @@ data class UsageInfo(
     val resetsAt: Long?
 ) {
     val exhausted: Boolean get() = percentUsed >= 100
+}
+
+/** Server view of the user's referral code and the extra daily AI it earned. */
+data class ReferralInfo(
+    val code: String,
+    val referredCount: Int,
+    val bonusTokensPerDay: Long,
+    val bonusDays: Int,
+    val bonusUntil: Long?,
+    val usedCode: Boolean,
+    val canApply: Boolean,
+    val applyUntil: Long?
+) {
+    val bonusActive: Boolean get() = (bonusUntil ?: 0L) > System.currentTimeMillis()
+
+    companion object {
+        fun from(json: JSONObject) = ReferralInfo(
+            code = json.getString("code"),
+            referredCount = json.optInt("referredCount", 0),
+            bonusTokensPerDay = json.optLong("bonusTokensPerDay", 0),
+            bonusDays = json.optInt("bonusDays", 0),
+            bonusUntil = json.optStringOrNull("bonusUntil")?.let(::parseInstant),
+            usedCode = json.optBoolean("usedCode", false),
+            canApply = json.optBoolean("canApply", false),
+            applyUntil = json.optStringOrNull("applyUntil")?.let(::parseInstant)
+        )
+    }
 }
 
 data class ScheduledSubscription(val id: String, val planId: String, val plan: String?, val startsAt: Long?)

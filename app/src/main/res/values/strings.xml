@@ -257,4 +257,6 @@
     <string name="notch_cd_close">Hide</string>
     <string name="notch_open_chat">Open chat</string>
     <string name="notch_hint_mic">Tap mic for next task</string>
+    <string name="shortcut_speak_task_short">Speak a task</string>
+    <string name="shortcut_speak_task_long">Speak a task (new chat)</string>
 </resources>

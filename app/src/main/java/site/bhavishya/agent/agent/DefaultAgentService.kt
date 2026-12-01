@@ -28,6 +28,7 @@ import dev.langchain4j.data.message.ChatMessage
 import dev.langchain4j.data.message.SystemMessage
 import dev.langchain4j.data.message.ToolExecutionResultMessage
 import dev.langchain4j.data.message.UserMessage
+import site.bhavishya.agent.agent.llm.ScreenshotVision
 import dev.langchain4j.agent.tool.ToolExecutionRequest
 import java.io.File
 import java.util.LinkedList
@@ -314,7 +315,7 @@ class DefaultAgentService : AgentService {
             when (msg) {
                 is AiMessage -> (msg.text()?.length ?: 0) + (msg.toolExecutionRequests()?.sumOf { it.arguments()?.length ?: 0 } ?: 0)
                 is ToolExecutionResultMessage -> msg.text().length
-                is UserMessage -> msg.singleText().length
+                is UserMessage -> ScreenshotVision.textLength(msg)
                 is SystemMessage -> msg.text().length
                 else -> 0
             }
@@ -336,6 +337,9 @@ class DefaultAgentService : AgentService {
                 messages[i] = ToolExecutionResultMessage.from(msg.id(), msg.toolName(), screenPlaceholder)
             }
         }
+
+        // 0b. Screenshots are big: only the most recent one is sent as an image; older ones become text.
+        ScreenshotVision.keepOnlyLatestImage(messages)
 
         // 1. Find indices of all AiMessages; each represents one round
         val aiIndices = messages.indices.filter { messages[it] is AiMessage }
@@ -362,7 +366,7 @@ class DefaultAgentService : AgentService {
             when (msg) {
                 is AiMessage -> (msg.text()?.length ?: 0) + (msg.toolExecutionRequests()?.sumOf { it.arguments()?.length ?: 0 } ?: 0)
                 is ToolExecutionResultMessage -> msg.text().length
-                is UserMessage -> msg.singleText().length
+                is UserMessage -> ScreenshotVision.textLength(msg)
                 is SystemMessage -> msg.text().length
                 else -> 0
             }
@@ -704,6 +708,8 @@ class DefaultAgentService : AgentService {
             // Node IDs in a batch were chosen before any of its actions ran.
             var screenRefreshedInBatch = false
             val recoveryHints = mutableListOf<String>()
+            // Screenshot images can't go inside tool messages; they're added as one user message after the batch.
+            val screenshotPaths = mutableListOf<String>()
             for ((toolIndex, toolRequest) in llmResponse.toolExecutionRequests.withIndex()) {
                 if (cancelled.get()) {
                     callback.onComplete(iterations, BhavishyaApplication.instance.getString(R.string.agent_task_cancel), totalTokens, actualModelName)
@@ -847,6 +853,9 @@ class DefaultAgentService : AgentService {
 
                 // Add tool result to messages
                 messages.add(ToolExecutionResultMessage.from(toolRequest, combinedResultData))
+                if (toolName == "take_screenshot" && result.isSuccess) {
+                    result.data?.takeIf { it.isNotBlank() }?.let { screenshotPaths.add(it) }
+                }
                 XLog.d(TAG, "displayName:$displayName toolName:$toolName")
                 val detection = if (rejectedNodeReference) null else stuckDetector.record(
                     actionFingerprint, freshScreenHash, screenDiffCount,
@@ -876,6 +885,11 @@ class DefaultAgentService : AgentService {
                         else -> recoveryHints.add(detection.recoveryHint)
                     }
                 }
+            }
+            // Tool messages must directly follow the assistant turn, so images go after the whole batch.
+            screenshotPaths.lastOrNull()?.let { path ->
+                ScreenshotVision.imageMessage(path)?.let { messages.add(it) }
+                    ?: XLog.w(TAG, "Screenshot image unavailable for vision: $path")
             }
             recoveryHints.distinct().forEach { messages.add(UserMessage.from(it)) }
             XLog.d(TAG, "Round:$iterations total=$totalTokens thisRound=${llmResponse.tokenUsage?.totalTokenCount()}")

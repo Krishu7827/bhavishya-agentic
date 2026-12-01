@@ -21,6 +21,22 @@ import java.util.Map;
 
 public class TakeScreenshotTool extends BaseTool {
 
+    /** Longest side sent to the model. Phones are ~2400 px tall; 1280 keeps text readable. */
+    private static final int MAX_EDGE_PX = 1280;
+    private static final int JPEG_QUALITY = 75;
+    /** Screenshots are only needed for the current task; keep the cache from growing. */
+    private static final int KEEP_FILES = 10;
+
+    private static void pruneOldScreenshots(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null || files.length < KEEP_FILES) return;
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (int i = 0; i <= files.length - KEEP_FILES; i++) {
+            //noinspection ResultOfMethodCallIgnored
+            files[i].delete();
+        }
+    }
+
     @Override
     public String getName() {
         return "take_screenshot";
@@ -33,12 +49,12 @@ public class TakeScreenshotTool extends BaseTool {
 
     @Override
     public String getDescriptionEN() {
-        return "Take a screenshot of the current screen. Returns the local file path of the saved PNG image. Requires Android 11+ (API 30).";
+        return "See the current screen as an image. The screenshot is attached to your next turn so you can look at it. Use it when get_screen_info does not show what you need: pictures, maps, games, video, canvas/WebView content, unlabeled icons, or to check what the screen really looks like. Prefer get_screen_info for normal text and buttons (cheaper). Requires Android 11+.";
     }
 
     @Override
     public String getDescriptionCN() {
-        return "Take a screenshot of the current screen, save it as a PNG file and return the local file path. Requires Android 11+ (API 30).";
+        return "See the current screen as an image; the screenshot is attached to your next turn. Use it when get_screen_info is not enough (pictures, maps, games, canvas, unlabeled icons). Requires Android 11+.";
     }
 
     @Override
@@ -68,11 +84,22 @@ public class TakeScreenshotTool extends BaseTool {
             File dir = new File(BhavishyaApplication.Companion.getInstance().getCacheDir(), "screenshots");
             if (!dir.exists()) dir.mkdirs();
 
-            String filename = System.currentTimeMillis() + ".png";
+            // Small JPEG: enough detail for the vision model, and keeps each upload ~100-250 KB.
+            int w = bitmap.getWidth(), h = bitmap.getHeight();
+            float scale = Math.min(1f, MAX_EDGE_PX / (float) Math.max(w, h));
+            if (scale < 1f) {
+                Bitmap scaled = Bitmap.createScaledBitmap(bitmap, Math.round(w * scale), Math.round(h * scale), true);
+                if (scaled != bitmap) {
+                    bitmap.recycle();
+                    bitmap = scaled;
+                }
+            }
+            pruneOldScreenshots(dir);
+            String filename = System.currentTimeMillis() + ".jpg";
             File file = new File(dir, filename);
 
             try (FileOutputStream fos = new FileOutputStream(file)) {
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, fos);
             }
             bitmap.recycle();
 

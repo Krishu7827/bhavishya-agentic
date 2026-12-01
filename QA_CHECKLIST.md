@@ -9,6 +9,39 @@ fix deterministic harness/runtime bugs first, keep prompts and skills generic, a
 
 ---
 
+## Vision screenshots, referral codes, "Speak a task" shortcut — 2026-12-02
+
+Designed before running. All need a real device (ADB) + the deployed backend; none are PASS yet.
+
+### Vision (take_screenshot → image to Kimi K2.5)
+- [ ] **VS1. Agent looks at a picture-only screen**: open Google Photos on a photo of a dog → send task "what animal is in this photo?" → logcat shows `take_screenshot` then the answer names the animal (tree has no label for it).
+- [ ] **VS2. Only latest image is sent**: run a task that calls take_screenshot 3+ times → backend `llm_request` log `prompt` stays roughly flat (no growth ~1.5k tokens per old screenshot); app log shows no "Screenshot image unavailable".
+- [ ] **VS3. Screenshot size**: `adb shell run-as site.bhavishya.agent ls -l cache/screenshots` → files are .jpg, ≤ ~300 KB, at most 10 kept.
+- [ ] **VS4. Android 10 / no accessibility**: on API 29 (or accessibility off) the tool returns an error and the task continues with get_screen_info, no crash.
+- [ ] **VS5. Body size through nginx**: screenshot request is not rejected with 413 (nginx `client_max_body_size` ≥ 4m).
+
+### Referral (extra daily tokens)
+- [ ] **RF1. Own code**: Settings → Refer & earn → a 7-char code shows; Copy puts it on the clipboard; Share opens the share sheet with code + Play link.
+- [ ] **RF2. New user applies a friend's code**: account B (≤7 days old) enters A's code → "Code applied" → `/usage` for A and B shows `bonusTokens` 200000 and `limitTokens` = plan + 200000.
+- [ ] **RF3. Second code / own code / bad code**: B applies another code → "already used"; A enters own code → "can't use your own"; random code → "No one has that code". No bonus change.
+- [ ] **RF4. Old account**: account older than 7 days → input box is hidden; POST /referral/apply → 409 APPLY_WINDOW_CLOSED.
+- [ ] **RF5. Stacking + cap**: three friends use A's code → A's bonusUntil moves +7 days each, never more than 90 days ahead.
+- [ ] **RF6. Link**: `adb shell am start -a android.intent.action.VIEW -d "bhavishya://referral?code=ABC2345"` → Refer & earn opens with ABC2345 pre-filled, not applied until the user taps Apply.
+- [ ] **RF7. Offline**: airplane mode → Refer & earn shows the error + Try again, no crash.
+
+### "Speak a task" launcher shortcut
+- [ ] **SV1. Happy path**: home screen → long-press Bhavishya icon → "Speak a task" → notch opens listening, user says "open YouTube" → a NEW chat (sidebar) contains the task, YouTube opens; the user stayed on the home screen until the agent acted.
+- [ ] **SV2. Chat screen killed**: `adb shell am kill site.bhavishya.agent` (or swipe away) → shortcut → speak → chat opens in a new conversation with the task.
+- [ ] **SV3. Task already running**: start a long task → shortcut → notch says "A task is running", mic does NOT open.
+- [ ] **SV4. No overlay permission**: revoke "Display over other apps" → shortcut → toast + overlay settings open; nothing crashes.
+- [ ] **SV5. Mic denied first time**: fresh install → shortcut → mic permission prompt → Deny → notch shows "Microphone is off"; next normal notch voice task goes to the CURRENT chat (flag reset).
+- [ ] **SV6. Cancel**: shortcut → tap outside / back while listening → notch returns to idle; next notch voice task goes to the current chat.
+- [ ] **SV7. Accessibility off**: shortcut → speak → "Turn on screen access" notice → Cancel → next notch voice task goes to the current chat.
+
+### QA Debug Changelog — vision / referral / shortcut
+- [2026-12-02] [PASS] Backend `tsc` build clean with referral + image-aware quota estimate. Build check only.
+- [2026-12-02] [SKIP] Android build not run (no SDK in the authoring environment); VS1–VS5, RF1–RF7, SV1–SV7 pending device QA. Referral endpoints not yet exercised against MongoDB.
+
 ## Google sign-in / mandatory session gate — 2026-11-18
 
 Designed before code. Backend: Express + TypeScript + MongoDB (dedicated `bhavishya_auth` database), Google ID-token verification, one active session (new login revokes previous), short-lived access tokens and rotating refresh tokens. Existing chats/settings stay device-local/shared; no sync. Offline/backend unavailable blocks app/task access with retry. Obtain separate approval before each APK install and device interaction. Google account selection/consent/password/2FA must be completed by the user; never collect tokens in logs or QA artifacts. Full checklist is required because this changes runtime admission/lifecycle.
