@@ -27,14 +27,14 @@
 
 
 # Agent 相关（反射/SPI）
--keep class io.agents.pokeclaw.agent.langchain.http.** { *; }
--keep class io.agents.pokeclaw.agent.** { *; }
+-keep class site.bhavishya.agent.agent.langchain.http.** { *; }
+-keep class site.bhavishya.agent.agent.** { *; }
 
 # Tool 注册（反射）
--keep class io.agents.pokeclaw.tool.** { *; }
+-keep class site.bhavishya.agent.tool.** { *; }
 
 # Channel（钉钉/飞书回调，保留泛型签名）
--keep class io.agents.pokeclaw.channel.** { *; }
+-keep class site.bhavishya.agent.channel.** { *; }
 
 # ============================================================
 # Gson
@@ -124,9 +124,6 @@
 # lookups like nativeCreateConversation can fail with "mid == null".
 # Keep the whole wrapper package stable in release builds.
 # ============================================================
--keep class com.google.ai.edge.litertlm.** { *; }
--keep interface com.google.ai.edge.litertlm.** { *; }
--keepnames class com.google.ai.edge.litertlm.** { *; }
 -keepclasseswithmembernames class * {
     native <methods>;
 }

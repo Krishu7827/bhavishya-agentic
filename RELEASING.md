@@ -13,9 +13,9 @@ Generate one long-lived release keystore and keep it outside the repo.
 Recommended local inputs:
 
 ```bash
-export KEYSTORE_FILE=/absolute/path/to/pokeclaw-release.keystore
+export KEYSTORE_FILE=/absolute/path/to/bhavishya-release.keystore
 export KEYSTORE_PASSWORD=...
-export KEY_ALIAS=pokeclaw-release
+export KEY_ALIAS=bhavishya-release
 export KEY_PASSWORD=...
 ```
 
@@ -24,7 +24,7 @@ export KEY_PASSWORD=...
 1. environment variables, or
 2. `local.properties`
 
-Do not commit either the keystore or the secrets. Existing keystore names, key aliases, `POKECLAW_VERSION_*` build variables, and the `io.agents.pokeclaw` package are compatibility identifiers, not public branding; do not rename or replace them as part of a documentation update.
+Do not commit either the keystore or the secrets. Existing keystore names, key aliases, `BHAVISHYA_VERSION_*` build variables, and the `site.bhavishya.agent` package are compatibility identifiers, not public branding; do not rename or replace them as part of a documentation update.
 
 ## 2. Mirror the same key into GitHub Actions
 
@@ -70,8 +70,8 @@ The GitHub Actions workflow will then create the GitHub Release, upload the sign
 To verify that the next public build can upgrade in place over the current signed build, create a temporary local build with the same key and a higher version:
 
 ```bash
-export POKECLAW_VERSION_CODE=15
-export POKECLAW_VERSION_NAME=0.5.1-upgrade-test
+export BHAVISHYA_VERSION_CODE=15
+export BHAVISHYA_VERSION_NAME=0.5.1-upgrade-test
 ./gradlew --no-daemon :app:assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease
 ```
 

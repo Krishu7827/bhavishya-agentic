@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -28,8 +29,14 @@
         android:name="android.hardware.touchscreen"
         android:required="true" />
 
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
     <application
-        android:name=".ClawApplication"
+        android:name=".BhavishyaApplication"
         android:allowBackup="false"
         android:networkSecurityConfig="@xml/network_security_config"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -38,14 +45,24 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PokeClaw">
+        android:theme="@style/Theme.Bhavishya">
+
+        <!-- Transparent mic owner for the notch island (voice: next task) -->
+        <activity
+            android:name=".floating.VoiceInputActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="false"
+            android:taskAffinity="site.bhavishya.agent.voice"
+            android:theme="@style/Theme.Transparent" />
 
         <!-- 启动页 -->
         <activity
             android:name=".ui.splash.SplashActivity"
             android:exported="true"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.PokeClaw.Splash">
+            android:theme="@style/Theme.Bhavishya.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -53,6 +70,10 @@
         </activity>
 
 
+        <activity
+            android:name=".auth.AuthActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.guide.GuideActivity"
             android:exported="false"
@@ -70,11 +91,19 @@
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <!-- Exported only for the checkout return link; it just triggers a server status check. -->
         <activity
-            android:name=".ui.settings.LlmConfigActivity"
-            android:exported="false"
-            android:screenOrientation="portrait"
-            android:windowSoftInputMode="adjustResize" />
+            android:name=".subscription.PlansActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bhavishya" android:host="subscription" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ui.settings.ChannelConfigActivity"
             android:exported="false"
@@ -96,8 +125,8 @@
             android:noHistory="true"
             android:theme="@style/Theme.Transparent">
             <intent-filter>
-                <action android:name="io.agents.pokeclaw.RUN_TASK" />
-                <action android:name="io.agents.pokeclaw.RUN_CHAT" />
+                <action android:name="site.bhavishya.agent.RUN_TASK" />
+                <action android:name="site.bhavishya.agent.RUN_CHAT" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -106,7 +135,7 @@
             android:name=".debug.DebugTaskReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="io.agents.pokeclaw.DEBUG_TASK" />
+                <action android:name="site.bhavishya.agent.DEBUG_TASK" />
             </intent-filter>
         </receiver>
 
@@ -114,13 +143,13 @@
             android:name=".automation.ExternalAutomationReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="io.agents.pokeclaw.RUN_TASK" />
-                <action android:name="io.agents.pokeclaw.RUN_CHAT" />
+                <action android:name="site.bhavishya.agent.RUN_TASK" />
+                <action android:name="site.bhavishya.agent.RUN_CHAT" />
             </intent-filter>
         </receiver>
 
         <service
-            android:name=".service.ClawNotificationListener"
+            android:name=".service.BhavishyaNotificationListener"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
@@ -129,7 +158,7 @@
         </service>
 
         <service
-            android:name=".service.ClawAccessibilityService"
+            android:name=".service.BhavishyaAccessibilityService"
             android:exported="false"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -179,7 +208,7 @@
             android:name=".debug.TaskTriggerReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="io.agents.pokeclaw.TASK" />
+                <action android:name="site.bhavishya.agent.TASK" />
             </intent-filter>
         </receiver>
 

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Liquid-glass capsule in the logo's warm black + gold:
+   1. a gold hairline rim (bright at the top edge, fading at the sides),
+   2. a deep warm-black body that is slightly translucent,
+   3. a soft specular sheen across the top half, like light on glass.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#B3E9CF86"
+                android:centerColor="#40947B42"
+                android:endColor="#668A6F34" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="23dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#EE1C1810"
+                android:centerColor="#F20E0C08"
+                android:endColor="#F7050403" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="23dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#1FFFF3D6"
+                android:centerColor="#00FFFFFF"
+                android:endColor="#00FFFFFF"
+                android:centerY="0.42" />
+        </shape>
+    </item>
+</layer-list>

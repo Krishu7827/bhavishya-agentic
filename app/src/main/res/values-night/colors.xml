@@ -19,28 +19,28 @@
     <color name="colorFillQuaternary">#2E787880</color>
 
     <!-- ==================== Containers ==================== -->
-    <color name="colorContainerBrighten">#FF363638</color>
-    <color name="colorContainerLow">#FF202021</color>
-    <color name="colorContainerBase">#FF2C2C2E</color>
-    <color name="colorContainerHigh">#FF333335</color>
-    <color name="colorContainerHighest">#FF3A3A3C</color>
+    <color name="colorContainerBrighten">#FF1E1810</color>
+    <color name="colorContainerLow">#FF14100A</color>
+    <color name="colorContainerBase">#FF1A150D</color>
+    <color name="colorContainerHigh">#FF241D12</color>
+    <color name="colorContainerHighest">#FF2E2618</color>
     <color name="colorContainerInverse">#FFE5E5EA</color>
 
     <!-- ==================== Backgrounds ==================== -->
-    <color name="colorBgPrimary">#FF0C111B</color>
-    <color name="colorBgSecondary">#FF151D2E</color>
-    <color name="colorBgTertiary">#FF1E2D45</color>
+    <color name="colorBgPrimary">#FF0B0906</color>
+    <color name="colorBgSecondary">#FF14100A</color>
+    <color name="colorBgTertiary">#FF1A150D</color>
 
     <!-- ==================== Chat (Abyss theme) ==================== -->
-    <color name="colorChatUserBubble">#FF2563EB</color>
-    <color name="colorChatAiBubble">#FF1E2D45</color>
-    <color name="colorChatAiBubbleBorder">#FF2A3D5A</color>
-    <color name="colorChatAvatarBg">#FF1D4ED8</color>
-    <color name="colorChatInputBorder">#FF1E293B</color>
-    <color name="colorChatSendText">#FF60A5FA</color>
-    <color name="colorChatToolOk">#FF38BDF8</color>
-    <color name="colorChatToolDefault">#FF475569</color>
-    <color name="colorChatDivider">#FF1A2234</color>
+    <color name="colorChatUserBubble">#FFD4B254</color>
+    <color name="colorChatAiBubble">#FF1A150D</color>
+    <color name="colorChatAiBubbleBorder">#FF2C2416</color>
+    <color name="colorChatAvatarBg">#FFD4B254</color>
+    <color name="colorChatInputBorder">#FF2C2416</color>
+    <color name="colorChatSendText">#FFD4B254</color>
+    <color name="colorChatToolOk">#FFD4B254</color>
+    <color name="colorChatToolDefault">#FF6E634C</color>
+    <color name="colorChatDivider">#FF201A10</color>
 
     <!-- ==================== Borders & Dividers ==================== -->
     <color name="colorBorderLow">#05FFFFFF</color>
@@ -53,14 +53,14 @@
     <color name="colorOverlayLabel">#AD000000</color>
 
     <!-- ==================== Brand ==================== -->
-    <color name="colorBrandPrimary">#FF8A88F4</color>
-    <color name="colorBrandOnPrimary">#FFFFFFFF</color>
-    <color name="colorBrandContainer">#FF292933</color>
-    <color name="colorBrandOnContainer">#FFE5E4FF</color>
-    <color name="colorBrandFixedOnContainer">#FF2F2D84</color>
-    <color name="colorBrandVariant">#FF53538A</color>
-    <color name="colorBrandOnVariant">#FF35343E</color>
-    <color name="colorBrandLowButtonBg">#FF31313D</color>
+    <color name="colorBrandPrimary">#FFD4B254</color>
+    <color name="colorBrandOnPrimary">#FF15110A</color>
+    <color name="colorBrandContainer">#FF2A2213</color>
+    <color name="colorBrandOnContainer">#FFEBD28A</color>
+    <color name="colorBrandFixedOnContainer">#FF5C4A24</color>
+    <color name="colorBrandVariant">#FF9C8448</color>
+    <color name="colorBrandOnVariant">#FF2A2213</color>
+    <color name="colorBrandLowButtonBg">#FF2A2213</color>
 
     <!-- ==================== Error ==================== -->
     <color name="colorErrorPrimary">#FFFF9285</color>
@@ -81,7 +81,7 @@
     <color name="colorSuccessOnContainer">#FF92DAB2</color>
 
     <!-- ==================== Info ==================== -->
-    <color name="colorInfoPrimary">#FF009CF0</color>
+    <color name="colorInfoPrimary">#FFD4B254</color>
     <color name="colorInfoOnPrimary">#FFFFFFFF</color>
     <color name="colorInfoContainer">#FF003552</color>
     <color name="colorInfoOnContainer">#FFAFE3FF</color>

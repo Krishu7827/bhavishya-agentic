@@ -9,4 +9,4 @@
     android:canRetrieveWindowContent="true"
     android:canTakeScreenshot="true"
     android:notificationTimeout="100"
-    android:settingsActivity="io.agents.pokeclaw.ui.settings.SettingsActivity" />
+    android:settingsActivity="site.bhavishya.agent.ui.settings.SettingsActivity" />

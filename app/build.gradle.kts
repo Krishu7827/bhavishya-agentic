@@ -24,7 +24,7 @@ fun readLocalOrEnvInt(key: String, defaultValue: Int): Int {
 }
 
 android {
-    namespace = "io.agents.pokeclaw"
+    namespace = "site.bhavishya.agent"
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -51,13 +51,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.agents.pokeclaw"
+        applicationId = "site.bhavishya.agent"
         minSdk = 28
         targetSdk = 36
-        versionCode = readLocalOrEnvInt("POKECLAW_VERSION_CODE", 29)
-        versionName = readLocalOrEnvString("POKECLAW_VERSION_NAME", "0.7.1")
+        versionCode = readLocalOrEnvInt("BHAVISHYA_VERSION_CODE", 29)
+        versionName = readLocalOrEnvString("BHAVISHYA_VERSION_NAME", "0.7.1")
         buildConfigField("String", "VERSION_INFO", getVersionGit())
-        buildConfigField("String", "APP_ORIGIN", "\"PokeClaw by agents.io | github.com/agents-io/PokeClaw\"")
+        buildConfigField("String", "APP_ORIGIN", "\"Bhavishya | bhavishya.site\"")
         buildConfigField("String", "BUILD_FINGERPRINT", "\"${getBuildFingerprint()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -67,6 +67,9 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isShrinkResources = false
+            buildConfigField("String", "AUTH_BASE_URL", "\"http://127.0.0.1:3000\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
+            buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -76,7 +79,12 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
+            buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
             isShrinkResources = true
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -93,6 +101,7 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        viewBinding = true
     }
 
     packaging {
@@ -115,7 +124,6 @@ dependencies {
     implementation(libs.constraintlayout)
     implementation(libs.gson)
 
-
     implementation(libs.oapi.sdk)
     implementation(libs.dingtalk)
 
@@ -123,9 +131,6 @@ dependencies {
     // LangChain4j (exclude JDK http-client, use OkHttp adapter for Android)
     implementation(libs.langchain4j.core)
     implementation(libs.langchain4j.openai) {
-        exclude(group = "dev.langchain4j", module = "langchain4j-http-client-jdk")
-    }
-    implementation(libs.langchain4j.anthropic) {
         exclude(group = "dev.langchain4j", module = "langchain4j-http-client-jdk")
     }
     implementation(libs.okhttp)
@@ -154,14 +159,17 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // LiteRT-LM on-device LLM inference (Google AI Edge)
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.10.0")
 
     // ZXing 二维码/条形码扫描
     implementation(libs.zxing)
 
     // NanoHTTPD 嵌入式 HTTP 服务器（局域网配置服务）
     implementation(libs.nanohttpd)
+
+    // Google Sign-In (Credential Manager)
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
 
     testImplementation(libs.junit)

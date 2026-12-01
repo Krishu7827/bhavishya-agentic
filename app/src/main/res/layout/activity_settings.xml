@@ -6,7 +6,7 @@
     android:orientation="vertical">
 
     <!-- Toolbar -->
-    <io.agents.pokeclaw.widget.CommonToolbar
+    <site.bhavishya.agent.widget.CommonToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="44dp" />
@@ -22,39 +22,45 @@
             android:orientation="vertical"
             android:paddingVertical="8dp">
 
+            <!-- User Profile Section -->
+            <site.bhavishya.agent.widget.MenuGroup
+                android:id="@+id/userGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <!-- 权限分组 -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/permissionsGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
 
             <!-- 模型分组 -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/modelGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
             <!-- Appearance -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/appearanceGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
             <!-- Tools -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/toolsGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
             <!-- Remote Control -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/remoteGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
             <!-- 通道分组 (hidden) -->
-            <io.agents.pokeclaw.widget.MenuGroup
+            <site.bhavishya.agent.widget.MenuGroup
                 android:id="@+id/channelGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

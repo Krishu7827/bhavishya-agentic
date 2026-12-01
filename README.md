@@ -1,6 +1,6 @@
 
 <p align="center">
-  <img src="app/src/main/res/drawable/pokeclaw_avatar.png" width="128" alt="Bhavishya logo" />
+  <img src="app/src/main/res/drawable/bhavishya_avatar.png" width="128" alt="Bhavishya logo" />
 </p>
 
 <p align="center">
@@ -170,7 +170,7 @@ The following task list is inherited from upstream on-device QA. It is not a fre
 - Search inside YouTube in the real app
 - Check what is trending on Twitter / X and summarize it
 - Install or open Telegram from Play Store
-- Open Reddit and search for `pokeclaw`
+- Open Reddit and search for `bhavishya`
 - Copy the latest email subject and Google it
 - Draft an email saying you will be late
 - Preserve task state and session history across cross-app execution and return
@@ -290,11 +290,11 @@ Local mode needs no account and no API key. Cloud mode is optional.
 Run a one-shot, local diagnostic without a model request or permission action:
 
 ```bash
-adb shell am broadcast -n io.agents.pokeclaw/.debug.DebugTaskReceiver \
-  -a io.agents.pokeclaw.DEBUG_TASK --es accessibility_action inspect
+adb shell am broadcast -n site.bhavishya.agent/.debug.DebugTaskReceiver \
+  -a site.bhavishya.agent.DEBUG_TASK --es accessibility_action inspect
 adb logcat -d -s A11yDiagnostics:I PermissionDialog:D DebugTaskReceiver:I '*:S'
 # If the device omits logcat entries, inspect the app-owned diagnostic log locally:
-adb exec-out run-as io.agents.pokeclaw tail -n 500 cache/app_logs/pokeclaw-app.log | grep A11yDiagnostics
+adb exec-out run-as site.bhavishya.agent tail -n 500 cache/app_logs/bhavishya-app.log | grep A11yDiagnostics
 ```
 
 This compares `rootInActiveWindow` with active/focused window roots and reports the effective service declaration, window IDs and bounded node metadata (visibility, enabled state, sensitivity, supported actions). It does not log node text/descriptions, save a permission choice, or add background polling. Sequential reads can straddle transitions; compare stable window IDs. For actual model-visible options, use the same broadcast with `--es tool get_screen_info` instead; its output can contain private screen content and must stay local. UIAutomator may disconnect other accessibility services, so use `screencap` and `dumpsys window/accessibility` for non-disruptive corroboration.
@@ -302,8 +302,8 @@ This compares `rootInActiveWindow` with active/focused window roots and reports 
 For a read-only navigation diagnosis on an idle device, compare Android's direct root before/after the permission layer's selected foreground root:
 
 ```bash
-adb shell am broadcast -n io.agents.pokeclaw/.debug.DebugTaskReceiver \
-  -a io.agents.pokeclaw.DEBUG_TASK --es accessibility_action compare_navigation \
+adb shell am broadcast -n site.bhavishya.agent/.debug.DebugTaskReceiver \
+  -a site.bhavishya.agent.DEBUG_TASK --es accessibility_action compare_navigation \
   --es target_package com.whatsapp --es target_contact '<contact name>'
 ```
 
@@ -312,22 +312,22 @@ The probe logs package/window identity, editable-node and toolbar-match metadata
 With explicit permission to navigate and enter a contact search query, an **idle debug build** also supports these production-helper checks (both reject running tasks or enabled monitoring):
 
 ```bash
-adb shell am broadcast -n io.agents.pokeclaw/.debug.DebugTaskReceiver \
-  -a io.agents.pokeclaw.DEBUG_TASK --es accessibility_action prepare_navigation \
+adb shell am broadcast -n site.bhavishya.agent/.debug.DebugTaskReceiver \
+  -a site.bhavishya.agent.DEBUG_TASK --es accessibility_action prepare_navigation \
   --es target_package com.whatsapp --es target_contact '<contact name>'
-adb shell am broadcast -n io.agents.pokeclaw/.debug.DebugTaskReceiver \
-  -a io.agents.pokeclaw.DEBUG_TASK --es accessibility_action navigate_contact \
+adb shell am broadcast -n site.bhavishya.agent/.debug.DebugTaskReceiver \
+  -a site.bhavishya.agent.DEBUG_TASK --es accessibility_action navigate_contact \
   --es target_package com.whatsapp --es target_contact '<contact name>'
 ```
 
 `prepare_navigation` calls contact-list preparation; `navigate_contact` also searches and clicks a matching result. Neither generates or sends a message. Click success alone is not proof of the correct chat: verify the final toolbar, composer and screenshot.
 
-**Original-flow identity correction (2026-11-05):** following the failed strict rollback, the user approved retaining PokeClaw's notification → app/chat → context → reply flow while correcting navigation. The shared verifier requires the intended app, primary contact title and composer, excluding search screens and participant/status matches. An already-open verified chat is checked before app relaunch, avoiding unnecessary search; otherwise exact unique visible contact labels are selected and the destination is verified. Search queries are checked from fresh roots with Unicode-format normalization; no-result searches fail without swiping the keyboard. Debug navigation now executes the actual production navigation method, without model or send calls. Installed build `Bhavishya_v0.7.1_20261105_031313.apk` passed the authorized ADB navigation subset: correct individual chat, two rapid already-open shortcuts, wrong-group rejection, missing-contact safety and invalid-input checks. See IF1–IF3 in [QA_CHECKLIST.md](QA_CHECKLIST.md). Full notification/context/model/send acceptance, duplicate-name contacts and other messaging apps remain unverified; monitoring was left OFF. Historical RB/NF results do not certify this build. Branding, saved chats, permission guards, notification routing, generation and restored base system prompt remain unchanged.
+**Original-flow identity correction (2026-11-05):** following the failed strict rollback, the user approved retaining Bhavishya's notification → app/chat → context → reply flow while correcting navigation. The shared verifier requires the intended app, primary contact title and composer, excluding search screens and participant/status matches. An already-open verified chat is checked before app relaunch, avoiding unnecessary search; otherwise exact unique visible contact labels are selected and the destination is verified. Search queries are checked from fresh roots with Unicode-format normalization; no-result searches fail without swiping the keyboard. Debug navigation now executes the actual production navigation method, without model or send calls. Installed build `Bhavishya_v0.7.1_20261105_031313.apk` passed the authorized ADB navigation subset: correct individual chat, two rapid already-open shortcuts, wrong-group rejection, missing-contact safety and invalid-input checks. See IF1–IF3 in [QA_CHECKLIST.md](QA_CHECKLIST.md). Full notification/context/model/send acceptance, duplicate-name contacts and other messaging apps remain unverified; monitoring was left OFF. Historical RB/NF results do not certify this build. Branding, saved chats, permission guards, notification routing, generation and restored base system prompt remain unchanged.
 
 To attach a debugger to an already-running **idle debug build**, without enabling wait-for-debugger:
 
 ```bash
-adb shell pidof -s io.agents.pokeclaw
+adb shell pidof -s site.bhavishya.agent
 adb jdwp
 # Press Ctrl+C after confirming the PID: adb jdwp streams continuously.
 # Replace <pid> with the matching Bhavishya PID above.
@@ -335,8 +335,8 @@ adb forward tcp:0 jdwp:<pid>
 # Use the allocated local port printed above, not a guessed port.
 ```
 
-- Android Studio: **Run → Attach debugger to Android process → io.agents.pokeclaw** (recommended for Kotlin/Java source breakpoints; no manual forward needed for Studio).
-- VS Code: with **Debugger for Java** available, use a local Java attach configuration and enter the allocated port. Existing local configurations may still be named **Attach PokeClaw (ADB JDWP)**; `.vscode/launch.json` is local-only and is not included in this repository.
+- Android Studio: **Run → Attach debugger to Android process → site.bhavishya.agent** (recommended for Kotlin/Java source breakpoints; no manual forward needed for Studio).
+- VS Code: with **Debugger for Java** available, use a local Java attach configuration and enter the allocated port. Existing local configurations may still be named **Attach Bhavishya (ADB JDWP)**; `.vscode/launch.json` is local-only and is not included in this repository.
 - CLI: `$JAVA_HOME/bin/jdb -attach localhost:<port>`; `threads` inspects threads, `exit` detaches. Breakpoints can pause accessibility callbacks; do not leave the app suspended while measuring behavior or timing.
 - Detach without terminating the app, verify its PID is still alive, then remove only this forward using `adb forward --remove tcp:<port>`. PID/port must be renewed after an app restart. No release debuggability or public listener is enabled.
 
@@ -411,9 +411,9 @@ Verified on a Pixel 8 Pro on 2026-04-30:
 - MacroDroid macro trigger: `Shortcut Launched`
 - MacroDroid action: `Send Intent`
 - Intent target: `Activity`
-- Intent action: `io.agents.pokeclaw.RUN_TASK`
-- Package: `io.agents.pokeclaw`
-- Class: `io.agents.pokeclaw.automation.ExternalAutomationActivity`
+- Intent action: `site.bhavishya.agent.RUN_TASK`
+- Package: `site.bhavishya.agent`
+- Class: `site.bhavishya.agent.automation.ExternalAutomationActivity`
 - Extra: `task = how much battery left`
 - Historical upstream result: MacroDroid launched the agent's automation activity, which accepted the request, executed the deterministic battery tool, and returned a live battery result in the same chatroom. This is not a fresh Bhavishya regression result.
 
@@ -424,9 +424,9 @@ MacroDroid setup:
 3. Add any trigger you want. For a simple smoke test, use `User Input -> Shortcut Launched`.
 4. Add action `Device Actions -> Send Intent`.
 5. Set `Target` to `Activity`.
-6. Set `Action` to `io.agents.pokeclaw.RUN_TASK`.
-7. Set `Package` to `io.agents.pokeclaw`.
-8. Set `Class` to `io.agents.pokeclaw.automation.ExternalAutomationActivity`.
+6. Set `Action` to `site.bhavishya.agent.RUN_TASK`.
+7. Set `Package` to `site.bhavishya.agent`.
+8. Set `Class` to `site.bhavishya.agent.automation.ExternalAutomationActivity`.
 9. Set `Extra 1` name to `task`.
 10. Set `Extra 1` value to the task text, for example `how much battery left`.
 11. Save the macro, then run MacroDroid's `Test macro`.
@@ -435,7 +435,7 @@ Expected result: Bhavishya opens, records the task in the chatroom, runs the tas
 
 For chat instead of task mode, use:
 
-- Intent action: `io.agents.pokeclaw.RUN_CHAT`
+- Intent action: `site.bhavishya.agent.RUN_CHAT`
 - Extra name: `chat`
 - Extra value: the chat message
 
@@ -445,8 +445,8 @@ Task example:
 
 ```bash
 adb shell am broadcast \
-  -a io.agents.pokeclaw.RUN_TASK \
-  -p io.agents.pokeclaw \
+  -a site.bhavishya.agent.RUN_TASK \
+  -p site.bhavishya.agent \
   --es task "Summarize my notifications and tell me what is urgent"
 ```
 
@@ -454,8 +454,8 @@ Chat example:
 
 ```bash
 adb shell am broadcast \
-  -a io.agents.pokeclaw.RUN_CHAT \
-  -p io.agents.pokeclaw \
+  -a site.bhavishya.agent.RUN_CHAT \
+  -p site.bhavishya.agent \
   --es chat "What can you see on my phone right now?"
 ```
 
@@ -513,33 +513,33 @@ The releases below belong to the original PokeClaw project, not new Bhavishya re
 
 ### v0.7.0 (2026-05-26) — feature batch
 
-- **Voice input in chat (#44).** New mic button between the text field and the send button launches Android's built-in speech recognition; the transcript appends to whatever you already typed, so you can dictate the second half of a prompt. Works on any device with Google Speech Services; falls back gracefully with a toast on devices without it. No RECORD_AUDIO permission is requested by PokeClaw — the system dialog handles its own permission.
+- **Voice input in chat (#44).** New mic button between the text field and the send button launches Android's built-in speech recognition; the transcript appends to whatever you already typed, so you can dictate the second half of a prompt. Works on any device with Google Speech Services; falls back gracefully with a toast on devices without it. No RECORD_AUDIO permission is requested by Bhavishya — the system dialog handles its own permission.
 - **Persistent global instructions (#45).** New Settings entry under "Models" → "Global instructions". Anything you put here is prepended to every conversation's system prompt — useful for "always reply in Cantonese" or "I'm in Vancouver, default to PST" style rules. Up to 2000 characters; clear the field to disable. Applies to both chat mode and task/agent mode.
-- **Custom local model download URL (#36).** Advanced Settings entry: point PokeClaw at a self-supplied `.litertlm` URL (HuggingFace mirror, your own server, etc.) and it appears as a new row in the Available Models list alongside the built-in Gemma options. File-size validation is relaxed for custom models because we can't know the expected size up front.
+- **Custom local model download URL (#36).** Advanced Settings entry: point Bhavishya at a self-supplied `.litertlm` URL (HuggingFace mirror, your own server, etc.) and it appears as a new row in the Available Models list alongside the built-in Gemma options. File-size validation is relaxed for custom models because we can't know the expected size up front.
 - **Pencil-icon rename shortcut in the sidebar.** Each saved conversation now shows a small edit icon next to its title; tap to rename without having to long-press. Long-press menu still works for delete.
-- **Floating button uses the PokeClaw icon** instead of the "AI" text label.
+- **Floating button uses the Bhavishya icon** instead of the "AI" text label.
 - **Debug report includes GPU / OpenCL / RAM / ABI diagnostics** (#41 / #14). Summary now lists supported ABIs, total RAM, and whether `libOpenCL.so` is present at any of the well-known driver paths — community OEM reporters can self-diagnose GPU-path issues without a back-and-forth.
 - **i18n for new features.** Voice input, global prompt, and custom model URL strings shipped in English, Simplified Chinese, and Japanese.
 
 ### v0.6.12 (2026-04-30)
 - **Hotfix for Android background activity launch limits.** External automation now has an exported activity entrypoint for MacroDroid, Tasker, and Locale-style apps, avoiding Android 16 / targetSdk 36 background launch blocking when a broadcast receiver tries to open the chatroom.
-- **MacroDroid setup now uses Activity target.** The verified setup launches `io.agents.pokeclaw.automation.ExternalAutomationActivity` with `RUN_TASK` / `RUN_CHAT` and the same `task` / `chat` extras.
+- **MacroDroid setup now uses Activity target.** The verified setup launches `site.bhavishya.agent.automation.ExternalAutomationActivity` with `RUN_TASK` / `RUN_CHAT` and the same `task` / `chat` extras.
 - **Broadcast support remains available.** The broadcast receiver is still present for ADB and compatible callers, but app-based automation should prefer the Activity target on modern Android.
 - **Install note for early testers.** If Android reports a package/signature conflict from an older debug or early signed APK, uninstall that old build once and then install this stable signed release.
 
 ### v0.6.11 (2026-04-30)
-- **External Automation is now a production feature.** PokeClaw exposes user-enabled `RUN_TASK` and `RUN_CHAT` Android broadcast entrypoints for MacroDroid, Tasker, Locale-style automation apps, and ADB callers.
-- **MacroDroid E2E is verified.** A real MacroDroid `Send Intent` macro successfully triggered PokeClaw, ran `how much battery left`, and returned the live battery result in the PokeClaw chatroom.
+- **External Automation is now a production feature.** Bhavishya exposes user-enabled `RUN_TASK` and `RUN_CHAT` Android broadcast entrypoints for MacroDroid, Tasker, Locale-style automation apps, and ADB callers.
+- **MacroDroid E2E is verified.** A real MacroDroid `Send Intent` macro successfully triggered Bhavishya, ran `how much battery left`, and returned the live battery result in the Bhavishya chatroom.
 - **External task intents no longer wait on chat model readiness.** Task payloads now go straight through the task harness, so deterministic/direct tasks can run even on a clean install with no LLM selected.
 - **Direct device-data tasks run before LLM/accessibility gates.** Requests such as battery status now use the deterministic device-data tool first instead of being blocked by missing model config when the task does not need an LLM.
-- **External Automation has a safe opt-in UI.** `Settings -> Remote Control -> External Automation` is off by default and shows a confirmation before allowing trusted local automation apps to call PokeClaw.
+- **External Automation has a safe opt-in UI.** `Settings -> Remote Control -> External Automation` is off by default and shows a confirmation before allowing trusted local automation apps to call Bhavishya.
 - **Callback contract is in place.** `RUN_TASK` supports immediate `accepted` and terminal `completed` / `failed` / `cancelled` / `blocked` / `rejected` callback statuses when callers provide a return action. True callback-consumer E2E remains open for a Tasker/MacroDroid receiver profile.
-- **Product direction is clearer.** The README now records the no-PC, phone-resident, local-first harness lane and distinguishes PokeClaw from PC/ADB/cloud mobile-agent frameworks.
+- **Product direction is clearer.** The README now records the no-PC, phone-resident, local-first harness lane and distinguishes Bhavishya from PC/ADB/cloud mobile-agent frameworks.
 - **Install note for early testers.** If Android reports a package/signature conflict from an older debug or early signed APK, uninstall that old build once and then install this stable signed release.
 
 ### v0.6.10 (2026-04-28)
-- **Model storage hotfix for ROM-specific download failures.** PokeClaw now requires the selected model directory to be writable, not merely present, before using it for large `.litertlm` downloads.
-- **External storage fallback is safer.** If the external app-files `models` directory cannot be created or written on a device/ROM, PokeClaw falls back to internal app storage instead of failing later with `ENOENT` while opening the `.downloading` file.
+- **Model storage hotfix for ROM-specific download failures.** Bhavishya now requires the selected model directory to be writable, not merely present, before using it for large `.litertlm` downloads.
+- **External storage fallback is safer.** If the external app-files `models` directory cannot be created or written on a device/ROM, Bhavishya falls back to internal app storage instead of failing later with `ENOENT` while opening the `.downloading` file.
 - **Bug reports now expose model storage state.** `Settings -> About -> Report a Bug` includes the selected, external, and internal model directories, their readable/writable/stat status, and any storage-selection error.
 - **Local model logs are easier to triage.** Bug-report logcat capture now includes `LocalModelManager`, so download/storage failures carry the storage decision path.
 - **Release gate is now formalized.** `QA_CHECKLIST.md` now has a per-release gate record template so future releases must explicitly record direction, harness, scope, build/test, artifact, device-smoke, distribution, and user-followup status.
@@ -549,7 +549,7 @@ The releases below belong to the original PokeClaw project, not new Bhavishya re
 - **Hotfix release for the latest user-reported task failures.** This is a focused signed release for fixes that were verified after the v0.6.8 catch-up release; the remaining exploratory QA gaps are still tracked instead of hidden.
 - **WhatsApp direct send is more reliable.** Literal commands such as `send hi to Girlfriend on WhatsApp` now route straight to the direct `send_message` tool, and the focused Pixel 8 Pro regression for the wrong-chat send path now passes.
 - **Direct tool execution no longer blocks the app thread.** Direct tool tasks now run off the receiver/main path, preserve their real `ToolResult`, and always clean up task state, which prevents a class of ANR-style failures during quick tasks.
-- **Foreground service startup is safer on aggressive Android builds.** PokeClaw now enters foreground state immediately when the service is created if notification permission is available, reducing `ForegroundServiceDidNotStartInTimeException` crashes when a task exits early.
+- **Foreground service startup is safer on aggressive Android builds.** Bhavishya now enters foreground state immediately when the service is created if notification permission is available, reducing `ForegroundServiceDidNotStartInTimeException` crashes when a task exits early.
 - **WhatsApp contact lookup avoids a false close-button match.** The contact picker no longer treats generic top-right image buttons, such as WhatsApp overflow controls, as close buttons unless the UI exposes a clear close/dismiss/cancel signal.
 - **QA automation is stricter and cleaner.** The quick-task runner now cancels stale tasks between cases, dismisses stale ANR dialogs, waits for Accessibility readiness, resets foreground state, and marks `Failed:` task answers as real failures.
 - **Known remaining QA gaps.** The post-fix Cloud sweep was `17 PASS / 0 FAIL / 1 BLOCKED / 2 TIMEOUT / 20 TOTAL`; WhatsApp latest-chat summary and copy-latest-email-subject-to-Google still time out, and one call task remains blocked by missing test contact data.
@@ -560,13 +560,13 @@ The releases below belong to the original PokeClaw project, not new Bhavishya re
 - **Model download storage is more reliable.** Fixed a device-side failure where the model download directory could be missing on some ROMs, causing downloads to fail with `ENOENT` before the `.litertlm` file could even be written.
 - **WhatsApp send-message is less likely to hit the wrong action.** The send-button matcher now requires either a clear send signal or a button positioned by the composer, which avoids treating top-bar call/video-call buttons as generic send candidates.
 - **Contact lookup handles blocking popups better.** The contact-search flow now attempts to dismiss obvious modal overlays before searching or scrolling the chat list.
-- **Foreground service coverage is stronger during tasks and monitoring.** PokeClaw now starts foreground status as soon as a task begins, and active monitor mode schedules the watchdog job so ROMs that aggressively kill services have a better recovery path.
+- **Foreground service coverage is stronger during tasks and monitoring.** Bhavishya now starts foreground status as soon as a task begins, and active monitor mode schedules the watchdog job so ROMs that aggressively kill services have a better recovery path.
 - **Bug reports are easier to act on.** `Settings -> About -> Report a Bug` generates a ZIP with app state, filtered logcat, rolling app logs, and recent HTTP logs for device-specific model, download, accessibility, and monitor failures.
 - **Release automation is cleaner.** Main-branch pushes now build debug artifacts without creating public debug prereleases, while public APK releases go through the signed tag workflow.
 
 ### v0.6.6 (2026-04-17)
 - **Stable release for the post-`0.6.4` bugfix line.** This ships the fixes that were only sitting in the `0.6.5` debug prerelease, so users no longer need to test a debug cut to get them.
-- **Launcher icon handling is fixed on themed / OEM launchers.** PokeClaw now ships a proper adaptive icon set, including round and monochrome resources, which fixes the mismatched icon treatment reported on Xiaomi launchers.
+- **Launcher icon handling is fixed on themed / OEM launchers.** Bhavishya now ships a proper adaptive icon set, including round and monochrome resources, which fixes the mismatched icon treatment reported on Xiaomi launchers.
 - **Local backend health is more truthful.** GPU paths are only treated as healthy after real runtime verification, and stale CPU-safe quarantines can re-arm a previously verified GPU path instead of leaving the device stuck on CPU forever.
 - **Debug reports carry more state for triage.** Monitor and notification-listener connection state now show up in the report, which makes the unresolved device-specific local-runtime bugs easier to diagnose.
 - **Legacy test coverage is back in sync.** `LocalBackendHealthTest` now matches the current crash-marker API again, so the release branch passes its backend-health unit tests instead of failing on stale constructor calls.
@@ -625,7 +625,7 @@ The releases below belong to the original PokeClaw project, not new Bhavishya re
 - **Java skill routing.** Monitor and send-message tasks bypass the LLM entirely. Instant activation, zero warmup.
 - **Progress bar on skill activation.** Card fills up and turns orange when active. You know exactly when monitoring starts.
 - **Custom tasks disabled for on-device models.** Gemma is not smart enough to route free-form tasks to the right skill. Switch to a cloud LLM in Settings to unlock the text input.
-- **Tasks stay in-app.** Starting a task no longer jumps to the home screen. You see progress in PokeClaw, then it goes to background when ready.
+- **Tasks stay in-app.** Starting a task no longer jumps to the home screen. You see progress in Bhavishya, then it goes to background when ready.
 
 ### v0.2.0 (2026-04-06)
 - **Auto-reply now reads conversation context.** Before replying, the AI opens the chatroom and reads all visible messages on screen. It no longer forgets what was said 3 messages ago.

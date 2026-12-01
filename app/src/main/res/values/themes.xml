@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- 应用主题 - 浅色 -->
-    <style name="Theme.PokeClaw" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Bhavishya" parent="Theme.Material3.Light.NoActionBar">
         <!-- Primary colors -->
         <item name="colorPrimary">@color/colorBrandPrimary</item>
         <item name="colorOnPrimary">@color/colorBrandOnPrimary</item>
@@ -56,11 +56,11 @@
     </style>
 
     <!-- 启动页专用主题：冷启动 Window 直接显示纯色背景，无白屏无系统 Logo -->
-    <style name="Theme.PokeClaw.Splash" parent="Theme.PokeClaw">
-        <item name="android:windowBackground">@color/colorBgPrimary</item>
+    <style name="Theme.Bhavishya.Splash" parent="Theme.Bhavishya">
+        <item name="android:windowBackground">@color/brandInk</item>
         <!-- Android 12+ 禁用系统 SplashScreen 的图标 -->
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
-        <item name="android:windowSplashScreenBackground">@color/colorBgPrimary</item>
+        <item name="android:windowSplashScreenBackground">@color/brandInk</item>
     </style>
 
     <!-- 透明 Activity（用于剪贴板读取等需要前台焦点的操作） -->

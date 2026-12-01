@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026 PokeClaw (agents.io). All rights reserved. -->
+<!-- Modified by Bhavishya, 2026. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    
+    <!-- Circle border -->
+    <path
+        android:fillColor="#FFFF9800"
+        android:pathData="M12,2C6.47,2 2,6.47 2,12s4.47,10 10,10 10,-4.47 10,-10S17.53,2 12,2z" />
+    
+    <!-- X mark inside -->
+    <path
+        android:fillColor="#FF212121"
+        android:pathData="M15.59,7.41L12,10.98 8.41,7.41 7,8.82l3.59,3.59L7,15.99l1.41,1.41L12,13.82l3.59,3.59 1.41,-1.41L13.41,12.40l3.59,-3.59z" />
+</vector>

@@ -15,6 +15,11 @@
     <string name="payment_accessibility_disable_failed">Could not confirm accessibility is off. Turn off Bhavishya in Android Accessibility Settings before retrying the payment app.</string>
     <string name="accessibility_assistance_description">Bhavishya helps people who have difficulty tapping or swiping control their phone through chat. It reads on-screen controls and performs actions you request. Permission choices remain yours; controls Android does not expose may require manual assistance.</string>
 
+    <!-- Auth -->
+    <string name="auth_error_network">No network connection. Please check your internet and try again.</string>
+    <string name="auth_error_no_account">No Google account found. Add an account to your device and try again.</string>
+    <string name="auth_error_generic">Sign-in failed. Please try again.</string>
+
     <!-- Common -->
     <string name="common_confirm">OK</string>
     <string name="common_cancel">Cancel</string>
@@ -162,6 +167,7 @@
     <string name="cd_selected">Selected</string>
     <string name="cd_task_success">Task completed</string>
     <string name="cd_task_error">Task failed</string>
+    <string name="cd_task_cancelled">Task cancelled</string>
     <string name="cd_channel_logo">Channel logo</string>
     <string name="cd_app_logo">App logo</string>
     <string name="cd_floating_idle">Bhavishya — tap to focus</string>
@@ -244,4 +250,11 @@
     <string name="custom_local_model_url_not_set">Not set</string>
     <string name="custom_local_model_url_set">Custom URL set</string>
     <string name="custom_local_model_url_invalid">URL must start with http:// or https://</string>
+
+    <!-- Notch island -->
+    <string name="notch_cd_mic">Speak your next task</string>
+    <string name="notch_cd_stop">Stop task</string>
+    <string name="notch_cd_close">Hide</string>
+    <string name="notch_open_chat">Open chat</string>
+    <string name="notch_hint_mic">Tap mic for next task</string>
 </resources>
