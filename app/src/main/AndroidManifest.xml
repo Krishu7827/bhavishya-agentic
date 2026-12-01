@@ -104,6 +104,11 @@
             android:name=".ui.settings.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".voice.GeminiVoiceActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
         <!-- Exported only for bhavishya://referral?code=… share links; the code is pre-filled, never auto-applied. -->
         <activity
             android:name=".subscription.ReferralActivity"

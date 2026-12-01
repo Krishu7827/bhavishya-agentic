@@ -166,6 +166,27 @@ object FloatingCircleManager {
     /** The current listening session came from the app-icon shortcut: its task goes to a new chat. */
     @Volatile private var voiceIntoNewChat = false
 
+    /**
+     * The task the user just spoke. Its answer (or question) is read aloud with Gemini voice when
+     * the user has added a key (Settings → Gemini voice). Typed tasks are never spoken.
+     */
+    @Volatile private var spokenTaskText: String? = null
+    @Volatile private var spokenTaskAt = 0L
+    private const val SPOKEN_TASK_TTL_MS = 15 * 60_000L
+
+    private fun markSpokenTask(task: String) {
+        spokenTaskText = task.trim()
+        spokenTaskAt = SystemClock.elapsedRealtime()
+    }
+
+    /** Speaks [text] if the running task came from the mic and Gemini voice is set up. */
+    private fun speakIfVoiceTask(text: String, endOfTask: Boolean) {
+        val task = spokenTaskText ?: return
+        if (SystemClock.elapsedRealtime() - spokenTaskAt > SPOKEN_TASK_TTL_MS) { spokenTaskText = null; return }
+        if (endOfTask) spokenTaskText = null
+        if (task.isNotEmpty() && text.isNotBlank()) site.bhavishya.agent.voice.GeminiTts.speak(text)
+    }
+
     // ==================== Visibility ====================
 
     fun canDrawOverlays(context: Context = BhavishyaApplication.instance): Boolean =
@@ -429,6 +450,7 @@ object FloatingCircleManager {
 
     fun showTaskNotify(taskText: String, channel: Channel) {
         ThreadUtils.runOnUiThread {
+            spokenTaskText?.let { if (it != taskText.trim() && !taskText.contains(it)) spokenTaskText = null }
             val newTask = taskText != pendingTaskText || currentState !in RUNNING_STATES
             pendingTaskText = taskText
             if (newTask) {
@@ -488,6 +510,7 @@ object FloatingCircleManager {
     fun setSuccessState(answer: String = "") {
         ThreadUtils.runOnUiThread {
             resultText = answer.trim().ifEmpty { "Done." }
+            speakIfVoiceTask(resultText, endOfTask = true)
             // A reply that asks something always opens, so the question is never missed.
             finish(State.SUCCESS, expand = resultText.length > 22 || resultIsQuestion())
         }
@@ -496,6 +519,7 @@ object FloatingCircleManager {
     fun setErrorState(message: String = "") {
         ThreadUtils.runOnUiThread {
             resultText = message.trim().ifEmpty { "Something went wrong." }
+            speakIfVoiceTask(resultText, endOfTask = true)
             finish(State.ERROR, expand = resultText.length > 22)
         }
     }
@@ -503,6 +527,8 @@ object FloatingCircleManager {
     fun setCancelledState() {
         ThreadUtils.runOnUiThread {
             resultText = "Stopped."
+            spokenTaskText = null
+            site.bhavishya.agent.voice.GeminiTts.stop()
             finish(State.CANCELLED, expand = false)
         }
     }
@@ -534,6 +560,7 @@ object FloatingCircleManager {
         ThreadUtils.runOnUiThread {
             questionText = question.trim()
             questionOptions = options.map { it.trim() }.filter { it.isNotEmpty() }.take(4)
+            speakIfVoiceTask(questionText, endOfTask = false)
             panelExpanded = true
             setState(State.QUESTION)
             forceShow()
@@ -614,6 +641,7 @@ object FloatingCircleManager {
     }
 
     private fun startVoice() {
+        site.bhavishya.agent.voice.GeminiTts.stop()
         val app = appRef ?: BhavishyaApplication.instance
         if (currentState != State.LISTENING) stateBeforeListening = currentState
         listeningText = ""
@@ -714,6 +742,7 @@ object FloatingCircleManager {
     private fun dispatchVoiceTask(task: String) {
         XLog.i(TAG, "voice task: $task")
         setState(State.STARTING)
+        markSpokenTask(task)
         if (voiceIntoNewChat) {
             voiceIntoNewChat = false
             dispatchToNewChat(task)

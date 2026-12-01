@@ -59,6 +59,7 @@ class SettingsActivity : BaseActivity() {
     private var permStorage: site.bhavishya.agent.widget.MenuItem? = null
     private var externalAutomationItem: site.bhavishya.agent.widget.MenuItem? = null
     private var globalPromptItem: site.bhavishya.agent.widget.MenuItem? = null
+    private var geminiVoiceItem: site.bhavishya.agent.widget.MenuItem? = null
 
     private val viewModel by lazy {
         ViewModelProvider(this)[SettingsViewModel::class.java]
@@ -99,6 +100,7 @@ class SettingsActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        geminiVoiceItem?.setTrailingText(if (site.bhavishya.agent.voice.GeminiTts.isEnabled()) "On" else "Optional")
         refreshSettings()
         refreshPermissions()
         refreshExternalAutomation()
@@ -310,6 +312,16 @@ class SettingsActivity : BaseActivity() {
         )
         referralItem.setTrailingText("Extra AI")
         referralItem.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+
+        // Gemini voice (optional, user's own AI Studio key): speaks answers to spoken tasks
+        geminiVoiceItem = userGroup.addMenuItem(
+            leadingIcon = R.drawable.ic_notch_mic,
+            title = "Gemini voice",
+            onClick = { site.bhavishya.agent.voice.GeminiVoiceActivity.start(this) },
+            showDivider = false
+        )
+        geminiVoiceItem?.setTrailingText(if (site.bhavishya.agent.voice.GeminiTts.isEnabled()) "On" else "Optional")
+        geminiVoiceItem?.setLeadingIconColor(getColor(R.color.colorTextPrimary))
 
         // Update subscription status asynchronously (network on IO via PremiumManager)
         lifecycleScope.launch {

@@ -38,8 +38,21 @@ Designed before running. All need a real device (ADB) + the deployed backend; no
 - [ ] **SV6. Cancel**: shortcut → tap outside / back while listening → notch returns to idle; next notch voice task goes to the current chat.
 - [ ] **SV7. Accessibility off**: shortcut → speak → "Turn on screen access" notice → Cancel → next notch voice task goes to the current chat.
 
+### Gemini voice (bring your own AI Studio key)
+- [ ] **GV1. Paste a working key**: Settings → Gemini voice → paste a valid AI Studio key → within ~1 s "Checking key…" → you HEAR the sample → "Key works and is saved" → Settings row shows "On".
+- [ ] **GV2. Bad key is not saved**: paste `AIzaXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX` → "Google rejected this key… The key was not saved." → row still "Optional"; reopen screen → no saved key; the pasted text is still in the box.
+- [ ] **GV3. Not a key**: paste "hello" → no network call, Test & save says it doesn't look like a key.
+- [ ] **GV4. Offline**: airplane mode → paste valid key → "Couldn't reach Google…", not saved.
+- [ ] **GV5. Voice task speaks**: with key → notch mic "what's the time" → answer appears AND is spoken. Typed task in chat → NOT spoken.
+- [ ] **GV6. Question spoken**: voice task that triggers ask_user → the question is spoken; tapping the mic to answer stops the speech.
+- [ ] **GV7. Stop**: tap ■ during a spoken answer's task → speech stops.
+- [ ] **GV8. Remove key**: Remove key → confirm → voice tasks are silent again; `adb shell run-as site.bhavishya.agent ls no_backup` has no gemini-voice.enc.
+- [ ] **GV9. Key never leaves to backend**: backend `llm_request` logs and app logcat contain no "AIza".
+
 ### QA Debug Changelog — vision / referral / shortcut
 - [2026-12-02] [PASS] Backend `tsc` build clean with referral + image-aware quota estimate. Build check only.
+- [2026-12-02] [PASS] `:app:assembleDebug` BUILD SUCCESSFUL on the developer Mac (vision/referral/shortcut changes; warnings only). Build check, not E2E.
+- [2026-12-02] [SKIP] Gemini voice (GV1–GV9) added after that build; needs a rebuild + device QA.
 - [2026-12-02] [SKIP] Android build not run (no SDK in the authoring environment); VS1–VS5, RF1–RF7, SV1–SV7 pending device QA. Referral endpoints not yet exercised against MongoDB.
 
 ## Google sign-in / mandatory session gate — 2026-11-18
