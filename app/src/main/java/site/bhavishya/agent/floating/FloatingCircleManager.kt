@@ -4,6 +4,7 @@
 
 package site.bhavishya.agent.floating
 
+import site.bhavishya.agent.wakeword.EdgeGlow
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -36,6 +37,7 @@ import com.lzf.easyfloat.EasyFloat
 import com.lzf.easyfloat.enums.ShowPattern
 import com.lzf.easyfloat.enums.SidePattern
 import com.lzf.easyfloat.interfaces.OnFloatCallbacks
+import site.bhavishya.agent.shake.MicResult
 import site.bhavishya.agent.AppCapabilityCoordinator
 import site.bhavishya.agent.AppRequirement
 import site.bhavishya.agent.BhavishyaApplication
@@ -74,6 +76,11 @@ data class NotchChip(val label: String, val primary: Boolean = false, val onTap:
 object FloatingCircleManager {
 
     private const val TAG = "NotchIsland"
+    const val KIND_PAYMENT = "payment"
+    /** The agent gets these exact words back (see AgentConfig); the chips show them in the app's language. */
+    private val PAYMENT_OPTIONS = listOf("Theek, main karta hoon", "Rehne do")
+    /** Sent by the mic screen when the microphone permission is missing (shows the "Allow" notice). */
+    const val VOICE_ERROR_NO_MIC = "voice_error_no_mic"
     private const val FLOAT_TAG = "circle_float"
     private const val KEY_FLOAT_X = "notch_island_x"
     private const val KEY_FLOAT_Y = "notch_island_y"
@@ -84,14 +91,18 @@ object FloatingCircleManager {
     private const val MARQUEE_DP_PER_SEC = 55f
     private const val SNAP_DISTANCE_DP = 72
     private const val COMPACT_WIDTH_DP = 212
+    /** Working while the corner Momo carries the progress: just the dot, ■ and ✕. */
+    private const val COMPACT_BUSY_WIDTH_DP = 152
     private const val MAX_WIDTH_DP = 384
     private const val VOICE_SUBMIT_DELAY_MS = 250L
+    private const val WAKE_STOP_WAIT_MS = 6000L
+    @Volatile private var wakeInterruptAt = 0L
     private const val ACCESSIBILITY_WAIT_MS = 5 * 60_000L
 
     // Bhavishya logo palette: champagne gold on warm black (not yellow).
-    private const val GOLD = 0xFFD4B254.toInt()
-    private const val GOLD_SOFT = 0xFFDCC17A.toInt()
-    private const val BRONZE = 0xFFC08A3E.toInt()
+    private const val GOLD = 0xFFE2AD5E.toInt()
+    private const val GOLD_SOFT = 0xFFF4DAA0.toInt()
+    private const val BRONZE = 0xFFC47A36.toInt()
     private const val GARNET = 0xFFE0675F.toInt()
     private const val PEARL = 0xFFF3EEE2.toInt()
     private const val INK = 0xFF15110A.toInt()
@@ -112,7 +123,12 @@ object FloatingCircleManager {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    private val _islandOn = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** True while the island is on screen; the chat's "Notch" shortcut follows it. */
+    val islandOn: kotlinx.coroutines.flow.StateFlow<Boolean> = _islandOn
+
     private var isShowing = false
+        set(value) { field = value; _islandOn.value = value }
     private var appRef: Application? = null
     private var currentState: State = State.IDLE
     private var currentRound = 0
@@ -134,6 +150,8 @@ object FloatingCircleManager {
     @Volatile private var questionAnswer: String? = null
     private var questionText: String = ""
     private var questionOptions: List<String> = emptyList()
+    /** "payment" → the question is Momo's stop-on-the-pay-page card (the user pays, never the agent). */
+    private var questionKind: String = ""
 
     // Spoken task waiting for Accessibility to come on
     private var pendingVoiceTask: String? = null
@@ -167,8 +185,8 @@ object FloatingCircleManager {
     @Volatile private var voiceIntoNewChat = false
 
     /**
-     * The task the user just spoke. Its answer (or question) is read aloud with Gemini voice when
-     * the user has added a key (Settings → Gemini voice). Typed tasks are never spoken.
+     * The task being narrated: its status lines, questions and answer are read aloud with the
+     * selected voice. Set for tasks run on this phone and for anything the user said to the mic.
      */
     @Volatile private var spokenTaskText: String? = null
     @Volatile private var spokenTaskAt = 0L
@@ -179,12 +197,23 @@ object FloatingCircleManager {
         spokenTaskAt = SystemClock.elapsedRealtime()
     }
 
-    /** Speaks [text] if the running task came from the mic and Gemini voice is set up. */
-    private fun speakIfVoiceTask(text: String, endOfTask: Boolean) {
-        val task = spokenTaskText ?: return
+    /** The chat screen's mic was used to compose [task]: speak its progress and answer too. */
+    fun markDictatedTask(task: String) {
+        markSpokenTask(task)
+        site.bhavishya.agent.voice.VoiceTts.speakStep(site.bhavishya.agent.voice.TaskNarrator.ack())
+    }
+
+    /** Speaks [text] if the running task is being narrated. */
+    private fun speakIfVoiceTask(text: String, endOfTask: Boolean, step: Boolean = false) {
+        val task = spokenTaskText
+        XLog.i(TAG, "speak request: narrating=${task != null} endOfTask=$endOfTask chars=${text.length}")
+        if (task == null) return
         if (SystemClock.elapsedRealtime() - spokenTaskAt > SPOKEN_TASK_TTL_MS) { spokenTaskText = null; return }
         if (endOfTask) spokenTaskText = null
-        if (task.isNotEmpty() && text.isNotBlank()) site.bhavishya.agent.voice.GeminiTts.speak(text)
+        if (task.isEmpty() || text.isBlank()) return
+        // A step line waits for the line being spoken; questions and results cut in.
+        if (step) site.bhavishya.agent.voice.VoiceTts.speakStep(text)
+        else site.bhavishya.agent.voice.VoiceTts.speak(text)
     }
 
     // ==================== Visibility ====================
@@ -194,22 +223,89 @@ object FloatingCircleManager {
 
     private var userHidden: Boolean
         get() = KVUtils.getBoolean(KEY_USER_HIDDEN, false)
-        set(value) { KVUtils.putBoolean(KEY_USER_HIDDEN, value) }
+        set(value) { KVUtils.putBoolean(KEY_USER_HIDDEN, value); refreshWanted() }
+
+    private val _wanted = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /**
+     * The user wants the island (not closed with ✕, overlay allowed) — even while it is tucked
+     * away inside our own app. Ideas uses this to offer "turn on the notch" only when it is off.
+     */
+    val wanted: kotlinx.coroutines.flow.StateFlow<Boolean> = _wanted
+
+    fun refreshWanted() {
+        _wanted.value = !userHidden && canDrawOverlays()
+    }
+
+    /**
+     * Inside our own app Momo is already on screen (header), so the island steps aside instead of
+     * covering the app's header. It stays only for things that need the user (questions, notices,
+     * listening). [showAfterOwnApp] brings it back when the user leaves the app.
+     */
+    @Volatile private var hiddenForOwnApp = false
+
+    fun hideForOwnApp() {
+        ThreadUtils.runOnUiThread {
+            hiddenForOwnApp = true
+            refreshWanted()
+            syncMomo()
+            if (currentState == State.QUESTION || currentState == State.NOTICE || currentState == State.LISTENING) return@runOnUiThread
+            if (EasyFloat.getFloatView(FLOAT_TAG) != null) {
+                cancelTimers()
+                stopAnimators()
+                EasyFloat.dismiss(FLOAT_TAG)
+                isShowing = false
+                XLog.d(TAG, "tucked away: our app is in front")
+            }
+        }
+    }
+
+    fun showAfterOwnApp() {
+        ThreadUtils.runOnUiThread {
+            hiddenForOwnApp = false
+            refreshWanted()
+            syncMomo()      // first, so the island comes back compact if Momo carries the progress
+            ensureShowing()
+        }
+    }
+
+    /**
+     * The user asked for the island back (chat top bar), undoing an earlier ✕. Without the
+     * overlay permission it opens that setting; the island then appears on return.
+     */
+    fun turnOnByUser(context: Context) {
+        userHidden = false
+        if (canDrawOverlays(context)) {
+            XLog.i(TAG, "turned on from the app")
+            showIdleIfAllowed()
+            if (hiddenForOwnApp) {
+                android.widget.Toast.makeText(context, t(R.string.notch_on_toast),
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        XLog.i(TAG, "chat shortcut: overlay permission missing")
+        android.widget.Toast.makeText(context, t(R.string.notch_need_overlay),
+            android.widget.Toast.LENGTH_LONG).show()
+        runCatching { AppCapabilityCoordinator.openSystemSettings(context, AppRequirement.OVERLAY) }
+            .onFailure { XLog.e(TAG, "overlay settings unavailable", it) }
+    }
 
     /** Show the resting capsule (app start, back from Settings). Respects the user's ✕. */
     fun showIdleIfAllowed() {
         ThreadUtils.runOnUiThread {
             suspendedForSecureApp = false
-            if (userHidden || !canDrawOverlays()) return@runOnUiThread
+            refreshWanted()
+            syncMomo()
+            if (userHidden || !canDrawOverlays() || hiddenForOwnApp) return@runOnUiThread
             if (!isShowing && EasyFloat.getFloatView(FLOAT_TAG) == null) show(appRef ?: BhavishyaApplication.instance)
             if (pendingSafetyNotice) {
                 pendingSafetyNotice = false
                 val app = BhavishyaApplication.instance
                 if (AppCapabilityCoordinator.accessibilityState(app) != ServiceBindingState.READY) {
                     showNotice(
-                        "Screen access is off",
-                        "I switched it off while a payment app was open. Turn it on to use me again.",
-                        listOf(NotchChip("Turn on", primary = true) {
+                        t(R.string.notch_access_off),
+                        t(R.string.notch_access_off_body),
+                        listOf(NotchChip(t(R.string.common_turn_on), primary = true) {
                             AppCapabilityCoordinator.openSystemSettings(app, AppRequirement.ACCESSIBILITY)
                         })
                     )
@@ -226,17 +322,21 @@ object FloatingCircleManager {
      * this is a temporary safety pause, not the user's ✕.
      */
     @Volatile private var suspendedForSecureApp = false
+    /** A payment/banking app is in front: no notch, no edge glow, no wake-word mic. */
+    val isSuspendedForSecureApp: Boolean get() = suspendedForSecureApp
     @Volatile private var pendingSafetyNotice = false
 
     fun suspendForSecureApp() {
         ThreadUtils.runOnUiThread {
             if (suspendedForSecureApp && !isShowing) return@runOnUiThread
             suspendedForSecureApp = true
+            EdgeGlow.hide()   // UPI/bank apps refuse to work while anything draws over them
             XLog.i(TAG, "suspended: payment app in front")
             cancelTimers()
             stopAnimators()
             if (EasyFloat.getFloatView(FLOAT_TAG) != null) EasyFloat.dismiss(FLOAT_TAG)
             isShowing = false
+            syncMomo()
         }
     }
 
@@ -259,8 +359,16 @@ object FloatingCircleManager {
      * Every other tool runs untouched — the island stays tappable, so ■ always works.
      */
     fun <T> passThroughFor(toolName: String, block: () -> T): T {
-        if (toolName != "take_screenshot" || !isShowing) return block()
-        return withPassThrough(invisible = true, block)
+        if (toolName == "take_screenshot") site.bhavishya.agent.service.TapHighlight.hideNow()
+        if (toolName != "take_screenshot") return block()
+        // The corner Momo and his bubble step out of the picture too.
+        val islandToo = isShowing
+        val momo = site.bhavishya.agent.ui.momo.MomoOverlay.duck(null, screenshot = true, settle = !islandToo)
+        try {
+            return if (islandToo) withPassThrough(invisible = true, block) else block()
+        } finally {
+            if (momo) site.bhavishya.agent.ui.momo.MomoOverlay.unduck()
+        }
     }
 
     /**
@@ -270,10 +378,15 @@ object FloatingCircleManager {
      * island fully tappable — the user can stop the task at any moment.
      */
     fun <T> duringGesture(gestureBounds: android.graphics.RectF?, block: () -> T): T {
-        if (!isShowing) return block()
-        val island = islandRectOnScreen() ?: return block()
-        val hits = gestureBounds == null || android.graphics.RectF.intersects(island, gestureBounds)
-        return if (hits) withPassThrough(invisible = false, block) else block()
+        val island = if (isShowing) islandRectOnScreen() else null
+        val hits = island != null && (gestureBounds == null || android.graphics.RectF.intersects(island, gestureBounds))
+        // The corner Momo ducks out of the way only when the gesture lands on him.
+        val momo = site.bhavishya.agent.ui.momo.MomoOverlay.duck(gestureBounds, screenshot = false, settle = !hits)
+        try {
+            return if (hits) withPassThrough(invisible = false, block) else block()
+        } finally {
+            if (momo) site.bhavishya.agent.ui.momo.MomoOverlay.unduck()
+        }
     }
 
     private fun <T> withPassThrough(invisible: Boolean, block: () -> T): T {
@@ -425,7 +538,7 @@ object FloatingCircleManager {
 
     fun ensureShowing() {
         ThreadUtils.runOnUiThread {
-            if (userHidden || suspendedForSecureApp) return@runOnUiThread
+            if (userHidden || suspendedForSecureApp || hiddenForOwnApp) return@runOnUiThread
             if (!isShowing && EasyFloat.getFloatView(FLOAT_TAG) == null) {
                 show(appRef ?: BhavishyaApplication.instance)
             }
@@ -436,7 +549,10 @@ object FloatingCircleManager {
     private fun forceShow() {
         if (suspendedForSecureApp) return // never over a payment app
         userHidden = false
-        ensureShowing()
+        // A question or notice must be seen even inside our own app.
+        ThreadUtils.runOnUiThread {
+            if (!isShowing && EasyFloat.getFloatView(FLOAT_TAG) == null) show(appRef ?: BhavishyaApplication.instance)
+        }
     }
 
     /** True when the island will show the result of the task that is ending. */
@@ -450,7 +566,13 @@ object FloatingCircleManager {
 
     fun showTaskNotify(taskText: String, channel: Channel) {
         ThreadUtils.runOnUiThread {
-            spokenTaskText?.let { if (it != taskText.trim() && !taskText.contains(it)) spokenTaskText = null }
+            if (channel == Channel.LOCAL) {
+                // Every task run from this phone is narrated, typed or spoken.
+                markSpokenTask(taskText)
+            } else {
+                // Remote (chat-app) tasks stay silent: the phone's owner didn't start them here.
+                spokenTaskText = null
+            }
             val newTask = taskText != pendingTaskText || currentState !in RUNNING_STATES
             pendingTaskText = taskText
             if (newTask) {
@@ -498,6 +620,12 @@ object FloatingCircleManager {
         }
     }
 
+    /** Short progress line: shown in the island, and spoken when [aloud]. */
+    fun showStatus(status: String, aloud: Boolean) {
+        updateRunningAction(status)
+        if (aloud) ThreadUtils.runOnUiThread { speakIfVoiceTask(status, endOfTask = false, step = true) }
+    }
+
     fun updateTokenCount(tokensUsed: Int, tokenState: TokenMonitor.State) {
         ThreadUtils.runOnUiThread {
             if (tokenState != currentTokenState) {
@@ -509,8 +637,9 @@ object FloatingCircleManager {
 
     fun setSuccessState(answer: String = "") {
         ThreadUtils.runOnUiThread {
-            resultText = answer.trim().ifEmpty { "Done." }
-            speakIfVoiceTask(resultText, endOfTask = true)
+            resultText = answer.trim().ifEmpty { t(R.string.notch_done) }
+            site.bhavishya.agent.voice.TaskNarrator.end()
+            speakIfVoiceTask(site.bhavishya.agent.utils.SpokenBrief.of(resultText), endOfTask = true)
             // A reply that asks something always opens, so the question is never missed.
             finish(State.SUCCESS, expand = resultText.length > 22 || resultIsQuestion())
         }
@@ -518,17 +647,19 @@ object FloatingCircleManager {
 
     fun setErrorState(message: String = "") {
         ThreadUtils.runOnUiThread {
-            resultText = message.trim().ifEmpty { "Something went wrong." }
-            speakIfVoiceTask(resultText, endOfTask = true)
+            resultText = message.trim().ifEmpty { t(R.string.notch_error) }
+            site.bhavishya.agent.voice.TaskNarrator.end()
+            speakIfVoiceTask(site.bhavishya.agent.utils.SpokenBrief.of(resultText), endOfTask = true)
             finish(State.ERROR, expand = resultText.length > 22)
         }
     }
 
     fun setCancelledState() {
         ThreadUtils.runOnUiThread {
-            resultText = "Stopped."
+            resultText = t(R.string.notch_stopped)
             spokenTaskText = null
-            site.bhavishya.agent.voice.GeminiTts.stop()
+            site.bhavishya.agent.voice.TaskNarrator.end()
+            site.bhavishya.agent.voice.VoiceTts.stop()
             finish(State.CANCELLED, expand = false)
         }
     }
@@ -536,6 +667,13 @@ object FloatingCircleManager {
     private fun finish(state: State, expand: Boolean) {
         cancelTimers()
         releaseQuestion(null)
+        // The task "Hey Bhavishya" interrupted reports its end while the mic is already open for the
+        // next command: keep listening, just remember where to go back if the user says nothing.
+        if (currentState == State.LISTENING && SystemClock.elapsedRealtime() - wakeInterruptAt < 15_000) {
+            stateBeforeListening = state
+            XLog.i(TAG, "finish($state) while listening after wake word: kept listening")
+            return
+        }
         panelExpanded = expand
         setState(state)
         ensureShowing()
@@ -550,7 +688,7 @@ object FloatingCircleManager {
      * Returns the answer, or null when nobody answered. Throws InterruptedException when the
      * task is cancelled.
      */
-    fun askBlocking(question: String, options: List<String>, timeoutMs: Long): String? {
+    fun askBlocking(question: String, options: List<String>, timeoutMs: Long, kind: String = ""): String? {
         if (Looper.myLooper() == Looper.getMainLooper()) return null
         if (!canDrawOverlays()) return null
         val latch = CountDownLatch(1)
@@ -559,7 +697,10 @@ object FloatingCircleManager {
         questionLatch = latch
         ThreadUtils.runOnUiThread {
             questionText = question.trim()
+            questionKind = kind.trim().lowercase()
             questionOptions = options.map { it.trim() }.filter { it.isNotEmpty() }.take(4)
+                .ifEmpty { if (questionKind == KIND_PAYMENT) PAYMENT_OPTIONS else emptyList() }
+            site.bhavishya.agent.voice.TaskNarrator.pause()
             speakIfVoiceTask(questionText, endOfTask = false)
             panelExpanded = true
             setState(State.QUESTION)
@@ -577,7 +718,7 @@ object FloatingCircleManager {
             ThreadUtils.runOnUiThread {
                 if (currentState == State.QUESTION) {
                     panelExpanded = false
-                    currentAction = questionAnswer?.let { "Got it · $it" } ?: "Continuing"
+                    currentAction = questionAnswer?.let { t(R.string.notch_got_it, chipLabel(it)) } ?: t(R.string.notch_continuing)
                     setState(State.RUNNING)
                 }
             }
@@ -588,7 +729,7 @@ object FloatingCircleManager {
     private fun answerQuestion(answer: String) {
         val latch = questionLatch ?: return
         questionAnswer = answer
-        currentAction = "Got it · $answer"
+        currentAction = t(R.string.notch_got_it, chipLabel(answer))
         panelExpanded = false
         setState(State.RUNNING)
         latch.countDown()
@@ -628,7 +769,7 @@ object FloatingCircleManager {
         ThreadUtils.runOnUiThread {
             if (BhavishyaApplication.appViewModelInstance.isTaskRunning()) {
                 forceShow()
-                showNotice("A task is running", "Stop it first, then long-press the app icon again to speak a new one.")
+                showNotice(t(R.string.notch_busy), t(R.string.notch_busy_body))
                 return@runOnUiThread
             }
             if (currentState == State.LISTENING) return@runOnUiThread // already listening
@@ -640,8 +781,33 @@ object FloatingCircleManager {
         return true
     }
 
+    fun isListening(): Boolean = currentState == State.LISTENING
+
+    /** Shake to talk: the same mic as the island's button. Main thread. */
+    fun startVoiceByShake(): MicResult {
+        if (!canDrawOverlays()) return MicResult.NO_OVERLAY
+        if (suspendedForSecureApp) return MicResult.BLOCKED
+        if (isListening()) return MicResult.STARTED
+        // Only an agent question may be answered while a task runs.
+        if (questionLatch == null && (BhavishyaApplication.appViewModelInstance.isTaskRunning() ||
+                currentState in RUNNING_STATES)) return MicResult.BUSY
+        voiceIntoNewChat = false
+        userHidden = false
+        ensureShowing()
+        startVoice()
+        return if (isListening()) MicResult.STARTED else MicResult.FAILED
+    }
+
+    /** Same as tapping the mic again: stop and use what was heard. */
+    fun stopVoiceByShake(): MicResult {
+        if (!isListening()) return MicResult.STOPPED
+        // If the mic screen never came up, only the island's state needs clearing.
+        if (VoiceInputActivity.isOpen()) VoiceInputActivity.finishSpeaking() else onVoiceCancelled()
+        return MicResult.STOPPED
+    }
+
     private fun startVoice() {
-        site.bhavishya.agent.voice.GeminiTts.stop()
+        site.bhavishya.agent.voice.VoiceTts.stop()
         val app = appRef ?: BhavishyaApplication.instance
         if (currentState != State.LISTENING) stateBeforeListening = currentState
         listeningText = ""
@@ -653,7 +819,7 @@ object FloatingCircleManager {
             })
         } catch (e: Exception) {
             XLog.e(TAG, "startVoice failed", e)
-            onVoiceError("Couldn't open the mic.")
+            onVoiceError(t(R.string.notch_mic_fail))
         }
     }
 
@@ -679,7 +845,7 @@ object FloatingCircleManager {
     fun onVoiceResult(text: String) = ThreadUtils.runOnUiThread {
         val spoken = text.trim()
         if (spoken.isEmpty()) {
-            onVoiceError("Didn't catch that. Tap the mic to try again.")
+            onVoiceError(t(R.string.notch_not_heard))
             return@runOnUiThread
         }
         // Answering a question from the agent?
@@ -704,9 +870,9 @@ object FloatingCircleManager {
             setState(State.QUESTION)
             return@runOnUiThread
         }
-        if (message.contains("microphone", ignoreCase = true)) {
-            showNotice("Microphone is off", "Allow the mic once and you can speak every task from here.",
-                listOf(NotchChip("Allow microphone", primary = true) {
+        if (message == VOICE_ERROR_NO_MIC) {
+            showNotice(t(R.string.notch_mic_off), t(R.string.notch_mic_off_body),
+                listOf(NotchChip(t(R.string.notch_mic_allow), primary = true) {
                     AppCapabilityCoordinator.openSystemSettings(BhavishyaApplication.instance, AppRequirement.MICROPHONE)
                 }))
             return@runOnUiThread
@@ -729,7 +895,7 @@ object FloatingCircleManager {
         val vm = BhavishyaApplication.appViewModelInstance
         if (vm.isTaskRunning()) {
             voiceIntoNewChat = false
-            onVoiceError("A task is already running. Stop it first.")
+            onVoiceError(t(R.string.notch_already))
             return
         }
         if (AppCapabilityCoordinator.accessibilityState(app) != ServiceBindingState.READY) {
@@ -743,6 +909,7 @@ object FloatingCircleManager {
         XLog.i(TAG, "voice task: $task")
         setState(State.STARTING)
         markSpokenTask(task)
+        site.bhavishya.agent.voice.VoiceTts.speakStep(site.bhavishya.agent.voice.TaskNarrator.ack())
         if (voiceIntoNewChat) {
             voiceIntoNewChat = false
             dispatchToNewChat(task)
@@ -759,7 +926,7 @@ object FloatingCircleManager {
             }
         } catch (e: Exception) {
             XLog.e(TAG, "dispatchVoiceTask failed", e)
-            setErrorState(e.message ?: "Couldn't start the task.")
+            setErrorState(t(R.string.notch_start_fail))
         }
     }
 
@@ -780,7 +947,7 @@ object FloatingCircleManager {
             }
         } catch (e: Exception) {
             XLog.e(TAG, "dispatchToNewChat failed", e)
-            setErrorState(e.message ?: "Couldn't start the task.")
+            setErrorState(t(R.string.notch_start_fail))
         }
     }
 
@@ -789,13 +956,13 @@ object FloatingCircleManager {
         val app = BhavishyaApplication.instance
         pendingVoiceTask = task
         showNotice(
-            "Turn on screen access",
-            "So I can tap for you. I'll start “$task” as soon as it's on.",
+            t(R.string.notch_access_needed),
+            t(R.string.notch_access_needed_body, task.oneLine().take(60)),
             listOf(
-                NotchChip("Turn on", primary = true) {
+                NotchChip(t(R.string.common_turn_on), primary = true) {
                     AppCapabilityCoordinator.openSystemSettings(app, AppRequirement.ACCESSIBILITY)
                 },
-                NotchChip("Cancel") {
+                NotchChip(t(R.string.common_cancel)) {
                     pendingVoiceTask = null
                     voiceIntoNewChat = false
                     setState(State.IDLE)
@@ -815,7 +982,7 @@ object FloatingCircleManager {
                 } else {
                     pendingVoiceTask = null
                     voiceIntoNewChat = false
-                    setErrorState("Screen access is still off, so I couldn't start.")
+                    setErrorState(t(R.string.notch_access_still_off))
                 }
             }
         }
@@ -829,20 +996,106 @@ object FloatingCircleManager {
 
     private fun setState(state: State) {
         currentState = state
+        syncEdgeGlow()
         refresh()
     }
 
+    /**
+     * Siri-style edge glow follows the mic, whatever opened it (shake, notch mic, "Hey Bhavishya",
+     * launcher shortcut): on while listening, softer while the spoken task runs, gone when it's done.
+     */
+    private fun syncEdgeGlow() {
+        val app = appRef ?: BhavishyaApplication.instance
+        when {
+            currentState == State.LISTENING -> EdgeGlow.show(app, EdgeGlow.Mode.LISTENING)
+            currentState in RUNNING_STATES && EdgeGlow.isShowing -> EdgeGlow.setMode(EdgeGlow.Mode.PROCESSING)
+            else -> EdgeGlow.hide()
+        }
+    }
+
+    /**
+     * "Hey Bhavishya": the user wants Bhavishya's attention NOW. Stops any speech; if a task is running
+     * (or stuck) and isn't waiting for an answer, stops it first, then opens the mic for the next command.
+     * An agent question still gets answered by voice. Main thread.
+     */
+    fun startVoiceByWakeWord(): MicResult {
+        site.bhavishya.agent.voice.VoiceTts.stop()
+        if (!canDrawOverlays()) return MicResult.NO_OVERLAY
+        if (suspendedForSecureApp) return MicResult.BLOCKED
+        if (isListening()) return MicResult.STARTED
+        val vm = BhavishyaApplication.appViewModelInstance
+        val busy = questionLatch == null && (vm.isTaskRunning() || currentState in RUNNING_STATES)
+        if (!busy) return startVoiceByShake()
+        XLog.i(TAG, "wake word during a task (state=$currentState): stopping it, then listening")
+        userHidden = false
+        ensureShowing()
+        stopTask()
+        EdgeGlow.show(appRef ?: BhavishyaApplication.instance, EdgeGlow.Mode.PROCESSING)
+        val started = SystemClock.elapsedRealtime()
+        val waitForStop = object : Runnable {
+            override fun run() {
+                val stopped = !vm.isTaskRunning()
+                val waited = SystemClock.elapsedRealtime() - started
+                if (!stopped && waited < WAKE_STOP_WAIT_MS) { mainHandler.postDelayed(this, 120); return }
+                if (!stopped) {
+                    XLog.w(TAG, "wake word: task did not stop in ${waited}ms")
+                    EdgeGlow.hide()
+                    resultText = t(R.string.notch_stop_fail)
+                    setState(State.ERROR)
+                    return
+                }
+                XLog.i(TAG, "wake word: task stopped after ${waited}ms, listening")
+                pendingVoiceTask = null
+                if (currentState in RUNNING_STATES) currentState = State.CANCELLED
+                voiceIntoNewChat = false
+                wakeInterruptAt = SystemClock.elapsedRealtime()
+                startVoice()
+            }
+        }
+        mainHandler.post(waitForStop)
+        return MicResult.STARTED
+    }
+
     private fun refresh() {
+        syncMomo()
         EasyFloat.getFloatView(FLOAT_TAG)?.let { view ->
             setIslandWidth(view, targetWidth(), animate = true)
             render(view)
         }
     }
 
+    /**
+     * The corner Momo follows the task (see MomoOverlay). He shows only outside our app, and goes
+     * away with the island: ✕, no overlay permission, or a payment app in front.
+     */
+    private fun syncMomo() {
+        val phase = when (currentState) {
+            State.TASK_NOTIFY, State.STARTING -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Starting
+            State.RUNNING -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Working
+            State.QUESTION -> if (questionKind == KIND_PAYMENT) site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Paying
+                              else site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Asking
+            State.LISTENING -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Listening
+            State.SUCCESS -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Done
+            State.ERROR -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Error
+            State.CANCELLED -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Stopped
+            State.IDLE, State.NOTICE -> site.bhavishya.agent.ui.momo.MomoOverlay.Phase.Off
+        }
+        val allowed = canDrawOverlays() && !userHidden && !hiddenForOwnApp && !suspendedForSecureApp
+        site.bhavishya.agent.ui.momo.MomoOverlay.sync(
+            appRef ?: BhavishyaApplication.instance, phase,
+            if (currentState == State.RUNNING) currentAction else "", allowed,
+        )
+    }
+
     private fun targetWidth(): Int {
         val screenW = Resources.getSystem().displayMetrics.widthPixels
         val full = (screenW - dp(24)).coerceAtMost(dp(MAX_WIDTH_DP))
-        return if (currentState == State.IDLE) dp(COMPACT_WIDTH_DP).coerceAtMost(full) else full
+        return when {
+            currentState == State.IDLE -> dp(COMPACT_WIDTH_DP).coerceAtMost(full)
+            currentState == State.RUNNING && site.bhavishya.agent.ui.momo.MomoOverlay.carriesStatus ->
+                dp(COMPACT_BUSY_WIDTH_DP).coerceAtMost(full)
+            else -> full
+        }
     }
 
     private fun setupView(view: View) {
@@ -859,6 +1112,8 @@ object FloatingCircleManager {
             if (currentState == State.LISTENING) VoiceInputActivity.cancelListening() else dismissByUser()
         }
         view.findViewById<View>(R.id.tvOpenChat)?.setOnClickListener { openChat() }
+        // The window has no Activity, so its words come from the app's chosen language here.
+        view.findViewById<TextView>(R.id.tvOpenChat)?.text = t(R.string.notch_open_chat)
     }
 
     private fun render(view: View) {
@@ -876,6 +1131,7 @@ object FloatingCircleManager {
         val listening = s == State.LISTENING
 
         btnStop?.visibility = if (working || s == State.QUESTION) View.VISIBLE else View.GONE
+
         btnMic?.visibility = if (s == State.IDLE || s in DONE_STATES || listening || s == State.QUESTION) View.VISIBLE else View.GONE
         // Mic is the main action: gold when listening or when it's the obvious next step.
         val micGold = listening || s == State.IDLE
@@ -900,20 +1156,21 @@ object FloatingCircleManager {
         if (working || listening || s == State.QUESTION || s == State.NOTICE) startDotPulse(dot) else stopDotPulse(dot)
 
         val text = when (s) {
-            State.IDLE -> "Ask Bhavishya"
-            State.TASK_NOTIFY -> "Got it · ${pendingTaskText.oneLine()}"
-            State.RUNNING -> {
-                val step = if (currentRound > 1) "Step $currentRound · " else ""
-                "$step${currentAction.ifBlank { "Working on it" }}…"
+            State.IDLE -> t(R.string.notch_idle, site.bhavishya.agent.ui.momo.MomoType.mascotName())
+            State.TASK_NOTIFY -> t(R.string.notch_got_it, pendingTaskText.oneLine())
+            State.RUNNING -> if (site.bhavishya.agent.ui.momo.MomoOverlay.carriesStatus) "" else {
+                currentAction.ifBlank { t(R.string.notch_working) }.trimEnd('…') + "…"
             }
-            State.STARTING -> "On it · ${pendingTaskText.oneLine()}"
-            State.QUESTION -> questionText.oneLine()
+            State.STARTING -> t(R.string.notch_on_it, pendingTaskText.oneLine())
+            State.QUESTION -> (if (questionKind == KIND_PAYMENT) t(R.string.notch_prefix_pay) + " " else "") +
+                site.bhavishya.agent.utils.MarkdownLite.plain(questionText).oneLine()
             State.NOTICE -> noticeTitle.oneLine()
-            State.SUCCESS -> (if (resultIsQuestion()) "Asks · " else "Done · ") + resultText.oneLine()
-            State.ERROR -> resultText.oneLine()
-            State.CANCELLED -> "Stopped · tap mic for a new task"
+            State.SUCCESS -> t(if (resultIsQuestion()) R.string.notch_prefix_ask else R.string.notch_prefix_done) + " " +
+                site.bhavishya.agent.utils.MarkdownLite.plain(resultText).oneLine()
+            State.ERROR -> site.bhavishya.agent.utils.MarkdownLite.plain(resultText).oneLine()
+            State.CANCELLED -> t(R.string.notch_stopped_new)
             State.LISTENING -> listeningText.oneLine().ifBlank {
-                if (stateBeforeListening == State.QUESTION) "Listening… say your answer" else "Listening… say a task"
+                t(if (stateBeforeListening == State.QUESTION) R.string.notch_listen_answer else R.string.notch_listen_task)
             }
         }
         setMarquee(view, text)
@@ -924,12 +1181,21 @@ object FloatingCircleManager {
         if (!showPanel) return
         when (s) {
             State.QUESTION -> {
-                tvAnswer?.text = questionText
+                tvAnswer?.text = if (questionKind == KIND_PAYMENT) {
+                    // Momo's payment card: stays on the pay page; the user taps Pay themselves.
+                    android.text.TextUtils.concat(
+                        site.bhavishya.agent.utils.MarkdownLite.spanned(questionText),
+                        "\n\n" + t(R.string.notch_pay_safety, site.bhavishya.agent.ui.momo.MomoType.mascotName()) +
+                            " " + t(R.string.notch_pay_sub),
+                    )
+                } else {
+                    site.bhavishya.agent.utils.MarkdownLite.spanned(questionText)
+                }
                 fillChips(chipBox, questionOptions.mapIndexed { i, option ->
-                    NotchChip(option, primary = i == 0) { answerQuestion(option) }
+                    NotchChip(chipLabel(option), primary = i == 0) { answerQuestion(option) }
                 })
                 tvOpenChat?.visibility = View.GONE
-                tvHint?.text = if (questionOptions.isEmpty()) "Tap mic to answer" else "or tap mic to answer"
+                tvHint?.text = t(R.string.notch_mic_answer)
             }
             State.NOTICE -> {
                 tvAnswer?.text = listOf(noticeTitle, noticeBody).filter { it.isNotBlank() }.joinToString("\n")
@@ -938,10 +1204,10 @@ object FloatingCircleManager {
                 tvHint?.text = ""
             }
             else -> {
-                tvAnswer?.text = resultText
+                tvAnswer?.text = site.bhavishya.agent.utils.MarkdownLite.spanned(resultText)
                 fillChips(chipBox, emptyList())
                 tvOpenChat?.visibility = View.VISIBLE
-                tvHint?.text = if (resultIsQuestion()) "Tap mic to reply" else view.context.getString(R.string.notch_hint_mic)
+                tvHint?.text = t(if (resultIsQuestion()) R.string.notch_mic_reply else R.string.notch_hint_mic)
             }
         }
         capPanelHeight(view)
@@ -1115,7 +1381,7 @@ object FloatingCircleManager {
         } catch (e: Exception) {
             XLog.e(TAG, "stopTask failed", e)
         }
-        currentAction = "Stopping"
+        currentAction = t(R.string.notch_stopping)
         if (currentState == State.QUESTION || currentState == State.STARTING) {
             panelExpanded = false
             setState(State.RUNNING)
@@ -1144,6 +1410,7 @@ object FloatingCircleManager {
                 isShowing = false
             }
             if (currentState !in RUNNING_STATES) currentState = State.IDLE
+            syncMomo()
         }
     }
 
@@ -1254,4 +1521,16 @@ object FloatingCircleManager {
     private fun String.oneLine(): String = replace(Regex("\\s+"), " ").trim()
 
     private fun dp(v: Int): Int = (v * Resources.getSystem().displayMetrics.density).toInt()
+
+    /** Text in the app's language (the island has no Activity to take it from). */
+    private fun t(id: Int, vararg args: Any): String =
+        site.bhavishya.agent.ui.momo.MomoLocale.text(appRef ?: BhavishyaApplication.instance, id, *args)
+
+    /** Payment chips read in the app's language; the agent still gets its own words back. */
+    private fun chipLabel(option: String): String = when {
+        questionKind != KIND_PAYMENT -> option
+        option.equals(PAYMENT_OPTIONS[0], ignoreCase = true) -> t(R.string.notch_pay_yes)
+        option.equals(PAYMENT_OPTIONS[1], ignoreCase = true) -> t(R.string.common_cancel)
+        else -> option
+    }
 }

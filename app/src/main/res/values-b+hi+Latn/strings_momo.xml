@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
+<!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Common -->
+    <string name="common_cancel">Rehne do</string>
+    <string name="common_delete">Hatao</string>
+    <string name="common_save">Save karo</string>
+    <string name="common_close">Band karo</string>
+    <string name="common_back">Wapas</string>
+    <string name="common_retry">Phir try karo</string>
+    <string name="common_turn_on">Chalu karo</string>
+    <string name="common_on">Chalu</string>
+    <string name="common_off">Band</string>
+    <string name="common_copy">Copy karo</string>
+    <string name="common_copied">Copy ho gaya</string>
+    <string name="common_share">Share karo</string>
+    <string name="common_undo">Wapas lao</string>
+    <string name="common_not_now">Abhi nahi</string>
+    <string name="common_allow">Ijazat do</string>
+    <string name="common_allowed">Mil gayi</string>
+    <string name="common_done">Ho gaya</string>
+    <string name="common_stop">Roko</string>
+    <string name="common_start">Shuru karo</string>
+    <string name="common_rename">Naam badlo</string>
+    <string name="common_no_share_app">Share ke liye app nahi</string>
+    <string name="err_generic">Phir try karo.</string>
+    <string name="err_network">Internet check karke phir try karo.</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Tumhare phone ka saathi</string>
+
+    <!-- Pehli baar -->
+    <string name="intro_hello">Namaste! Main %1$s hoon.</string>
+    <string name="intro_body">Phone ke kaam main kar dunga.</string>
+    <string name="intro_lang">Bhasha chuno</string>
+    <string name="intro_name">Mujhe kya bulaoge?</string>
+    <string name="intro_start">Chalo, shuru karein</string>
+    <string name="intro_perm_note">Aage kuch ijazat maangunga.</string>
+    <string name="lang_hinglish">Hinglish</string>
+    <string name="lang_hindi">हिंदी</string>
+    <string name="lang_english">English</string>
+
+    <!-- Sign in -->
+    <string name="auth_body">Message, reminder, bill — sab main karunga.</string>
+    <string name="auth_google">Google se sign in</string>
+    <string name="auth_wait">Ruko…</string>
+    <string name="auth_checking">Pehchaan raha hoon…</string>
+    <string name="auth_signing_in">Sign in ho raha hai…</string>
+    <string name="auth_signing_out">Sign out ho raha hai…</string>
+    <string name="auth_welcome">Aao %1$s!</string>
+    <string name="auth_terms">Sign in karke tum Terms aur Privacy se sehmat ho.</string>
+
+    <!-- Ijazat -->
+    <string name="perm_title">Thodi si madad chahiye</string>
+    <string name="perm_body">Ek baar ijazat do, phir wapas aao.</string>
+    <string name="perm_count">%1$s/%2$s mil gayi</string>
+    <string name="perm_allow_next">%1$s chalu karo</string>
+    <string name="perm_access">Screen access</string>
+    <string name="perm_access_desc">Padhta, tap karta. Payment apps mein band.</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_desc">Progress, reminder aur plan ki khabar.</string>
+    <string name="perm_listener">Message padhna</string>
+    <string name="perm_listener_desc">Auto-reply ke liye aane wale message.</string>
+    <string name="perm_overlay">Apps ke upar</string>
+    <string name="perm_overlay_desc">Notch aur kaam ke time %1$s ke liye.</string>
+    <string name="perm_bg">Background mein chalna</string>
+    <string name="perm_bg_desc">Screen band ho tab bhi kaam chale.</string>
+    <string name="perm_files">Files</string>
+    <string name="perm_files_desc">Tumhari maangi file bhejne ke liye.</string>
+    <string name="perm_mic">Mic</string>
+    <string name="perm_mic_desc">Sirf bolte waqt chalta hai.</string>
+    <string name="perm_all_set">Sab set! %1$s taiyaar hai.</string>
+
+    <!-- Header -->
+    <string name="header_menu">Menu</string>
+    <string name="header_profile">Plan aur settings</string>
+    <string name="status_thinking">Soch raha hoon…</string>
+    <string name="status_slow">Thoda time lag raha hai…</string>
+    <string name="status_hot">Garam ho gaya, par laga hoon</string>
+    <string name="status_done">Ho gaya!</string>
+    <string name="status_error">Kuch gadbad hui, dekho</string>
+    <string name="status_stopped">Theek hai, rok diya</string>
+    <string name="status_listening">Sun raha hoon…</string>
+    <string name="status_working">Phone pe kaam kar raha hoon…</string>
+    <string name="status_autoreply">%1$s auto-reply chal rahe</string>
+    <string name="status_pick_model">Pehle cloud model chuno</string>
+
+    <!-- Baat -->
+    <string name="greet_morning">Good morning</string>
+    <string name="greet_day">Namaste</string>
+    <string name="greet_evening">Good evening</string>
+    <string name="greet_night">Itni raat ko jaage ho?</string>
+    <string name="chat_empty_body">Bolo ya likho, baaki main karunga.</string>
+    <string name="composer_hint">%1$s se kuch bhi kaho…</string>
+    <string name="composer_stop">Kaam roko</string>
+    <string name="composer_send">Bhejo</string>
+    <string name="composer_voice">Bol ke batao</string>
+    <string name="composer_replying">Reply kar rahe</string>
+    <string name="composer_reply_remove">Reply hatao</string>
+    <string name="chat_scroll_down">Neeche jao</string>
+    <string name="steps_running">Kaam chal raha hai</string>
+    <string name="steps_done">%1$s kadam mein kiya</string>
+    <string name="steps_starting">Shuru kar raha hoon…</string>
+    <string name="steps_show">Saare kadam dekho</string>
+    <string name="steps_hide">Kadam chhupao</string>
+    <string name="msg_reply">Is par jawab do</string>
+    <string name="msg_edit">Badal ke bhejo</string>
+    <string name="msg_select">Text chuno</string>
+    <string name="select_title">Jitna chahiye chuno</string>
+    <string name="code_copy">Code copy karo</string>
+    <string name="day_today">Aaj</string>
+    <string name="day_yesterday">Kal</string>
+    <string name="download_title">Model download ho raha hai</string>
+    <string name="download_once">Ye sirf ek baar hoga.</string>
+    <string name="task_cancelled">Kaam cancel hua.</string>
+    <string name="task_blocked">System popup ne kaam roka.</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_tap_1">Hehe!</string>
+    <string name="momo_tickle_1">Hehe, gudgudi!</string>
+    <string name="momo_tickle_2">Bas, gudgudi hoti hai!</string>
+    <string name="momo_tickle_3">Haha, achha achha!</string>
+    <string name="momo_pet_1">Aaah, achha lag raha</string>
+    <string name="momo_pet_2">Thoda aur na</string>
+    <string name="momo_pet_3">Kitna sukoon hai</string>
+    <string name="momo_dizzy_1">Bas karo, chakkar aa gaya!</string>
+    <string name="momo_dizzy_2">Sab ghoom raha hai!</string>
+    <string name="momo_held_1">Arre arre!</string>
+    <string name="momo_land_soft">Oof!</string>
+    <string name="momo_angry_1">Oye! Dhyan se!</string>
+    <string name="momo_angry_2">Lag gayi yaar!</string>
+    <string name="momo_angry_3">Ye theek nahi!</string>
+    <string name="momo_forgive">Hmm… theek hai.</string>
+    <string name="momo_sulk">Baat nahi karni.</string>
+    <string name="momo_sulk_tap">Hmph.</string>
+    <string name="momo_sulk_end">Achha… theek hai.</string>
+    <string name="momo_forgiven">Achha, maaf kiya!</string>
+    <string name="momo_wake_1">Arre, aa gaye!</string>
+    <string name="momo_wake_2">Main so raha tha</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_slow_1">Ruko, thoda time lagega</string>
+    <string name="momo_slow_2">App thoda slow hai</string>
+    <string name="momo_hot_1">Garam ho gaya, laga hoon</string>
+    <string name="momo_hot_2">Bas thoda aur</string>
+    <string name="momo_phew">Phew!</string>
+    <string name="momo_found">Mil gaya!</string>
+    <string name="momo_confused">Hmm, phir se dekhta hoon</string>
+    <string name="momo_done">Ho gaya!</string>
+    <string name="momo_dropped">Theek hai, chhod diya</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_1">App slow hai, chai pi lo</string>
+    <string name="momo_masti_2">Main bhi garam, chai bhi garam</string>
+    <string name="momo_masti_3">Full speed se tap kar raha</string>
+    <string name="momo_masti_4">Achhi cheez mein time lagta</string>
+
+    <!-- Momo · idea -->
+    <string name="idea_yes">Haan, karo</string>
+    <string name="idea_try">Try karo</string>
+    <string name="idea_later">Baad mein</string>
+    <string name="idea_ok">Theek hai</string>
+    <string name="idea_see">Dekho</string>
+    <string name="idea_unread">%1$s ke %2$s message pade hain. Jawab dun?</string>
+    <string name="idea_autoreply">Busy ho? Main chats ka jawab dunga.</string>
+    <string name="idea_send">Main WhatsApp message bhej sakta hoon.</string>
+    <string name="idea_alarm">Kal 7 baje ka alarm lagaun?</string>
+    <string name="idea_food">Khane ka time. Order karun?</string>
+    <string name="idea_news">Aaj ki khabar 5 points mein?</string>
+    <string name="idea_weather">Aaj ka mausam bataun?</string>
+    <string name="idea_missed">Kya miss kiya, bataun?</string>
+    <string name="idea_daily">Roz ka kaam bhi kar sakta hoon.</string>
+    <string name="idea_notch">Har app mein saath rahun?</string>
+    <string name="idea_hey">\"Hey Bhavishya\" bolo, main jaag jaunga.</string>
+    <string name="idea_shake">Phone hilao aur bolo.</string>
+    <string name="trick_pet">Mujhe daba ke rakho.</string>
+    <string name="trick_tickle">Ungli ghumao, gudgudi hoti hai.</string>
+    <string name="trick_move">Kaam ke time mujhe khiska sakte ho.</string>
+    <string name="fill_send">Mummy ko bolo main 8 baje aaunga</string>
+    <string name="fill_autoreply">Jab main busy hoon, chats ka jawab do</string>
+    <string name="fill_alarm">Kal subah 7 baje ka alarm lagao</string>
+
+    <!-- Drawer -->
+    <string name="drawer_new_chat">Nayi baat</string>
+    <string name="drawer_tasks">Kaam · %1$s chal rahe</string>
+    <string name="drawer_search">Purani baatein dhundho</string>
+    <string name="drawer_search_clear">Khoj saaf karo</string>
+    <string name="drawer_empty">Abhi koi baat nahi</string>
+    <string name="drawer_no_match">\"%1$s\" wali baat nahi mili</string>
+    <string name="drawer_today">Aaj</string>
+    <string name="drawer_yesterday">Kal</string>
+    <string name="drawer_week">Pichhle 7 din</string>
+    <string name="drawer_older">Pehle</string>
+    <string name="drawer_delete_title">Ye baat hatayein?</string>
+    <string name="drawer_delete_body">\"%1$s\" hamesha ke liye hat jayegi.</string>
+    <string name="drawer_rename_field">Naya naam</string>
+
+    <!-- Kaam -->
+    <string name="kaam_title">Kaam</string>
+    <string name="kaam_now">Abhi</string>
+    <string name="kaam_running">Ek kaam chal raha hai</string>
+    <string name="kaam_open_chat">Baat mein dekho</string>
+    <string name="kaam_idle">Abhi free hoon. Baat mein bolo.</string>
+    <string name="kaam_ongoing">Hamesha chalu</string>
+    <string name="kaam_ongoing_empty">Auto-reply ya roz ka kaam jodo.</string>
+    <string name="kaam_swipe_hint">Band karne ko left swipe karo.</string>
+    <string name="kaam_add_daily">Roz ka kaam</string>
+    <string name="kaam_add_autoreply">Auto-reply</string>
+    <string name="kaam_reply_to">%1$s ko jawab</string>
+    <string name="kaam_autoreply_off">%1$s ka auto-reply band</string>
+    <string name="kaam_removed">\"%1$s\" hata diya</string>
+    <string name="kaam_added">Jod diya · %1$s</string>
+    <string name="sched_title">Roz ka kaam jodo</string>
+    <string name="sched_what">Kya karun?</string>
+    <string name="sched_what_hint">Jaise: Mummy ko good morning bhejo</string>
+    <string name="sched_when">Kab?</string>
+    <string name="sched_repeat">Kitni baar?</string>
+    <string name="sched_daily">Har din</string>
+    <string name="sched_weekdays">Mon–Fri</string>
+    <string name="sched_weekly">Har hafte</string>
+    <string name="sched_once">Ek baar</string>
+    <string name="sched_add">Jod do</string>
+    <string name="sched_run_now">Abhi chalao</string>
+
+    <!-- Auto-reply -->
+    <string name="ar_title">Mere badle jawab do</string>
+    <string name="ar_sub">Koi message kare, %1$s jawab dega.</string>
+    <string name="ar_app">Kis app pe?</string>
+    <string name="ar_who">Kisko?</string>
+    <string name="ar_who_count">Kisko? · %1$s chune</string>
+    <string name="ar_search">Naam ya number dhundho</string>
+    <string name="ar_add_typed">\"%1$s\" jodo</string>
+    <string name="ar_unknown">Anjaan numbers</string>
+    <string name="ar_unknown_sub">Jo number save nahi</string>
+    <string name="ar_contacts">Phone ke contacts</string>
+    <string name="ar_contacts_sub">Contacts ki ijazat chahiye</string>
+    <string name="ar_empty">%1$s pe message karne wale yahan dikhenge.</string>
+    <string name="ar_more">Aur log? Upar dhundho.</string>
+    <string name="ar_tone">Kaise baat karun?</string>
+    <string name="ar_tone_casual">Dosti wala</string>
+    <string name="ar_tone_formal">Izzat se</string>
+    <string name="ar_tone_funny">Mazedaar</string>
+    <string name="ar_start_n">%1$s ke liye shuru</string>
+    <string name="ar_footer">Kaam mein kabhi bhi band karo.</string>
+    <string name="ar_change_tone">Andaaz badlo</string>
+    <string name="ar_selected">Chuna hua</string>
+
+    <!-- Message bhejo -->
+    <string name="sm_title">Message bhejo</string>
+    <string name="sm_sub">%1$s khud app kholke bhejega.</string>
+    <string name="sm_to">Kisko?</string>
+    <string name="sm_to_hint">Naam ya number</string>
+    <string name="sm_msg">Kya bolna hai?</string>
+    <string name="sm_msg_hint">Jaise: 10 minute mein pahunch raha</string>
+    <string name="sm_send">Bhej do</string>
+    <string name="sm_tip">Agli baar seedha Baat mein likho.</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_plan_line">Free plan · aaj ka use</string>
+    <string name="tum_change_plan">Plan badlo</string>
+    <string name="tum_level">%1$s kitna active</string>
+    <string name="level_calm">Shaant</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_playful">Masti</string>
+    <string name="level_calm_help">Sirf kaam ki baat, bina awaaz</string>
+    <string name="level_normal_help">Thodi masti, dheemi awaaz</string>
+    <string name="level_playful_help">Poori masti, roz 3 ideas</string>
+    <string name="level_custom_help">Apne hisaab se set kiya</string>
+    <string name="tum_custom">Apne hisaab se</string>
+    <string name="sw_bubbles">Bubbles</string>
+    <string name="sw_fun">Masti wali lines</string>
+    <string name="sw_sounds">Awaaz</string>
+    <string name="sw_ideas">Ideas</string>
+    <string name="tum_position">%1$s kahan rahe</string>
+    <string name="pos_br">Neeche daayen</string>
+    <string name="pos_bl">Neeche baayen</string>
+    <string name="pos_mr">Beech mein daayen</string>
+    <string name="pos_ml">Beech mein baayen</string>
+    <string name="pos_help">Kaam ke time khiska bhi sakte ho.</string>
+    <string name="tum_moods">Mood dekho</string>
+    <string name="tum_moods_play">Chalao</string>
+    <string name="tum_app">App</string>
+    <string name="tum_theme">Theme</string>
+    <string name="tum_language">Bhasha</string>
+    <string name="tum_notch">Notch</string>
+    <string name="tum_all_settings">Saari settings</string>
+    <string name="theme_sunrise">Sunrise</string>
+    <string name="theme_sage">Sage</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_noir">Noir</string>
+
+    <!-- Settings -->
+    <string name="set_title">Settings</string>
+    <string name="set_assistant">Tumhara assistant</string>
+    <string name="set_name_title">%1$s ka naam</string>
+    <string name="set_voice">Awaaz mein jawab</string>
+    <string name="set_voice_value">Android ki awaaz</string>
+    <string name="set_hey">\"Hey Bhavishya\"</string>
+    <string name="set_hey_sub">Awaaz se %1$s ko jagao.</string>
+    <string name="set_shake">Hilao aur bolo</string>
+    <string name="set_shake_na">Is phone pe nahi</string>
+    <string name="set_notch">Notch har jagah</string>
+    <string name="set_notch_sub">Kahin se bolo, kaam dekho.</string>
+    <string name="set_work">Kaam ka tareeka</string>
+    <string name="set_instructions">Hamesha ki hidayat</string>
+    <string name="set_instructions_empty">Kuch nahi likha</string>
+    <string name="set_instructions_hint">Jaise: Payment se pehle poochho.</string>
+    <string name="set_budget">Kaam ki had</string>
+    <string name="set_budget_tokens">Ek kaam, max tokens</string>
+    <string name="set_budget_cost">Ek kaam, max kharcha (USD)</string>
+    <string name="set_budget_none">Koi had nahi</string>
+    <string name="set_budget_blank">Khaali chhodo to koi had nahi.</string>
+    <string name="set_perms">Ijazat</string>
+    <string name="settings_perm_count">%1$s/%2$s chalu</string>
+    <string name="set_connections">Connections</string>
+    <string name="set_telegram">Telegram bot</string>
+    <string name="set_connected">Juda hai</string>
+    <string name="set_connect">Jodo</string>
+    <string name="set_lan">Wi‑Fi se setup</string>
+    <string name="set_automation">Tasker / MacroDroid</string>
+    <string name="set_automation_sub">Sirf bharose wale apps ke liye.</string>
+    <string name="automation_title">Bahari apps kaam shuru karein?</string>
+    <string name="automation_body">Tasker jaise apps kaam shuru kar payenge. Sirf apne control wale apps ho tab chalu karo.</string>
+    <string name="automation_on">Bahar ke apps chalu</string>
+    <string name="automation_off">Bahar ke apps band</string>
+    <string name="set_labs">Labs</string>
+    <string name="labs_ask">Pehle poochho</string>
+    <string name="labs_ask_sub">Har message, call aur file.</string>
+    <string name="labs_autopilot">Autopilot</string>
+    <string name="labs_autopilot_sub">Chat ke liye \"aage se mat poochna\".</string>
+    <string name="labs_undo">5 sec Undo</string>
+    <string name="labs_undo_sub">Auto-reply se pehle chhota ruko.</string>
+    <string name="set_more">Aur</string>
+    <string name="set_invite">Dost ko bulao</string>
+    <string name="set_invite_sub">Dono ko extra AI.</string>
+    <string name="set_help">Madad aur website</string>
+    <string name="set_help_fail">Website nahi khuli. %1$s kholo.</string>
+    <string name="set_signout">Sign out</string>
+    <string name="set_signout_title">Sign out karein?</string>
+    <string name="set_signout_body">Baatein is account mein safe rahengi.</string>
+    <string name="set_signed_out">Sign out ho gaya</string>
+    <string name="set_not_signed_in">Sign in nahi kiya</string>
+    <string name="usage_today">Aaj ka use</string>
+    <string name="set_plans">Plan aur usage</string>
+    <string name="set_version">Bhavishya %1$s</string>
+
+    <!-- Notch -->
+    <string name="notch_idle">%1$s se bolo</string>
+    <string name="notch_working">Kaam chal raha hai</string>
+    <string name="notch_on_it">Kar raha hoon · %1$s</string>
+    <string name="notch_got_it">Samajh gaya · %1$s</string>
+    <string name="notch_done">Ho gaya</string>
+    <string name="notch_error">Kuch gadbad hui.</string>
+    <string name="notch_stopped">Ruk gaya</string>
+    <string name="notch_stopped_new">Ruk gaya. Naya kaam? Mic dabao.</string>
+    <string name="notch_stopping">Ruk raha hoon…</string>
+    <string name="notch_listen_task">Sun raha hoon… kaam bolo</string>
+    <string name="notch_listen_answer">Sun raha hoon… jawab bolo</string>
+    <string name="notch_mic_answer">Jawab ke liye mic dabao</string>
+    <string name="notch_mic_reply">Reply ke liye mic dabao</string>
+    <string name="notch_continuing">Aage badh raha hoon</string>
+    <string name="notch_prefix_ask">Sawaal ·</string>
+    <string name="notch_prefix_pay">Payment ·</string>
+    <string name="notch_prefix_done">Ho gaya ·</string>
+    <string name="notch_pay_title">Payment page khul gaya</string>
+    <string name="notch_pay_sub">Pay tum khud dabao.</string>
+    <string name="notch_pay_safety">%1$s Pay nahi dabata, PIN nahi dekhta.</string>
+    <string name="notch_pay_yes">Theek, main karta hoon</string>
+    <string name="notch_open_chat">Chat kholo</string>
+    <string name="notch_on_toast">Notch chalu! App ke bahar dikhega.</string>
+    <string name="notch_need_overlay">Pehle \"Apps ke upar\" chalu karo.</string>
+    <string name="notch_access_off">Screen access band hai</string>
+    <string name="notch_access_off_body">Payment app ke liye band kiya. Phir chalu?</string>
+    <string name="notch_speak">Kaam bolo</string>
+    <string name="notch_busy">Ek kaam chal raha hai</string>
+    <string name="notch_busy_body">Pehle use roko, phir bolo.</string>
+    <string name="notch_mic_fail">Mic nahi khula.</string>
+    <string name="notch_not_heard">Samajh nahi aaya. Mic phir dabao.</string>
+    <string name="notch_mic_off">Mic band hai</string>
+    <string name="notch_mic_off_body">Ek baar ijazat do, phir yahin bolo.</string>
+    <string name="notch_mic_allow">Mic chalu karo</string>
+    <string name="notch_already">Ek kaam chal raha. Pehle roko.</string>
+    <string name="notch_start_fail">Kaam shuru nahi hua.</string>
+    <string name="notch_access_needed">Screen access chalu karo</string>
+    <string name="notch_access_needed_body">Chalu hote hi \"%1$s\" shuru karunga.</string>
+    <string name="notch_access_still_off">Screen access abhi bhi band.</string>
+    <string name="notch_stop_fail">Ruk nahi paya. ■ phir dabao.</string>
+
+    <!-- Labs card -->
+    <string name="labs_confirm_msg">%1$s ko bhejun? \"%2$s\"</string>
+    <string name="labs_confirm_call">%1$s ko call karun?</string>
+    <string name="labs_confirm_file">Ye file bhejun? %1$s</string>
+    <string name="labs_yes">Haan, karo</string>
+    <string name="labs_yes_always">Haan, phir mat poochna</string>
+    <string name="labs_no">Mat karo</string>
+    <string name="labs_undo_toast">%1$s ko bhej raha hoon: \"%2$s\"</string>
+
+    <!-- Premium -->
+    <string name="plans_title">Premium</string>
+    <string name="plans_hero">Bhavishya Premium</string>
+    <string name="plans_hero_sub">Zyada kaam, lambe jawab, naye features pehle.</string>
+    <string name="plans_trust">Razorpay se surakshit payment · Kabhi bhi cancel · 7 din mein poora refund</string>
+    <string name="plans_loading">Plans aa rahe hain…</string>
+    <string name="plans_sign_in">Plan ke liye sign in karo.</string>
+    <string name="plans_load_fail">Plans nahi aaye</string>
+    <string name="plans_sign_in_buy">Kharidne ke liye sign in karo.</string>
+    <string name="plans_confirming">Payment check ho raha hai…</string>
+    <string name="plans_paid">Payment mil gaya</string>
+    <string name="plans_paid_body">Plan chalu ho raha hai. Ek minute mein yahan dikhega. Dobara pay mat karna.</string>
+    <string name="plans_not_done">Payment poora nahi hua</string>
+    <string name="plans_not_done_body">Koi paisa nahi kata. Phir try kar sakte ho.</string>
+    <string name="plans_checkout_cancelled">Checkout cancel hua</string>
+    <string name="plans_upgraded">%1$s chalu!</string>
+    <string name="plans_upgraded_body">%1$s ab chalu hai. Purane plan ke bache dinon ka paisa usi payment method pe wapas aayega.</string>
+    <string name="plans_welcome">%1$s mein swagat</string>
+    <string name="plans_welcome_body">%1$s tak chalu.</string>
+    <string name="plans_upgrade_q">%1$s lein?</string>
+    <string name="plans_upgrade_body">Abhi %1$s%2$s doge aur %3$s turant shuru. %4$s ke bache dinon ka paisa apne aap wapas.</string>
+    <string name="plans_continue_pay">Payment pe chalo</string>
+    <string name="plans_on_plan">Tum %1$s pe ho</string>
+    <string name="plans_switch_after">%1$s pe jaane ke liye auto-renew band karo, phir %2$s ke baad chuno.</string>
+    <string name="plans_preparing">Checkout taiyaar ho raha…</string>
+    <string name="plans_no_browser">Browser nahi mila</string>
+    <string name="plans_no_browser_body">Payment ke liye browser chalu karo.</string>
+    <string name="plans_checkout_fail">Checkout shuru nahi hua</string>
+    <string name="plans_retry_refund_q">Refund phir try karein?</string>
+    <string name="plans_retry_refund_body">Plan cancel hua, par refund nahi gaya. Phir try karein?</string>
+    <string name="plans_retry_refund">Refund phir karo</string>
+    <string name="plans_cancel_refund_opt">Abhi cancel, %1$s refund (access abhi khatam)</string>
+    <string name="plans_cancel_end_opt">Period ke end mein cancel (%1$s tak access)</string>
+    <string name="plans_cancel_q">%1$s cancel karein?</string>
+    <string name="plans_keep">Plan rakho</string>
+    <string name="plans_cancel_body">Plan renew nahi hoga. %1$s tak access rahega.</string>
+    <string name="plans_cancel_sub">Subscription cancel karo</string>
+    <string name="plans_cancelling_refund">Cancel aur refund ho raha…</string>
+    <string name="plans_cancelling">Cancel ho raha…</string>
+    <string name="plans_cancelled">Subscription cancel hua</string>
+    <string name="plans_refund_started">Refund shuru. Aam taur pe 5–7 working din mein aata hai.</string>
+    <string name="plans_access_until">%1$s tak premium chalega.</string>
+    <string name="plans_wont_renew">Plan renew nahi hoga.</string>
+    <string name="plans_cancel_fail">Cancel nahi hua</string>
+    <string name="plans_trial_starting">Free trial shuru ho raha…</string>
+    <string name="plans_trial_started">Free trial shuru!</string>
+    <string name="plans_trial_until">%1$s tak premium.</string>
+    <string name="plans_trial_fail">Free trial shuru nahi hua</string>
+    <string name="plans_top">Tum sabse bade plan pe ho. Shukriya!</string>
+    <string name="plans_choose">Plan chuno</string>
+    <string name="plans_more">Aur chahiye?</string>
+    <string name="plans_trial_ends">Trial %1$s ko khatam</string>
+    <string name="plans_retrying">Payment retry ho raha · %1$s tak access</string>
+    <string name="plans_no_renew">Renew nahi hoga · %1$s tak access</string>
+    <string name="plans_renews">%1$s ko renew</string>
+    <string name="plans_none">Koi plan chalu nahi</string>
+    <string name="plans_refund_avail">%2$s tak %1$s ka poora refund</string>
+    <string name="plans_refund_pending">Refund abhi tak nahi gaya.</string>
+    <string name="plans_cancel_with_refund">Abhi cancel, refund lo</string>
+    <string name="plans_reset_in">Raat 12 baje phir poora (%1$s mein)</string>
+    <string name="plans_reset">Roz raat 12 baje phir poora</string>
+    <string name="plans_limit_hit">Aaj ki limit poori · %1$s</string>
+    <string name="plans_bigger">Zyada ke liye bada plan lo.</string>
+    <string name="plans_badge_yours">TUMHARA PLAN</string>
+    <string name="plans_badge_popular">SABSE PASAND</string>
+    <string name="plans_per">har %1$s</string>
+    <string name="plans_current">Abhi ka plan</string>
+    <string name="plans_after_end">Plan khatam hone ke baad</string>
+    <string name="plans_get">%1$s lo</string>
+    <string name="plans_switch">%1$s pe jao</string>
+    <string name="plans_monthly_eq">≈ %1$s/mahina</string>
+    <string name="plans_try_free">Premium free try karo</string>
+    <string name="plans_trial_active">Trial chalu</string>
+    <string name="plans_trial_used">Free trial ho chuka</string>
+    <string name="plans_start_trial">Free trial shuru</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_title">Hey Bhavishya</string>
+    <string name="hb_head">Awaaz se jagao</string>
+    <string name="hb_sub">\"Hey Bhavishya\" bolo, mic khul jayega.</string>
+    <string name="hb_needs_mic">Mic ki ijazat chahiye.</string>
+    <string name="hb_sensitivity">Sensitivity</string>
+    <string name="hb_strict">Strict · galti se kam jaage</string>
+    <string name="hb_balanced">Balanced (sahi)</string>
+    <string name="hb_sensitive">Sensitive · shor mein jaag sakta</string>
+    <string name="hb_try">Try karo</string>
+    <string name="hb_try_sub">Start dabao, phir \"Hey Bhavishya\" bolo.</string>
+    <string name="hb_start">Test shuru</string>
+    <string name="hb_stop">Test roko</string>
+    <string name="hb_privacy_1">Offline chalta hai. Awaaz record ya send nahi hoti.</string>
+    <string name="hb_privacy_2">Sirf unlocked phone pe sunta. Call aur kaam mein ruka.</string>
+    <string name="hb_privacy_3">Restart ke baad Bhavishya ek baar kholo.</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_ask_up">Upar ek sawaal hai</string>
+    <string name="momo_pay_you">Pay tum khud dabana</string>
+    <string name="momo_listening">Sun raha hoon</string>
+    <string name="momo_done_2">Lo, ho gaya!</string>
+    <string name="momo_error_1">Oops, nahi hua</string>
+    <string name="momo_error_2">Atak gaya, sorry</string>
+    <string name="momo_stopped">Theek hai, rok diya</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_hint_tap">Tap karo, paas aaunga</string>
+    <string name="momo_tap_near_1">Hi! Kaam chal raha hai</string>
+    <string name="momo_tap_near_2">Haan? Bas thoda aur</string>
+    <string name="momo_moved">Yahan theek hai</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_5">Screen mat chhuna, main hoon</string>
+
+    <!-- Notch -->
+    <string name="notch_hint_mic">Agle kaam ke liye mic dabao</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_you">Tum</string>
+
+    <!-- Momo · idea -->
+    <string name="fill_unread">%2$s pe %1$s ke message padh ke jawab do</string>
+    <string name="fill_news">Aaj ki top khabrein 5 chhote points mein batao</string>
+    <string name="fill_weather">Aaj aur kal ka mausam batao</string>
+    <string name="fill_food">Paas mein abhi khule top rated restaurants dikhao</string>
+    <string name="fill_missed">Meri zaroori notifications ka saar batao</string>
+
+    <!-- Notch -->
+    <string name="notch_voice_offline">Awaaz ke liye internet nahi</string>
+    <string name="notch_mic_busy">Mic busy hai. Phir try karo.</string>
+    <string name="notch_voice_failed">Awaaz nahi chali. Mic phir dabao.</string>
+    <string name="notch_voice_na">Is phone pe awaaz nahi chalegi</string>
+
+    <!-- Premium -->
+    <string name="plans_chip_trial">TRIAL</string>
+    <string name="plans_chip_active">CHALU</string>
+    <string name="plans_your_plan">tumhara plan</string>
+    <string name="plans_period_end">is period ke end</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_heard">%1$s baar suna</string>
+
+    <!-- Baat -->
+    <string name="task_need_access">Kaam ke liye screen access chalu karo</string>
+    <string name="task_access_not_connected">Screen access juda nahi. Band karke phir chalu karo.</string>
+    <string name="task_access_no_connect">Screen access nahi juda</string>
+    <string name="task_access_dropped">Screen access band ho gaya. Phir chalu karo.</string>
+
+    <!-- Shake -->
+    <string name="shake_intro">Phone jhatko to mic chalu, phir jhatko to band. Screen band ya lock ho to nahi chalta.</string>
+    <string name="shake_no_sensor">Is phone mein motion sensor nahi, isliye ye nahi chalega.</string>
+    <string name="shake_enable">Hilao aur bolo chalu</string>
+    <string name="shake_on_toast">Hilao aur bolo chalu</string>
+    <string name="shake_off_toast">Hilao aur bolo band</string>
+    <string name="shake_background">Home screen aur doosre apps mein bhi</string>
+    <string name="shake_background_sub">Sunte waqt chhoti notification dikhegi.</string>
+    <string name="shake_vibrate">Hilane pe vibrate</string>
+    <string name="shake_sensitivity">Sensitivity · %1$s/%2$s (daayen = halka jhatka)</string>
+    <string name="shake_test">Test karo</string>
+    <string name="shake_allow_overlay">Apps ke upar chalu karo</string>
+    <string name="shake_battery">Band na ho (battery)</string>
+    <string name="shake_testing">Ab hilao… (10 sec, mic band rahega)</string>
+    <string name="shake_detected">Jhatka mila ✓ (%1$s)</string>
+    <string name="shake_test_done">Test poora: %1$s jhatke mile.</string>
+    <string name="shake_test_none">Jhatka nahi mila. Slider daayen karke phir try karo.</string>
+    <string name="shake_mic_listening">Mic: sun raha</string>
+    <string name="shake_mic_off">Mic: band</string>
+    <string name="shake_perm_mic_ok">Mic ki ijazat: mili</string>
+    <string name="shake_perm_mic_no">Mic ki ijazat: nahi (sunne ke liye chahiye)</string>
+    <string name="shake_perm_ov_ok">Apps ke upar: mili</string>
+    <string name="shake_perm_ov_no">Apps ke upar: nahi (notch mic ke liye chahiye)</string>
+
+    <!-- Voice -->
+    <string name="vs_head">Asli jaisi awaaz (optional)</string>
+    <string name="vs_body">Apni Gemini (Google AI Studio) ya ElevenLabs key daalo, Bhavishya usi awaaz mein bolega. Key is phone pe encrypted rehti hai aur sirf usi provider ko jaati hai; kharcha tumhare account pe. Key na ho to phone ki awaaz chalegi.</string>
+    <string name="vs_test_phone">Phone ki awaaz suno</string>
+    <string name="vs_on">%1$s awaaz chalu ✓</string>
+    <string name="vs_key_line">Key %1$s · %2$s awaaz</string>
+    <string name="vs_play">Sample suno</string>
+    <string name="vs_remove_key">Key hatao</string>
+    <string name="vs_other_key">Doosri key lagao</string>
+    <string name="vs_other_key_sub">Nayi key purani ki jagah le legi.</string>
+    <string name="vs_checking">%1$s se key check ho rahi…</string>
+    <string name="vs_check_hint">Paste karte hi key check hogi.</string>
+    <string name="vs_test_save">Check karke save karo</string>
+    <string name="vs_dh_title">DhVaani awaaz (optional, naya)</string>
+    <string name="vs_dh_in_use">Chalu hai. Na chale to phone ki awaaz.</string>
+    <string name="vs_dh_about">Phone pe hi chalta hai. Lagbhag 177 MB aur tumhari awaaz ki chhoti recording chahiye.</string>
+    <string name="vs_dh_downloading">Download ho raha…</string>
+    <string name="vs_dh_download">Download karo (~177 MB)</string>
+    <string name="vs_dh_stop_rec">Recording roko</string>
+    <string name="vs_dh_rec_again">Phir se record karo</string>
+    <string name="vs_dh_rec">Meri awaaz record karo</string>
+    <string name="vs_dh_use_phone">Phone ki awaaz lagao</string>
+    <string name="vs_dh_use">DhVaani lagao</string>
+    <string name="vs_dh_delete">DhVaani files hatao</string>
+    <string name="vs_dh_starting">Download shuru… ye screen khuli rakho.</string>
+    <string name="vs_dh_downloaded">Download ho gaya. Ab awaaz record karo.</string>
+    <string name="vs_dh_need_mic">Mic ki ijazat do, phir Record dabao.</string>
+    <string name="vs_dh_recording">Recording… upar ki line padho, phir Roko dabao.</string>
+    <string name="vs_dh_rec_fail">Record nahi hua (%1$s).</string>
+    <string name="vs_dh_saved">Awaaz save ho gayi.</string>
+    <string name="vs_paste_first">Pehle key paste karo.</string>
+    <string name="vs_key_ok">%1$s key chal gayi, save ho gayi. Ab Bhavishya sunai dena chahiye.</string>
+    <string name="vs_key_bad">%1$s Key save nahi hui.</string>
+    <string name="vs_remove_q">Awaaz ki key hatayein?</string>
+    <string name="vs_remove_body">Key is phone se hat jayegi, jawab phone ki awaaz mein.</string>
+    <string name="vs_keep">Rakho</string>
+    <string name="vs_removed">Key hat gayi.</string>
+
+    <!-- Referral -->
+    <string name="ref_title_welcome">Bhavishya mein swagat</string>
+    <string name="ref_head">Dost bulao, dono ko zyada AI</string>
+    <string name="ref_body">Dost tumhare code se judega to dono ko roz lagbhag %1$s extra kaam (%2$s tokens) %3$s din tak. Har dost se %3$s din aur.</string>
+    <string name="ref_your_code">Tumhara code</string>
+    <string name="ref_code_cd">Tumhara code %1$s</string>
+    <string name="ref_joined_0">Abhi koi dost nahi juda.</string>
+    <string name="ref_joined_1">1 dost tumhare code se juda.</string>
+    <string name="ref_joined_n">%1$s dost tumhare code se jude.</string>
+    <string name="ref_bonus">%1$s tak bonus: roz +%2$s tokens.</string>
+    <string name="ref_no_bonus">Abhi koi bonus nahi.</string>
+    <string name="ref_have_code">Dost ka code hai?</string>
+    <string name="ref_enter_by">%1$s tak daalo. Ek hi code chalega.</string>
+    <string name="ref_hint">Jaise ABC2345</string>
+    <string name="ref_apply">Code lagao</string>
+    <string name="ref_joined_self">Tum dost ke code se jude ho. ✓</string>
+    <string name="ref_enter">Dost ka code daalo.</string>
+    <string name="ref_own">Ye tumhara apna code hai. Dost ka daalo.</string>
+    <string name="ref_applied_body">Tumhe aur dost ko %2$s tak roz +%1$s tokens.</string>
+    <string name="ref_applied">Code lag gaya</string>
+    <string name="ref_apply_fail">Code nahi laga</string>
+    <string name="ref_share_msg">Main Bhavishya se phone ke kaam bas bol ke karwata hoon. Install karo, sign in karo aur Refer &amp; earn mein mera code %1$s daalo — dono ko %2$s din tak roz extra AI milega.</string>
+    <string name="ref_share_title">Code share karo</string>
+    <string name="ref_soon">jald</string>
+    <string name="ref_w_body">Abhi daalo to dono ko ek hafte roz extra AI. Code nahi? Chhodo — 7 din mein Settings se daal sakte ho.</string>
+    <string name="ref_w_hint">Dost ka code, jaise ABC2345</string>
+    <string name="ref_skip">Chhodo</string>
+
+    <!-- Notification -->
+    <string name="fg_listener_reconnecting">Message access phir jud raha…</string>
+    <string name="fg_listener_off">Message access toot gaya</string>
+    <string name="fg_access_reconnecting">Screen access phir jud raha…</string>
+    <string name="fg_access_off">Screen access toot gaya</string>
+    <string name="fg_monitoring">Background mein chats dekh raha</string>
+    <string name="fg_monitoring_one">%1$s ka auto-reply chalu</string>
+    <string name="sn_scheduled">Kaam schedule ho gaya</string>
+    <string name="sn_running">Schedule wala kaam chal raha</string>
+    <string name="sn_channel">Schedule wale kaam</string>
+    <string name="fg_title">Bhavishya · Auto-reply</string>
+    <string name="fg_title_paused">Bhavishya · Auto-reply ruka</string>
+    <string name="sn_missed">Schedule wala kaam chhoot gaya</string>
+    <string name="sn_unlock">Phone unlock karo, phir kaam chalega</string>
+    <string name="sn_not_started">Kaam shuru nahi hua: screen access aur sign in dekho</string>
+    <string name="sn_done">Schedule wala kaam ho gaya</string>
+    <string name="sn_failed">Schedule wala kaam nahi hua</string>
+    <string name="sn_stopped">Schedule wala kaam roka</string>
+    <string name="sn_stuck">Schedule wala kaam atak gaya</string>
+
+    <!-- Kaam -->
+    <string name="kaam_log">Abhi kiya</string>
+    <string name="kaam_log_reply">%1$s ko jawab diya</string>
+</resources>

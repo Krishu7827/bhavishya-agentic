@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 
+import site.bhavishya.agent.utils.ContactMatchUtils;
 import site.bhavishya.agent.utils.KVUtils;
 import site.bhavishya.agent.utils.XLog;
 
@@ -70,28 +71,40 @@ public class BhavishyaNotificationListener extends NotificationListenerService {
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null) return;
         String pkg = sbn.getPackageName();
-        if (!MESSAGING_APPS.contains(pkg)) return;
+        AutoReplyManager autoReply = AutoReplyManager.getInstance();
+        // The phone's own SMS app differs by maker, so it is looked up, not listed.
+        if (!MESSAGING_APPS.contains(pkg) && !(autoReply.isEnabled() && pkg.equals(AutoReplyManager.smsPackage()))) return;
 
         Notification notification = sbn.getNotification();
         if (notification == null || notification.extras == null) return;
 
         Bundle extras = notification.extras;
-        String title = extras.getString(Notification.EXTRA_TITLE, "");
-        String text = extras.getString(Notification.EXTRA_TEXT, "");
+        // Many apps send styled text; getString() would silently return "" for it.
+        String title = String.valueOf(extras.getCharSequence(Notification.EXTRA_TITLE, ""));
+        String text = String.valueOf(extras.getCharSequence(Notification.EXTRA_TEXT, ""));
 
         if (title.isEmpty() || text.isEmpty()) return;
 
         XLog.d(TAG, "Notification from " + pkg + ": title='" + title + "' text='" + text + "'");
 
+        boolean summary = (notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+        boolean whatsApp = "com.whatsapp".equals(pkg);
+        if (summary && !whatsApp) return;
+        if (!summary && !extras.getBoolean("android.isGroupConversation", false)) {
+            AutoReplyManager.noteSender(pkg, title);
+        }
+        NotificationReply reply = summary || !autoReply.isEnabled() ? null : NotificationReply.from(notification);
+        if (reply != null && reply.newestIsOwn) return;
+
         // Route to AutoReplyManager
-        AutoReplyManager.getInstance().onNotificationReceived(pkg, title, text);
+        autoReply.onNotificationReceived(pkg, title, text, reply);
     }
 
     /**
      * Dismiss all notifications from a specific package.
      * Called after replying so the next message triggers a fresh notification.
      */
-    public static void dismissNotifications(String packageName) {
+    public static void dismissNotifications(String packageName, String contact) {
         BhavishyaNotificationListener listener = instance;
         if (listener == null) {
             XLog.w(TAG, "Cannot dismiss notifications — listener not connected");
@@ -102,7 +115,11 @@ public class BhavishyaNotificationListener extends NotificationListenerService {
             if (active == null) return;
             int dismissed = 0;
             for (StatusBarNotification sbn : active) {
-                if (sbn.getPackageName().equals(packageName)) {
+                CharSequence title = sbn.getNotification().extras.getCharSequence(Notification.EXTRA_TITLE);
+                // Only this chat: other people's unread notifications stay.
+                if (sbn.getPackageName().equals(packageName) && title != null && ContactMatchUtils.matchesCandidate(
+                        title.toString(), ContactMatchUtils.buildNormalizedAliases(contact),
+                        ContactMatchUtils.buildDigitAliases(contact))) {
                     listener.cancelNotification(sbn.getKey());
                     dismissed++;
                 }
@@ -177,12 +194,8 @@ public class BhavishyaNotificationListener extends NotificationListenerService {
         Handler mainHandler = new Handler(Looper.getMainLooper());
         mainHandler.postDelayed(() -> {
             try {
-                android.content.Intent intent = new android.content.Intent(this, site.bhavishya.agent.ui.settings.SettingsActivity.class);
-                intent.setFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                startActivity(intent);
+                // Back to the screen that asked (chat or settings).
+                startActivity(site.bhavishya.agent.AppCapabilityCoordinator.returnIntent(this));
             } catch (Exception e) {
                 XLog.w(TAG, "Could not bring app to foreground after listener connected", e);
             }

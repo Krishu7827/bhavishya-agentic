@@ -84,6 +84,7 @@ internal class DirectDeviceDataGuard private constructor(
         }
 
         fun deterministicToolCall(task: String): DeterministicToolCall? {
+            if (site.bhavishya.agent.schedule.ScheduleIntent.matches(task)) return null
             val normalized = normalize(task)
             return when {
                 isClipboardDataRequest(normalized) ->
@@ -100,10 +101,10 @@ internal class DirectDeviceDataGuard private constructor(
                 normalized.contains("battery") ->
                     DeterministicToolCall("get_device_info", mapOf("category" to "battery"))
 
-                normalized.contains("wifi") ->
+                normalized.contains("wifi") && !asksForAction(normalized) ->
                     DeterministicToolCall("get_device_info", mapOf("category" to "wifi"))
 
-                normalized.contains("bluetooth") ->
+                normalized.contains("bluetooth") && !asksForAction(normalized) ->
                     DeterministicToolCall("get_device_info", mapOf("category" to "bluetooth"))
 
                 normalized.contains("storage") ->
@@ -138,8 +139,8 @@ internal class DirectDeviceDataGuard private constructor(
                     )
 
                 normalized.contains("battery") ||
-                    normalized.contains("wifi") ||
-                    normalized.contains("bluetooth") ||
+                    (normalized.contains("wifi") && !asksForAction(normalized)) ||
+                    (normalized.contains("bluetooth") && !asksForAction(normalized)) ||
                     normalized.contains("storage") ||
                     normalized.contains("android version") ||
                     normalized.contains("phone temp") ||
@@ -147,7 +148,7 @@ internal class DirectDeviceDataGuard private constructor(
                     Match(
                         taskText = task.trim(),
                         taskLabel = "device info",
-                        allowedTools = setOf("get_device_info"),
+                        allowedTools = setOf("get_device_info", "phone_action"),
                         requiredAction = "Call get_device_info(category=...) with the matching category before you answer.",
                     )
 
@@ -176,6 +177,11 @@ internal class DirectDeviceDataGuard private constructor(
                 else -> null
             }
         }
+
+        /** "wifi password bhejo" wants something done; showing the radio state would be a wrong answer. */
+        private fun asksForAction(normalized: String) = action.containsMatchIn(normalized)
+
+        private val action = Regex("\\b(on|off|band|chalu|karo|kar|bhej\\w*|send|share|password|connect to|forget)\\b")
 
         private fun normalize(value: String): String {
             return value.lowercase(Locale.US)

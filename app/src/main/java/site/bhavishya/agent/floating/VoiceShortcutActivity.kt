@@ -31,7 +31,7 @@ class VoiceShortcutActivity : Activity() {
             false
         }
         if (!started) {
-            Toast.makeText(this, "Allow \"Display over other apps\" to speak tasks from the notch.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, site.bhavishya.agent.ui.momo.MomoLocale.text(this, site.bhavishya.agent.R.string.notch_need_overlay), Toast.LENGTH_LONG).show()
             startActivity(Intent(this, ComposeChatActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             runCatching { AppCapabilityCoordinator.openSystemSettings(this, AppRequirement.OVERLAY) }
         }

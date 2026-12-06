@@ -4,6 +4,7 @@
 
 package site.bhavishya.agent.subscription
 
+import site.bhavishya.agent.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
 import site.bhavishya.agent.auth.AuthSession
 import site.bhavishya.agent.base.BaseActivity
 import site.bhavishya.agent.ui.chat.ThemeManager
@@ -58,6 +60,8 @@ class PlansActivity : BaseActivity() {
     private var plans: List<Plan> = emptyList()
     private var status: SubscriptionStatus? = null
     private var busy = false
+    /** Keeps asking the server about a checkout it hasn't confirmed yet. */
+    private var confirmationWatch: Job? = null
     /** A deep link is being handled; skip the generic on-resume check. */
     private var handlingReturn = false
 
@@ -73,7 +77,7 @@ class PlansActivity : BaseActivity() {
         }
         val toolbar = CommonToolbar(this).apply {
             setBackgroundColor(colors.toolbarBg)
-            setTitle("Subscription")
+            setTitle(getString(R.string.plans_title))
             setTitleColor(colors.textPrimary)
             showBackButton(true) { finish() }
         }
@@ -119,6 +123,8 @@ class PlansActivity : BaseActivity() {
             if (PremiumManager.isConfirmed(fresh, pending.subscriptionId)) {
                 PremiumManager.clearPendingCheckout()
                 announceSuccess(fresh, pending.kind)
+            } else {
+                watchConfirmation(pending.subscriptionId, pending.kind)
             }
             status = fresh
             if (plans.isNotEmpty()) render()
@@ -129,10 +135,10 @@ class PlansActivity : BaseActivity() {
 
     private fun load() {
         lifecycleScope.launch {
-            setBusy(true, "Loading plans…")
+            setBusy(true, getString(R.string.plans_loading))
             try {
                 if (!awaitSignedIn()) {
-                    toast("Please sign in to manage your subscription.")
+                    toast(getString(R.string.plans_sign_in))
                     finish(); return@launch
                 }
                 plans = PremiumManager.authed(this@PlansActivity) { api, _ -> api.getPlans() }
@@ -141,7 +147,7 @@ class PlansActivity : BaseActivity() {
                 render()
             } catch (e: Exception) {
                 XLog.e(TAG, "load failed", e)
-                showError("Couldn't load plans", e)
+                showError(getString(R.string.plans_load_fail), e)
             } finally {
                 setBusy(false)
             }
@@ -175,7 +181,7 @@ class PlansActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 if (!awaitSignedIn()) {
-                    toast("Please sign in to finish your purchase.")
+                    toast(getString(R.string.plans_sign_in_buy))
                     finish(); return@launch
                 }
                 if (plans.isEmpty()) {
@@ -183,7 +189,7 @@ class PlansActivity : BaseActivity() {
                 }
                 when {
                     result == "success" && subscriptionId != null -> {
-                        setBusy(true, "Confirming your payment…")
+                        setBusy(true, getString(R.string.plans_confirming))
                         val confirmed = PremiumManager.awaitConfirmation(this@PlansActivity, subscriptionId)
                         setBusy(false)
                         status = confirmed ?: PremiumManager.refresh(this@PlansActivity)
@@ -192,21 +198,23 @@ class PlansActivity : BaseActivity() {
                             PremiumManager.clearPendingCheckout()
                             announceSuccess(confirmed, kind)
                         } else {
+                            PremiumManager.setPendingCheckout(subscriptionId, kind)
                             dialog(
-                                "Payment received",
-                                "We're still activating your plan. It will update here in a minute — no need to pay again."
+                                getString(R.string.plans_paid),
+                                getString(R.string.plans_paid_body)
                             )
+                            watchConfirmation(subscriptionId, kind)
                         }
                     }
                     result == "failed" -> {
                         PremiumManager.clearPendingCheckout()
                         status = PremiumManager.refresh(this@PlansActivity); render()
-                        dialog("Payment not completed", "No money was taken for this attempt. You can try again.")
+                        dialog(getString(R.string.plans_not_done), getString(R.string.plans_not_done_body))
                     }
                     else -> { // cancelled
                         PremiumManager.clearPendingCheckout()
                         status = PremiumManager.refresh(this@PlansActivity); render()
-                        toast("Checkout cancelled")
+                        toast(getString(R.string.plans_checkout_cancelled))
                     }
                 }
             } finally {
@@ -217,23 +225,30 @@ class PlansActivity : BaseActivity() {
         return true
     }
 
+    /** Shows success by itself when the server confirms after the first wait. */
+    private fun watchConfirmation(subscriptionId: String, kind: String) {
+        if (confirmationWatch?.isActive == true) return
+        confirmationWatch = lifecycleScope.launch {
+            val confirmed = PremiumManager.awaitConfirmation(this@PlansActivity, subscriptionId, 180_000) ?: return@launch
+            if (PremiumManager.getPendingCheckout()?.subscriptionId != subscriptionId) return@launch
+            PremiumManager.clearPendingCheckout()
+            status = confirmed
+            render()
+            announceSuccess(confirmed, kind)
+        }
+    }
+
     private fun announceSuccess(s: SubscriptionStatus, kind: String) {
         val title: String
         val text: String
         when (kind) {
-            "downgrade" -> {
-                val next = s.scheduled
-                title = "Plan change scheduled"
-                text = "You'll move to ${label(next?.plan)} on ${date(next?.startsAt)}. " +
-                    "You keep ${label(s.plan)} until then."
-            }
             "upgrade" -> {
-                title = "Upgraded to ${label(s.plan)} 🎉"
-                text = "Your new plan is active now. Unused days of your old plan are being refunded to your original payment method."
+                title = getString(R.string.plans_upgraded, label(s.plan))
+                text = getString(R.string.plans_upgraded_body, label(s.plan))
             }
             else -> {
-                title = "Welcome to ${label(s.plan)} 🎉"
-                text = "Your plan is active until ${date(s.expiresAt)}."
+                title = getString(R.string.plans_welcome, label(s.plan))
+                text = getString(R.string.plans_welcome_body, date(s.expiresAt))
             }
         }
         SubscriptionNotifier.show(this, title, text)
@@ -243,36 +258,27 @@ class PlansActivity : BaseActivity() {
     // -------------------------------------------------------------------- actions
 
     private fun onPlanSelected(plan: Plan) {
-        val s = status
-        val currentPaid = s?.currentPaid
+        val currentPaid = status?.currentPaid
         val currentPlan = plans.find { it.id == currentPaid?.planId }
-        val kind = when {
-            currentPaid == null || currentPlan == null -> "new"
-            plan.price > currentPlan.price -> "upgrade"
-            else -> "downgrade"
-        }
-        when (kind) {
-            "upgrade" -> confirm(
-                "Upgrade to ${plan.displayName}?",
-                "You'll pay ${plan.priceDisplay}${plan.periodDisplay} now and ${plan.displayName} starts immediately. " +
-                    "The unused days of ${currentPlan?.displayName} are refunded automatically.",
-                "Continue to payment"
+        when {
+            currentPaid == null || currentPlan == null -> startCheckout(plan)
+            plan.price > currentPlan.price -> confirm(
+                getString(R.string.plans_upgrade_q, plan.displayName),
+                getString(R.string.plans_upgrade_body, plan.priceDisplay, plan.periodDisplay, plan.displayName, currentPlan.displayName),
+                getString(R.string.plans_continue_pay)
             ) { startCheckout(plan) }
-            "downgrade" -> confirm(
-                "Switch to ${plan.displayName}?",
-                "You keep ${currentPlan?.displayName} until ${date(currentPaid?.currentPeriodEnd)}. " +
-                    "${plan.displayName} (${plan.priceDisplay}${plan.periodDisplay}) starts after that. " +
-                    "You'll approve the payment method now; you're charged when it starts.",
-                "Continue"
-            ) { startCheckout(plan) }
-            else -> startCheckout(plan)
+            // No downgrades: a lower plan can be bought once the current one ends.
+            else -> dialog(
+                getString(R.string.plans_on_plan, currentPlan.displayName),
+                getString(R.string.plans_switch_after, plan.displayName, date(currentPaid.currentPeriodEnd))
+            )
         }
     }
 
     private fun startCheckout(plan: Plan) {
         if (busy) return
         lifecycleScope.launch {
-            setBusy(true, "Preparing checkout…")
+            setBusy(true, getString(R.string.plans_preparing))
             try {
                 val checkout = PremiumManager.authed(this@PlansActivity) { api, token -> api.startCheckout(token, plan.id) }
                 PremiumManager.setPendingCheckout(checkout.subscriptionId, checkout.kind)
@@ -280,11 +286,11 @@ class PlansActivity : BaseActivity() {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout.checkoutUrl)).addCategory(Intent.CATEGORY_BROWSABLE))
                 } catch (e: ActivityNotFoundException) {
                     PremiumManager.clearPendingCheckout()
-                    dialog("No browser found", "Install or enable a web browser to complete payment.")
+                    dialog(getString(R.string.plans_no_browser), getString(R.string.plans_no_browser_body))
                 }
             } catch (e: Exception) {
                 XLog.e(TAG, "checkout failed", e)
-                showError("Couldn't start checkout", e)
+                showError(getString(R.string.plans_checkout_fail), e)
                 status = PremiumManager.refresh(this@PlansActivity); render()
             } finally {
                 setBusy(false)
@@ -299,33 +305,27 @@ class PlansActivity : BaseActivity() {
         val endText = date(paid?.currentPeriodEnd)
 
         if (s.refundOwed) {
-            confirm("Retry refund?", "Your plan was cancelled but the refund didn't go through. Try again now?", "Retry refund") {
+            confirm(getString(R.string.plans_retry_refund_q), getString(R.string.plans_retry_refund_body), getString(R.string.plans_retry_refund)) {
                 cancel(refund = true)
             }
             return
         }
-        if (paid == null) { // only a scheduled downgrade is left
-            confirm("Cancel scheduled plan?", "Your scheduled ${label(s.scheduled?.plan)} plan won't start.", "Cancel it") {
-                cancel(refund = false)
-            }
-            return
-        }
+        if (paid == null) return
         if (refund != null) {
             val options = buildList<CharSequence> {
-                add("Cancel now and refund ${refund.display} (access ends now)")
-                if (!paid.cancelAtPeriodEnd) add("Cancel at period end (keep access until $endText)")
+                add(getString(R.string.plans_cancel_refund_opt, refund.display))
+                if (!paid.cancelAtPeriodEnd) add(getString(R.string.plans_cancel_end_opt, endText))
             }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Cancel ${label(paid.plan)}?")
+                .setTitle(getString(R.string.plans_cancel_q, label(paid.plan)))
                 .setItems(options) { _, which -> cancel(refund = which == 0) }
-                .setNegativeButton("Keep my plan", null)
+                .setNegativeButton(getString(R.string.plans_keep), null)
                 .show()
         } else {
             confirm(
-                "Cancel ${label(paid.plan)}?",
-                "Your plan won't renew. You keep access until $endText." +
-                    (if (s.scheduled != null) " Your scheduled ${label(s.scheduled.plan)} plan is cancelled too." else ""),
-                "Cancel subscription"
+                getString(R.string.plans_cancel_q, label(paid.plan)),
+                getString(R.string.plans_cancel_body, endText),
+                getString(R.string.plans_cancel_sub)
             ) { cancel(refund = false) }
         }
     }
@@ -333,23 +333,23 @@ class PlansActivity : BaseActivity() {
     private fun cancel(refund: Boolean) {
         if (busy) return
         lifecycleScope.launch {
-            setBusy(true, if (refund) "Cancelling and refunding…" else "Cancelling…")
+            setBusy(true, getString(if (refund) R.string.plans_cancelling_refund else R.string.plans_cancelling))
             try {
                 val fresh = PremiumManager.authed(this@PlansActivity) { api, token -> api.cancel(token, refund) }
                 PremiumManager.cache(fresh)
                 status = fresh
                 render()
                 val (title, text) = if (refund) {
-                    "Subscription cancelled" to "Your refund has been started. It usually reaches your account in 5–7 working days."
+                    getString(R.string.plans_cancelled) to getString(R.string.plans_refund_started)
                 } else {
-                    "Subscription cancelled" to (fresh.expiresAt?.let { "You keep premium access until ${date(it)}." }
-                        ?: "Your plan won't renew.")
+                    getString(R.string.plans_cancelled) to (fresh.expiresAt?.let { getString(R.string.plans_access_until, date(it)) }
+                        ?: getString(R.string.plans_wont_renew))
                 }
                 SubscriptionNotifier.show(this@PlansActivity, title, text)
                 dialog(title, text)
             } catch (e: Exception) {
                 XLog.e(TAG, "cancel failed", e)
-                showError("Couldn't cancel", e)
+                showError(getString(R.string.plans_cancel_fail), e)
                 status = PremiumManager.refresh(this@PlansActivity); render()
             } finally {
                 setBusy(false)
@@ -360,16 +360,16 @@ class PlansActivity : BaseActivity() {
     private fun activateFreeTrial() {
         if (busy) return
         lifecycleScope.launch {
-            setBusy(true, "Starting your free trial…")
+            setBusy(true, getString(R.string.plans_trial_starting))
             try {
                 val fresh = PremiumManager.authed(this@PlansActivity) { api, token -> api.activateFreeTrial(token) }
                 PremiumManager.cache(fresh)
                 status = fresh
                 render()
-                dialog("Free trial started 🎉", "Enjoy premium until ${date(fresh.expiresAt)}.")
+                dialog(getString(R.string.plans_trial_started), getString(R.string.plans_trial_until, date(fresh.expiresAt)))
             } catch (e: Exception) {
                 XLog.e(TAG, "trial failed", e)
-                showError("Couldn't start the free trial", e)
+                showError(getString(R.string.plans_trial_fail), e)
                 status = PremiumManager.refresh(this@PlansActivity); render()
             } finally {
                 setBusy(false)
@@ -383,33 +383,88 @@ class PlansActivity : BaseActivity() {
         val container = plansContainer
         container.removeAllViews()
         val s = status
+        val colors = ThemeManager.getColors()
+
+        container.addView(hero())
+        container.addView(spacer(18))
 
         s?.usage?.let { usage ->
             container.addView(usageCard(usage))
             container.addView(spacer(12))
         }
 
-        if (s != null && (s.current != null || s.scheduled != null || s.refundOwed)) {
+        if (s != null && (s.current != null || s.refundOwed)) {
             container.addView(statusCard(s))
-            container.addView(spacer(16))
+            container.addView(spacer(12))
         }
 
         val currentPaid = s?.currentPaid
         val currentPlan = plans.find { it.id == currentPaid?.planId }
-        plans.filter { !it.isFree }.chunked(2).forEach { pair ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
-            pair.forEach { plan ->
-                row.addView(planCard(plan, s, currentPlan), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(6); marginEnd = dp(6); bottomMargin = dp(12)
-                })
+        // Your plan is already shown (with its features) in the status card above, and lower plans
+        // can't be chosen until it ends — so only plans you can actually move to are listed.
+        val paidPlans = plans.filter { !it.isFree }
+            .filter { currentPlan == null || (it.id != currentPlan.id && it.price > currentPlan.price) }
+        if (currentPlan != null && paidPlans.isEmpty()) {
+            container.addView(spacer(6))
+            container.addView(text(getString(R.string.plans_top), 14f, colors.textSecondary).apply {
+                gravity = Gravity.CENTER
+            })
+        }
+        if (paidPlans.isNotEmpty()) {
+            container.addView(spacer(8))
+            container.addView(sectionTitle(getString(if (currentPlan == null) R.string.plans_choose else R.string.plans_more)))
+            container.addView(spacer(10))
+            // One plan per row, full width: prices and features never get squeezed on a phone.
+            paidPlans.forEach { plan ->
+                container.addView(planCard(plan, s, currentPlan), LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(12) })
             }
-            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
-            container.addView(row)
         }
 
         plans.find { it.isFree }?.let { free ->
-            container.addView(spacer(8))
-            container.addView(trialCard(free, s))
+            if (s?.currentPaid == null) {
+                container.addView(spacer(4))
+                container.addView(trialCard(free, s))
+            }
+        }
+
+        container.addView(spacer(18))
+        container.addView(text(
+            getString(R.string.plans_trust).replace(" · ", "  ·  "),
+            12f, colors.textSecondary
+        ).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.2f) })
+        container.addView(spacer(12))
+    }
+
+    /** Logo + promise, so the page reads as Bhavishya Premium rather than a price list. */
+    private fun hero(): View {
+        val colors = ThemeManager.getColors()
+        val box = vertical().apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(4), 0, 0) }
+        box.addView(android.widget.ImageView(this).apply {
+            setImageResource(site.bhavishya.agent.R.drawable.ic_momo)
+            contentDescription = null
+        }, LinearLayout.LayoutParams(dp(92), dp(92)))
+        box.addView(spacer(6))
+        box.addView(text(getString(R.string.plans_hero), 26f, colors.textPrimary, bold = true).apply {
+            gravity = Gravity.CENTER
+            typeface = displayFont
+        })
+        box.addView(spacer(4))
+        box.addView(text(getString(R.string.plans_hero_sub), 15f, colors.textSecondary).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.15f)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = dp(12); marginEnd = dp(12)
+        })
+        return box
+    }
+
+    private fun sectionTitle(value: String): View {
+        val colors = ThemeManager.getColors()
+        return text(value.uppercase(Locale.getDefault()), 12f, colors.textSecondary, bold = true).apply {
+            letterSpacing = 0.12f
+            setPadding(dp(4), 0, 0, 0)
         }
     }
 
@@ -417,43 +472,49 @@ class PlansActivity : BaseActivity() {
         val colors = ThemeManager.getColors()
         val card = vertical().apply {
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = rounded(colors.toolbarBg, colors.accent, 1)
+            background = rounded(colors.cardBg, colors.accent, 1, 16)
         }
         val current = s.current
         if (current != null) {
-            card.addView(text("Current plan: ${label(current.plan)}${if (current.isTrial) " (trial)" else ""}", 17f, colors.textPrimary, bold = true))
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(text(label(current.plan), 18f, colors.textPrimary, bold = true),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            head.addView(chip(getString(if (current.isTrial) R.string.plans_chip_trial else R.string.plans_chip_active), filled = true))
+            card.addView(head)
+            card.addView(spacer(4))
             val line = when {
-                current.isTrial -> "Trial ends ${date(current.currentPeriodEnd)}"
-                current.status == "pending" -> "Payment retry in progress · access until ${date(current.currentPeriodEnd)}"
-                current.cancelAtPeriodEnd -> "Cancelled · access until ${date(current.currentPeriodEnd)}"
-                else -> "Renews on ${date(current.currentPeriodEnd)}"
+                current.isTrial -> getString(R.string.plans_trial_ends, date(current.currentPeriodEnd))
+                current.status == "pending" -> getString(R.string.plans_retrying, date(current.currentPeriodEnd))
+                current.cancelAtPeriodEnd -> getString(R.string.plans_no_renew, date(current.currentPeriodEnd))
+                else -> getString(R.string.plans_renews, date(current.currentPeriodEnd))
             }
             card.addView(text(line, 14f, colors.textSecondary))
+            plans.find { it.id == s.currentPaid?.planId }?.features?.takeIf { it.isNotEmpty() }?.let { features ->
+                card.addView(View(this).apply { setBackgroundColor(colors.divider) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(12); bottomMargin = dp(8) })
+                features.forEach { card.addView(featureRow(it)) }
+            }
         } else {
-            card.addView(text("No active plan", 17f, colors.textPrimary, bold = true))
-        }
-        s.scheduled?.let { next ->
-            card.addView(text("Switching to ${label(next.plan)} on ${date(next.startsAt)}", 14f, colors.accent).apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(text(getString(R.string.plans_none), 18f, colors.textPrimary, bold = true))
         }
         current?.refund?.takeIf { !current.isTrial }?.let { r ->
-            card.addView(text("Full refund of ${r.display} available until ${date(r.until)}", 13f, colors.textSecondary).apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(text(getString(R.string.plans_refund_avail, r.display, date(r.until)), 13f, colors.textSecondary).apply { setPadding(0, dp(6), 0, 0) })
         }
         if (s.refundOwed) {
-            card.addView(text("Your refund didn't go through yet.", 13f, colors.accent).apply { setPadding(0, dp(6), 0, 0) })
+            card.addView(text(getString(R.string.plans_refund_pending), 13f, colors.accent).apply { setPadding(0, dp(6), 0, 0) })
         }
 
-        val canCancel = s.refundOwed || s.scheduled != null ||
-            (s.currentPaid != null && (!s.currentPaid!!.cancelAtPeriodEnd || s.currentPaid!!.refund != null))
+        val paid = s.currentPaid
+        val canCancel = s.refundOwed || (paid != null && (!paid.cancelAtPeriodEnd || paid.refund != null))
         if (canCancel) {
             val label = when {
-                s.refundOwed -> "Retry refund"
-                s.currentPaid == null -> "Cancel scheduled plan"
-                s.currentPaid!!.cancelAtPeriodEnd -> "Cancel now with refund"
-                else -> "Cancel subscription"
+                s.refundOwed -> getString(R.string.plans_retry_refund)
+                paid!!.cancelAtPeriodEnd -> getString(R.string.plans_cancel_with_refund)
+                else -> getString(R.string.plans_cancel_sub)
             }
             card.addView(outlineButton(label) { onCancelClicked() }, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(12) })
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
+            ).apply { topMargin = dp(14) })
         }
         return card
     }
@@ -461,23 +522,27 @@ class PlansActivity : BaseActivity() {
     /** ChatGPT/Claude-style daily usage meter. */
     private fun usageCard(usage: UsageInfo): View {
         val colors = ThemeManager.getColors()
+        val danger = 0xFFE5484D.toInt()
         val card = vertical().apply {
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(colors.cardBg, null, 0)
+            background = rounded(colors.cardBg, colors.divider, 1, 16)
         }
-        card.addView(text("Today's AI usage", 15f, colors.textPrimary, bold = true))
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(text(getString(R.string.usage_today), 15f, colors.textPrimary, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(text("${usage.percentUsed}%", 15f, if (usage.exhausted) danger else colors.accent, bold = true))
+        card.addView(head)
         val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = usage.percentUsed
-            progressTintList = android.content.res.ColorStateList.valueOf(if (usage.exhausted) 0xFFE5484D.toInt() else colors.accent)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(colors.textSecondary)
+            progressTintList = android.content.res.ColorStateList.valueOf(if (usage.exhausted) danger else colors.accent)
+            // A soft track that is visible on both Noir and Ivory.
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(colors.divider)
         }
-        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(10); bottomMargin = dp(8) })
-        val reset = usage.resetsAt?.let { "Resets at 12:00 AM (in ${untilText(it)})" } ?: "Resets daily at 12:00 AM"
-        val line = if (usage.exhausted) "Limit reached · $reset" else "${usage.percentUsed}% used · $reset"
-        card.addView(text(line, 13f, if (usage.exhausted) 0xFFE5484D.toInt() else colors.textSecondary))
+        card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10); bottomMargin = dp(8) })
+        val reset = usage.resetsAt?.let { getString(R.string.plans_reset_in, untilText(it)) } ?: getString(R.string.plans_reset)
+        card.addView(text(if (usage.exhausted) getString(R.string.plans_limit_hit, reset) else reset, 13f, if (usage.exhausted) danger else colors.textSecondary))
         if (usage.exhausted && usage.tier != "diamond") {
-            card.addView(text("Upgrade for a higher daily limit.", 13f, colors.accent).apply { setPadding(0, dp(4), 0, 0) })
+            card.addView(text(getString(R.string.plans_bigger), 13f, colors.accent, bold = true).apply { setPadding(0, dp(4), 0, 0) })
         }
         return card
     }
@@ -490,60 +555,124 @@ class PlansActivity : BaseActivity() {
     private fun planCard(plan: Plan, s: SubscriptionStatus?, currentPlan: Plan?): View {
         val colors = ThemeManager.getColors()
         val isCurrent = currentPlan?.id == plan.id
-        val isScheduled = s?.scheduled?.planId == plan.id
-        val highlight = plan.name == "gold" || isCurrent
+        val popular = plan.name == "gold"
+        val lower = currentPlan != null && !isCurrent && plan.price <= currentPlan.price
+        val emphasised = isCurrent || (popular && currentPlan == null)
+
         val card = vertical().apply {
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = rounded(if (plan.name == "gold") colors.toolbarBg else colors.cardBg, if (highlight) colors.accent else null, 2)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = if (emphasised) {
+                // A whisper of gold at the top: premium without hurting contrast on either theme.
+                GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+                    androidx.core.graphics.ColorUtils.blendARGB(colors.cardBg, colors.accent, 0.12f), colors.cardBg
+                )).apply {
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(2), colors.accent)
+                }
+            } else rounded(colors.cardBg, colors.divider, 1, 18)
+            alpha = if (lower) 0.75f else 1f
         }
+
+        // name + badge | price
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+        val left = vertical()
+        left.addView(text(plan.displayName, 22f, colors.textPrimary, bold = true).apply {
+            typeface = displayFont
+        })
         val badge = when {
-            isCurrent -> "CURRENT"
-            isScheduled -> "SCHEDULED"
-            plan.name == "gold" -> "RECOMMENDED"
+            isCurrent -> getString(R.string.plans_badge_yours)
+            popular -> getString(R.string.plans_badge_popular)
             else -> null
         }
         badge?.let {
-            card.addView(text(it, 10f, colors.textOnAccent, bold = true).apply {
-                setPadding(dp(8), dp(3), dp(8), dp(3))
-                background = rounded(colors.accent, null, 0, 6)
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) })
+            left.addView(chip(it, filled = true), LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(6) })
         }
-        card.addView(text(plan.displayName.uppercase(), 17f, colors.textPrimary, bold = true))
-        card.addView(text("${plan.priceDisplay}${plan.periodDisplay}", 22f, colors.textPrimary, bold = true))
-        plan.features.forEach { card.addView(text("✓ $it", 12f, colors.textSecondary).apply { setPadding(0, dp(3), 0, dp(3)) }) }
+        top.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val right = vertical().apply { gravity = Gravity.END }
+        right.addView(text(plan.priceDisplay, 26f, colors.textPrimary, bold = true).apply { gravity = Gravity.END })
+        right.addView(text(plan.periodDisplay.removePrefix("/").let { if (it.isEmpty()) "" else getString(R.string.plans_per, it) }, 12f, colors.textSecondary).apply { gravity = Gravity.END })
+        perMonth(plan)?.let { right.addView(text(it, 12f, colors.accent, bold = true).apply { gravity = Gravity.END }) }
+        top.addView(right, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
+        card.addView(top)
+
+        if (plan.features.isNotEmpty()) {
+            card.addView(View(this).apply { setBackgroundColor(colors.divider) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(14); bottomMargin = dp(10) })
+            plan.features.forEach { card.addView(featureRow(it)) }
+        }
 
         val (label, enabled) = when {
-            isCurrent -> "Current plan" to false
-            isScheduled -> "Starts ${date(s?.scheduled?.startsAt)}" to false
-            currentPlan == null -> "Subscribe" to true
-            plan.price > currentPlan.price -> "Upgrade" to true
-            else -> "Switch" to true
+            isCurrent -> getString(R.string.plans_current) to false
+            lower -> getString(R.string.plans_after_end) to false
+            currentPlan == null -> getString(R.string.plans_get, plan.displayName) to true
+            else -> getString(R.string.plans_switch, plan.displayName) to true
         }
-        card.addView(filledButton(label, enabled) { onPlanSelected(plan) }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) })
+        val button = if (enabled && (popular || currentPlan != null)) filledButton(label, true) { onPlanSelected(plan) }
+            else if (enabled) goldOutlineButton(label) { onPlanSelected(plan) }
+            else filledButton(label, false) { }
+        card.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply { topMargin = dp(14) })
         return card
+    }
+
+    /** "≈ ₹83/month" for longer plans, so they compare fairly with monthly. */
+    private fun perMonth(plan: Plan): String? {
+        val months = when (plan.period) { "biannually" -> 6; "annually" -> 12; else -> return null }
+        if (plan.price <= 0) return null
+        return getString(R.string.plans_monthly_eq, "₹${(plan.price + months - 1) / months}")
+    }
+
+    private fun featureRow(value: String): View {
+        val colors = ThemeManager.getColors()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
+        row.addView(text("✓", 14f, colors.accent, bold = true), LinearLayout.LayoutParams(dp(22), ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(text(value, 14f, colors.textPrimary).apply { setLineSpacing(0f, 1.1f) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        return row
+    }
+
+    private fun chip(value: String, filled: Boolean): TextView {
+        val colors = ThemeManager.getColors()
+        return text(value, 10f, if (filled) colors.textOnAccent else colors.accent, bold = true).apply {
+            letterSpacing = 0.08f
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            background = rounded(if (filled) colors.accent else android.graphics.Color.TRANSPARENT, if (filled) null else colors.accent, 1, 8)
+        }
     }
 
     private fun trialCard(plan: Plan, s: SubscriptionStatus?): View {
         val colors = ThemeManager.getColors()
         val card = vertical().apply {
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = rounded(colors.cardBg, colors.textSecondary, 1)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = rounded(colors.cardBg, colors.divider, 1, 18)
         }
-        card.addView(text("🎁  Free Trial", 17f, colors.textPrimary, bold = true))
-        plan.features.forEach { card.addView(text("• $it", 14f, colors.textSecondary).apply { setPadding(0, dp(3), 0, dp(3)) }) }
+        card.addView(text(getString(R.string.plans_try_free), 18f, colors.textPrimary, bold = true))
+        card.addView(text(plan.periodDisplay, 13f, colors.textSecondary).apply { setPadding(0, dp(2), 0, dp(6)) })
+        plan.features.forEach { card.addView(featureRow(it)) }
         val onTrial = s?.current?.isTrial == true
         val (label, enabled) = when {
-            onTrial -> "Trial active" to false
-            s?.currentPaid != null -> "Not available on a paid plan" to false
-            s?.freeTrialUsed == true -> "Already used" to false
-            else -> "Start Free Trial" to true
+            onTrial -> getString(R.string.plans_trial_active) to false
+            s?.freeTrialUsed == true -> getString(R.string.plans_trial_used) to false
+            else -> getString(R.string.plans_start_trial) to true
         }
-        card.addView(filledButton(label, enabled) { activateFreeTrial() }, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) })
+        val button = if (enabled) goldOutlineButton(label) { activateFreeTrial() } else filledButton(label, false) { }
+        card.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(12) })
         return card
+    }
+
+    private fun goldOutlineButton(label: String, onClick: () -> Unit): Button {
+        val colors = ThemeManager.getColors()
+        return Button(this).apply {
+            text = label
+            isAllCaps = false
+            textSize = 15f
+            typeface = bodyBold
+            setTextColor(colors.accent)
+            background = rounded(android.graphics.Color.TRANSPARENT, colors.accent, 2, 14)
+            setOnClickListener { if (!busy) onClick() }
+        }
     }
 
     // ------------------------------------------------------------------- helpers
@@ -559,8 +688,8 @@ class PlansActivity : BaseActivity() {
 
     private fun showError(title: String, e: Exception) {
         val message = when (e) {
-            is SubscriptionApiException -> e.message ?: "Please try again."
-            else -> "Check your internet connection and try again."
+            is SubscriptionApiException -> e.message ?: getString(R.string.err_generic)
+            else -> getString(R.string.err_network)
         }
         dialog(title, message)
     }
@@ -569,27 +698,38 @@ class PlansActivity : BaseActivity() {
         if (isFinishing) return
         AlertDialog.Builder(this).setTitle(title).setMessage(message)
             .setPositiveButton(action) { _, _ -> onYes() }
-            .setNegativeButton("Not now", null)
+            .setNegativeButton(getString(R.string.common_not_now), null)
             .show()
     }
 
     private fun dialog(title: String, message: String) {
         if (isFinishing) return
-        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("OK", null).show()
+        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(getString(R.string.idea_ok), null).show()
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private fun label(plan: String?) = plan?.replaceFirstChar { it.uppercase() } ?: "your plan"
+    private fun label(plan: String?) = plan?.replaceFirstChar { it.uppercase() } ?: getString(R.string.plans_your_plan)
 
     private fun date(ms: Long?): String =
-        ms?.let { SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(it)) } ?: "the end of the period"
+        ms?.let { SimpleDateFormat("d MMM yyyy", site.bhavishya.agent.ui.momo.MomoLocale.dateLocale()).format(Date(it)) }
+            ?: getString(R.string.plans_period_end)
 
     private fun vertical() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
+    private val bodyFont: Typeface by lazy {
+        androidx.core.content.res.ResourcesCompat.getFont(this, site.bhavishya.agent.R.font.mukta_regular) ?: Typeface.DEFAULT
+    }
+    private val bodyBold: Typeface by lazy {
+        androidx.core.content.res.ResourcesCompat.getFont(this, site.bhavishya.agent.R.font.mukta_bold) ?: Typeface.DEFAULT_BOLD
+    }
+    private val displayFont: Typeface by lazy {
+        androidx.core.content.res.ResourcesCompat.getFont(this, site.bhavishya.agent.R.font.baloo2_bold) ?: Typeface.DEFAULT_BOLD
+    }
+
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
         text = value; textSize = size; setTextColor(color)
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        typeface = if (bold) bodyBold else bodyFont
     }
 
     private fun filledButton(label: String, enabled: Boolean, onClick: () -> Unit): Button {
@@ -598,8 +738,22 @@ class PlansActivity : BaseActivity() {
             text = label
             isAllCaps = false
             isEnabled = enabled
-            setTextColor(if (enabled) colors.textOnAccent else colors.textSecondary)
-            background = rounded(if (enabled) colors.accent else colors.cardBg, if (enabled) null else colors.textSecondary, 1, 10)
+            textSize = 15f
+            // Disabled stays readable on both themes: secondary text on a divider-tinted fill.
+            typeface = bodyBold
+            // Light themes use their own primary colour; Noir keeps the brand gold.
+            val light = !ThemeManager.isDark()
+            setTextColor(when {
+                !enabled -> colors.textSecondary
+                light -> colors.textOnAccent
+                else -> site.bhavishya.agent.widget.LuxeGoldDrawable.ON_GOLD
+            })
+            background = when {
+                !enabled -> rounded(colors.divider, null, 0, 14)
+                light -> rounded(colors.accent, null, 0, 14)
+                else -> site.bhavishya.agent.widget.LuxeGoldDrawable.pressable(dp(12).toFloat(), resources.displayMetrics.density)
+            }
+            stateListAnimator = null
             setOnClickListener { if (!busy) onClick() }
         }
     }
@@ -610,7 +764,7 @@ class PlansActivity : BaseActivity() {
             text = label
             isAllCaps = false
             setTextColor(colors.textPrimary)
-            background = rounded(android.graphics.Color.TRANSPARENT, colors.textSecondary, 1, 10)
+            background = rounded(android.graphics.Color.TRANSPARENT, colors.textSecondary, 1, 12)
             setPadding(dp(16), 0, dp(16), 0)
             setOnClickListener { if (!busy) onClick() }
         }

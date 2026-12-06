@@ -91,10 +91,9 @@ object PremiumManager {
 
     fun clearPendingCheckout() = KVUtils.remove(KEY_PENDING_ID, KEY_PENDING_KIND, KEY_PENDING_AT)
 
-    /** True when the server shows this checkout as done (active now, or scheduled for a downgrade). */
+    /** True when the server shows this checkout as the active plan. */
     fun isConfirmed(status: SubscriptionStatus, subscriptionId: String): Boolean =
-        status.current?.let { it.id == subscriptionId && it.status == "active" } == true ||
-            status.scheduled?.id == subscriptionId
+        status.current?.let { it.id == subscriptionId && it.status == "active" } == true
 
     /**
      * After the browser says "success", wait until the server agrees (callback/webhook may

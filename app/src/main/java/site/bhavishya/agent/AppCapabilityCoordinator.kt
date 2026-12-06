@@ -192,7 +192,91 @@ object AppCapabilityCoordinator {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
+    // ---------------------------------------------------------------- coming back after "Allow"
+
+    private const val RETURN_POLL_MS = 600L
+    private const val RETURN_WAIT_MS = 3 * 60_000L
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var visibleScreens = 0
+    /** Our full screens on display (not the tiny voice/clipboard helpers that sit over other apps). */
+    private var appScreens = 0
+    private val HELPER_SCREENS = setOf("VoiceInputActivity", "VoiceShortcutActivity", "ClipboardReaderActivity", "ExternalAutomationActivity")
+    @Volatile private var returnTo: Class<out Activity>? = null
+
+    /** Counts our screens on display, so we never pull the user back when they are already here. */
+    fun trackScreens(app: android.app.Application) {
+        app.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                visibleScreens++
+                site.bhavishya.agent.service.KeyboardSuppressor.onAppVisibility(true)
+                if (activity.javaClass.simpleName !in HELPER_SCREENS && appScreens++ == 0) {
+                    // Momo is already on screen inside the app: the notch island steps aside.
+                    site.bhavishya.agent.floating.FloatingCircleManager.hideForOwnApp()
+                }
+            }
+            override fun onActivityStopped(activity: Activity) {
+                if (visibleScreens > 0) visibleScreens--
+                if (visibleScreens == 0) site.bhavishya.agent.service.KeyboardSuppressor.onAppVisibility(false)
+                if (activity.javaClass.simpleName !in HELPER_SCREENS && appScreens > 0 && --appScreens == 0) {
+                    site.bhavishya.agent.floating.FloatingCircleManager.showAfterOwnApp()
+                }
+            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+    }
+
+    /** The screen that asked for the permission, brought back to the front. */
+    @JvmStatic
+    fun returnIntent(context: Context): Intent =
+        Intent(context, returnTo ?: site.bhavishya.agent.ui.chat.ComposeChatActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+
+    private fun granted(context: Context, requirement: AppRequirement): Boolean = when (requirement) {
+        AppRequirement.OVERLAY -> Settings.canDrawOverlays(context)
+        AppRequirement.STORAGE -> hasStorageAccess(context)
+        AppRequirement.MICROPHONE -> ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        else -> false
+    }
+
+    /** Settings pages with no callback: watch for the switch to flip, then go back to where the user was. */
+    private fun comeBackWhenGranted(context: Context, requirement: AppRequirement) {
+        if (requirement != AppRequirement.OVERLAY && requirement != AppRequirement.STORAGE &&
+            requirement != AppRequirement.MICROPHONE) return
+        if (granted(context, requirement)) return
+        val app = context.applicationContext
+        val until = android.os.SystemClock.elapsedRealtime() + RETURN_WAIT_MS
+        val poll = object : Runnable {
+            var left = false
+            override fun run() {
+                if (android.os.SystemClock.elapsedRealtime() > until) return
+                if (visibleScreens > 0) {
+                    // Back in the app without allowing (or not yet out of it): stop once they have been away.
+                    if (!left) mainHandler.postDelayed(this, RETURN_POLL_MS)
+                    return
+                }
+                left = true
+                if (!granted(app, requirement)) { mainHandler.postDelayed(this, RETURN_POLL_MS); return }
+                XLog.i("AppCapabilityCoordinator", "$requirement allowed; returning to the app")
+                try {
+                    // A connected accessibility service may open screens from the background; the app alone may not.
+                    (BhavishyaAccessibilityService.getInstance() ?: app).startActivity(returnIntent(app))
+                } catch (e: Exception) {
+                    XLog.w("AppCapabilityCoordinator", "could not return after $requirement", e)
+                }
+            }
+        }
+        // Let the settings page open first, then watch.
+        mainHandler.postDelayed(poll, 1_500L)
+    }
+
     fun openSystemSettings(context: Context, requirement: AppRequirement) {
+        returnTo = (context as? Activity)?.javaClass
+        comeBackWhenGranted(context, requirement)
         when (requirement) {
             AppRequirement.ACCESSIBILITY -> {
                 if (accessibilityState(context) == ServiceBindingState.READY) {

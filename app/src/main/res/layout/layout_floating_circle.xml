@@ -35,13 +35,9 @@
                 android:id="@+id/tvAvatar"
                 android:layout_width="32dp"
                 android:layout_height="32dp"
-                android:background="@drawable/bg_notch_avatar"
+                android:background="@drawable/ic_momo"
                 android:gravity="center"
-                android:text="B"
-                android:fontFamily="serif"
-                android:textColor="#FF15110A"
-                android:textSize="16sp"
-                android:textStyle="bold"
+                android:text=""
                 android:importantForAccessibility="no" />
 
             <View
@@ -70,7 +66,7 @@
                     android:letterSpacing="0.02"
                     android:maxLines="1"
                     android:singleLine="true"
-                    android:textColor="#FFDCC17A"
+                    android:textColor="#FFF4DAA0"
                     android:textSize="13sp" />
             </FrameLayout>
 
@@ -166,7 +162,7 @@
                     android:paddingTop="4dp"
                     android:paddingBottom="4dp"
                     android:text="@string/notch_open_chat"
-                    android:textColor="#FFD4B254"
+                    android:textColor="#FFE2AD5E"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 

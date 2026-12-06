@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import site.bhavishya.agent.BhavishyaApplication;
+import site.bhavishya.agent.service.KeyboardSuppressor;
 import site.bhavishya.agent.R;
 import site.bhavishya.agent.service.BhavishyaAccessibilityService;
 import site.bhavishya.agent.tool.BaseTool;
@@ -82,6 +83,7 @@ public class InputTextTool extends BaseTool {
             if (targetCoords == null) {
                 return ToolResult.error("Node " + nodeId + " not found. Call get_screen_info first to refresh node IDs.");
             }
+            KeyboardSuppressor.INSTANCE.onInjecting(); // the tap below must not open the keyboard
             service.performTap(targetCoords[0], targetCoords[1]);
             try { Thread.sleep(300); } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
@@ -91,12 +93,16 @@ public class InputTextTool extends BaseTool {
         AccessibilityNodeInfo targetNode = waitForTargetEditable(service, targetCoords);
 
         if (targetNode == null) {
+            // The tapped field may not be exposed as a text field but still hold the keyboard.
+            if (targetCoords != null && service.typeIntoFocusedField(text, clearFirst)) {
+                return ToolResult.success("Typed through the keyboard: " + text + ". Check the screen shows it.");
+            }
             return ToolResult.error("No target text field found" + (nodeId.isEmpty() ? "" : " after tapping node " + nodeId));
         }
 
-        // First try tapping to gain focus
+        // Inject directly: focus only (no tap), so the keyboard has no reason to open.
+        // trySetTextWithRetries taps the field only if the app refuses text on an untapped field.
         service.performNodeAction(targetNode, AccessibilityNodeInfo.ACTION_FOCUS, null);
-        service.performNodeAction(targetNode, AccessibilityNodeInfo.ACTION_CLICK, null);
 
         // If clear_first, select all and delete
         if (clearFirst) {

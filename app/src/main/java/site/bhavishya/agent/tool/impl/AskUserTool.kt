@@ -32,6 +32,7 @@ class AskUserTool : BaseTool() {
     override fun getParameters(): List<ToolParameter> = listOf(
         ToolParameter("question", "string", "The question, short and plain", true),
         ToolParameter("options", "string", "Optional choices separated by |, e.g. \"Allow|Don't allow\"", false),
+        ToolParameter("kind", "string", "Optional. \"payment\" only when you have stopped on a payment/checkout page so the user can pay themselves (shows Momo's payment card).", false),
     )
 
     override fun execute(params: @JvmSuppressWildcards Map<String, Any>): ToolResult {
@@ -42,7 +43,8 @@ class AskUserTool : BaseTool() {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .take(4)
-        val answer = FloatingCircleManager.askBlocking(question, options, TIMEOUT_MS)
+        val kind = optionalString(params, "kind", "").trim().lowercase()
+        val answer = FloatingCircleManager.askBlocking(question, options, TIMEOUT_MS, kind)
             ?: return ToolResult.error(
                 "The user did not answer. Do not guess: stop and finish, asking this question in your final reply."
             )

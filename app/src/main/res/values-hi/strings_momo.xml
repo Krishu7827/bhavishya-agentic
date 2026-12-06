@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
+<!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Common -->
+    <string name="common_cancel">रहने दें</string>
+    <string name="common_delete">हटाएँ</string>
+    <string name="common_save">सेव करें</string>
+    <string name="common_close">बंद करें</string>
+    <string name="common_back">वापस</string>
+    <string name="common_retry">फिर कोशिश करें</string>
+    <string name="common_turn_on">चालू करें</string>
+    <string name="common_on">चालू</string>
+    <string name="common_off">बंद</string>
+    <string name="common_copy">कॉपी करें</string>
+    <string name="common_copied">कॉपी हो गया</string>
+    <string name="common_share">शेयर करें</string>
+    <string name="common_undo">वापस लाएँ</string>
+    <string name="common_not_now">अभी नहीं</string>
+    <string name="common_allow">अनुमति दें</string>
+    <string name="common_allowed">मिल गई</string>
+    <string name="common_done">हो गया</string>
+    <string name="common_stop">रोकें</string>
+    <string name="common_start">शुरू करें</string>
+    <string name="common_rename">नाम बदलें</string>
+    <string name="common_no_share_app">शेयर के लिए ऐप नहीं</string>
+    <string name="err_generic">फिर कोशिश करें।</string>
+    <string name="err_network">इंटरनेट जाँचें और फिर कोशिश करें।</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">आपके फ़ोन का साथी</string>
+
+    <!-- Pehli baar -->
+    <string name="intro_hello">नमस्ते! मैं %1$s हूँ।</string>
+    <string name="intro_body">फ़ोन के काम मैं कर दूँगा।</string>
+    <string name="intro_lang">भाषा चुनें</string>
+    <string name="intro_name">मुझे क्या बुलाएँगे?</string>
+    <string name="intro_start">चलिए, शुरू करें</string>
+    <string name="intro_perm_note">आगे कुछ अनुमतियाँ माँगूँगा।</string>
+    <string name="lang_hinglish">Hinglish</string>
+    <string name="lang_hindi">हिंदी</string>
+    <string name="lang_english">English</string>
+
+    <!-- Sign in -->
+    <string name="auth_body">मैसेज, रिमाइंडर, बिल — सब मैं करूँगा।</string>
+    <string name="auth_google">Google से साइन इन</string>
+    <string name="auth_wait">रुकिए…</string>
+    <string name="auth_checking">पहचान रहा हूँ…</string>
+    <string name="auth_signing_in">साइन इन हो रहा है…</string>
+    <string name="auth_signing_out">साइन आउट हो रहा है…</string>
+    <string name="auth_welcome">स्वागत है, %1$s!</string>
+    <string name="auth_terms">साइन इन करके आप शर्तों और प्राइवेसी नीति से सहमत हैं।</string>
+
+    <!-- Ijazat -->
+    <string name="perm_title">थोड़ी मदद चाहिए</string>
+    <string name="perm_body">एक बार अनुमति दें, फिर वापस आएँ।</string>
+    <string name="perm_count">%1$s/%2$s मिलीं</string>
+    <string name="perm_allow_next">%1$s चालू करें</string>
+    <string name="perm_access">स्क्रीन ऐक्सेस</string>
+    <string name="perm_access_desc">पढ़ता, टैप करता। पेमेंट ऐप में बंद।</string>
+    <string name="perm_notif">नोटिफ़िकेशन</string>
+    <string name="perm_notif_desc">प्रगति, रिमाइंडर और प्लान की ख़बर।</string>
+    <string name="perm_listener">मैसेज पढ़ना</string>
+    <string name="perm_listener_desc">ऑटो-रिप्लाई के लिए आने वाले मैसेज।</string>
+    <string name="perm_overlay">ऐप के ऊपर</string>
+    <string name="perm_overlay_desc">नॉच और काम के समय %1$s के लिए।</string>
+    <string name="perm_bg">बैकग्राउंड में चलना</string>
+    <string name="perm_bg_desc">स्क्रीन बंद हो तब भी काम चले।</string>
+    <string name="perm_files">फ़ाइलें</string>
+    <string name="perm_files_desc">आपकी माँगी फ़ाइल भेजने के लिए।</string>
+    <string name="perm_mic">माइक</string>
+    <string name="perm_mic_desc">सिर्फ़ बोलते समय चलता है।</string>
+    <string name="perm_all_set">सब सेट! %1$s तैयार है।</string>
+
+    <!-- Header -->
+    <string name="header_menu">मेनू</string>
+    <string name="header_profile">प्लान और सेटिंग्स</string>
+    <string name="status_thinking">सोच रहा हूँ…</string>
+    <string name="status_slow">थोड़ा समय लग रहा है…</string>
+    <string name="status_hot">गरम हो गया, पर लगा हूँ</string>
+    <string name="status_done">हो गया!</string>
+    <string name="status_error">कुछ गड़बड़ हुई, देखें</string>
+    <string name="status_stopped">ठीक है, रोक दिया</string>
+    <string name="status_listening">सुन रहा हूँ…</string>
+    <string name="status_working">फ़ोन पर काम कर रहा हूँ…</string>
+    <string name="status_autoreply">%1$s ऑटो-रिप्लाई चालू</string>
+    <string name="status_pick_model">पहले क्लाउड मॉडल चुनें</string>
+
+    <!-- Baat -->
+    <string name="greet_morning">सुप्रभात</string>
+    <string name="greet_day">नमस्ते</string>
+    <string name="greet_evening">शुभ संध्या</string>
+    <string name="greet_night">इतनी रात तक जागे हैं?</string>
+    <string name="chat_empty_body">बोलें या लिखें, बाक़ी मैं करूँगा।</string>
+    <string name="composer_hint">%1$s से कुछ भी कहें…</string>
+    <string name="composer_stop">काम रोकें</string>
+    <string name="composer_send">भेजें</string>
+    <string name="composer_voice">बोलकर बताएँ</string>
+    <string name="composer_replying">जवाब दे रहे</string>
+    <string name="composer_reply_remove">रिप्लाई हटाएँ</string>
+    <string name="chat_scroll_down">नीचे जाएँ</string>
+    <string name="steps_running">काम चल रहा है</string>
+    <string name="steps_done">%1$s कदम में किया</string>
+    <string name="steps_starting">शुरू कर रहा हूँ…</string>
+    <string name="steps_show">सारे कदम देखें</string>
+    <string name="steps_hide">कदम छिपाएँ</string>
+    <string name="msg_reply">इस पर जवाब दें</string>
+    <string name="msg_edit">बदलकर भेजें</string>
+    <string name="msg_select">टेक्स्ट चुनें</string>
+    <string name="select_title">जितना चाहिए चुनें</string>
+    <string name="code_copy">कोड कॉपी करें</string>
+    <string name="day_today">आज</string>
+    <string name="day_yesterday">कल</string>
+    <string name="download_title">मॉडल डाउनलोड हो रहा है</string>
+    <string name="download_once">यह सिर्फ़ एक बार होगा।</string>
+    <string name="task_cancelled">काम रद्द हुआ।</string>
+    <string name="task_blocked">सिस्टम पॉपअप ने काम रोका।</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_tap_1">हेहे!</string>
+    <string name="momo_tickle_1">हेहे, गुदगुदी!</string>
+    <string name="momo_tickle_2">बस, गुदगुदी होती है!</string>
+    <string name="momo_tickle_3">हाहा, अच्छा अच्छा!</string>
+    <string name="momo_pet_1">आह, अच्छा लग रहा है</string>
+    <string name="momo_pet_2">थोड़ा और ना</string>
+    <string name="momo_pet_3">कितना सुकून है</string>
+    <string name="momo_dizzy_1">बस करो, चक्कर आ गया!</string>
+    <string name="momo_dizzy_2">सब घूम रहा है!</string>
+    <string name="momo_held_1">अरे अरे!</string>
+    <string name="momo_land_soft">उफ़!</string>
+    <string name="momo_angry_1">अरे! ध्यान से!</string>
+    <string name="momo_angry_2">लग गई!</string>
+    <string name="momo_angry_3">यह ठीक नहीं!</string>
+    <string name="momo_forgive">हम्म… ठीक है।</string>
+    <string name="momo_sulk">बात नहीं करनी।</string>
+    <string name="momo_sulk_tap">हुंह।</string>
+    <string name="momo_sulk_end">अच्छा… ठीक है।</string>
+    <string name="momo_forgiven">अच्छा, माफ़ किया!</string>
+    <string name="momo_wake_1">अरे, आ गए!</string>
+    <string name="momo_wake_2">मैं सो रहा था</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_slow_1">रुकिए, थोड़ा समय लगेगा</string>
+    <string name="momo_slow_2">ऐप थोड़ा धीमा है</string>
+    <string name="momo_hot_1">गरम हो गया, लगा हूँ</string>
+    <string name="momo_hot_2">बस थोड़ा और</string>
+    <string name="momo_phew">उफ़्फ़!</string>
+    <string name="momo_found">मिल गया!</string>
+    <string name="momo_confused">हम्म, फिर से देखता हूँ</string>
+    <string name="momo_done">हो गया!</string>
+    <string name="momo_dropped">ठीक है, छोड़ दिया</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_1">ऐप धीमा है, चाय पी लीजिए</string>
+    <string name="momo_masti_2">मैं भी गरम, चाय भी गरम</string>
+    <string name="momo_masti_3">पूरी रफ़्तार से टैप कर रहा</string>
+    <string name="momo_masti_4">अच्छी चीज़ में समय लगता है</string>
+
+    <!-- Momo · idea -->
+    <string name="idea_yes">हाँ, करें</string>
+    <string name="idea_try">आज़माएँ</string>
+    <string name="idea_later">बाद में</string>
+    <string name="idea_ok">ठीक है</string>
+    <string name="idea_see">देखें</string>
+    <string name="idea_unread">%1$s के %2$s मैसेज आए हैं। जवाब दूँ?</string>
+    <string name="idea_autoreply">व्यस्त हैं? मैं चैट का जवाब दूँगा।</string>
+    <string name="idea_send">मैं WhatsApp मैसेज भेज सकता हूँ।</string>
+    <string name="idea_alarm">कल 7 बजे का अलार्म लगाऊँ?</string>
+    <string name="idea_food">खाने का समय। ऑर्डर करूँ?</string>
+    <string name="idea_news">आज की ख़बर 5 पॉइंट में?</string>
+    <string name="idea_weather">आज का मौसम बताऊँ?</string>
+    <string name="idea_missed">क्या छूट गया, बताऊँ?</string>
+    <string name="idea_daily">रोज़ का काम भी कर सकता हूँ।</string>
+    <string name="idea_notch">हर ऐप में साथ रहूँ?</string>
+    <string name="idea_hey">\"Hey Bhavishya\" बोलें, मैं जाग जाऊँगा।</string>
+    <string name="idea_shake">फ़ोन हिलाएँ और बोलें।</string>
+    <string name="trick_pet">मुझे दबाकर रखें।</string>
+    <string name="trick_tickle">उँगली घुमाएँ, गुदगुदी होती है।</string>
+    <string name="trick_move">काम के समय मुझे खिसका सकते हैं।</string>
+    <string name="fill_send">मम्मी को बोलो मैं 8 बजे आऊँगा</string>
+    <string name="fill_autoreply">जब मैं व्यस्त हूँ, चैट का जवाब दो</string>
+    <string name="fill_alarm">कल सुबह 7 बजे का अलार्म लगाओ</string>
+
+    <!-- Drawer -->
+    <string name="drawer_new_chat">नई बातचीत</string>
+    <string name="drawer_tasks">काम · %1$s चल रहे</string>
+    <string name="drawer_search">बातचीत खोजें</string>
+    <string name="drawer_search_clear">खोज साफ़ करें</string>
+    <string name="drawer_empty">अभी कोई बातचीत नहीं</string>
+    <string name="drawer_no_match">\"%1$s\" वाली बातचीत नहीं मिली</string>
+    <string name="drawer_today">आज</string>
+    <string name="drawer_yesterday">कल</string>
+    <string name="drawer_week">पिछले 7 दिन</string>
+    <string name="drawer_older">पहले</string>
+    <string name="drawer_delete_title">यह बातचीत हटाएँ?</string>
+    <string name="drawer_delete_body">\"%1$s\" हमेशा के लिए हट जाएगी।</string>
+    <string name="drawer_rename_field">नया नाम</string>
+
+    <!-- Kaam -->
+    <string name="kaam_title">काम</string>
+    <string name="kaam_now">अभी</string>
+    <string name="kaam_running">एक काम चल रहा है</string>
+    <string name="kaam_open_chat">बातचीत में देखें</string>
+    <string name="kaam_idle">अभी ख़ाली हूँ। बातचीत में कहें।</string>
+    <string name="kaam_ongoing">हमेशा चालू</string>
+    <string name="kaam_ongoing_empty">ऑटो-रिप्लाई या रोज़ का काम जोड़ें।</string>
+    <string name="kaam_swipe_hint">बंद करने के लिए बाएँ स्वाइप करें।</string>
+    <string name="kaam_add_daily">रोज़ का काम</string>
+    <string name="kaam_add_autoreply">ऑटो-रिप्लाई</string>
+    <string name="kaam_reply_to">%1$s को जवाब</string>
+    <string name="kaam_autoreply_off">%1$s का ऑटो-रिप्लाई बंद</string>
+    <string name="kaam_removed">\"%1$s\" हटा दिया</string>
+    <string name="kaam_added">जोड़ दिया · %1$s</string>
+    <string name="sched_title">रोज़ का काम जोड़ें</string>
+    <string name="sched_what">क्या करूँ?</string>
+    <string name="sched_what_hint">जैसे: मम्मी को गुड मॉर्निंग भेजो</string>
+    <string name="sched_when">कब?</string>
+    <string name="sched_repeat">कितनी बार?</string>
+    <string name="sched_daily">हर दिन</string>
+    <string name="sched_weekdays">सोम–शुक्र</string>
+    <string name="sched_weekly">हर हफ़्ते</string>
+    <string name="sched_once">एक बार</string>
+    <string name="sched_add">जोड़ें</string>
+    <string name="sched_run_now">अभी चलाएँ</string>
+
+    <!-- Auto-reply -->
+    <string name="ar_title">मेरी ओर से जवाब दें</string>
+    <string name="ar_sub">कोई मैसेज करे, %1$s जवाब देगा।</string>
+    <string name="ar_app">किस ऐप पर?</string>
+    <string name="ar_who">किसे?</string>
+    <string name="ar_who_count">किसे? · %1$s चुने</string>
+    <string name="ar_search">नाम या नंबर खोजें</string>
+    <string name="ar_add_typed">\"%1$s\" जोड़ें</string>
+    <string name="ar_unknown">अनजान नंबर</string>
+    <string name="ar_unknown_sub">जो नंबर सेव नहीं हैं</string>
+    <string name="ar_contacts">फ़ोन के कॉन्टैक्ट</string>
+    <string name="ar_contacts_sub">कॉन्टैक्ट की अनुमति चाहिए</string>
+    <string name="ar_empty">%1$s पर मैसेज करने वाले यहाँ दिखेंगे।</string>
+    <string name="ar_more">और लोग? ऊपर खोजें।</string>
+    <string name="ar_tone">कैसे बात करूँ?</string>
+    <string name="ar_tone_casual">दोस्ताना</string>
+    <string name="ar_tone_formal">आदर से</string>
+    <string name="ar_tone_funny">मज़ेदार</string>
+    <string name="ar_start_n">%1$s के लिए शुरू</string>
+    <string name="ar_footer">काम में कभी भी बंद करें।</string>
+    <string name="ar_change_tone">अंदाज़ बदलें</string>
+    <string name="ar_selected">चुना हुआ</string>
+
+    <!-- Message bhejo -->
+    <string name="sm_title">मैसेज भेजें</string>
+    <string name="sm_sub">%1$s ख़ुद ऐप खोलकर भेजेगा।</string>
+    <string name="sm_to">किसे?</string>
+    <string name="sm_to_hint">नाम या नंबर</string>
+    <string name="sm_msg">क्या कहना है?</string>
+    <string name="sm_msg_hint">जैसे: 10 मिनट में पहुँच रहा हूँ</string>
+    <string name="sm_send">भेजें</string>
+    <string name="sm_tip">अगली बार सीधे बातचीत में लिखें।</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_plan_line">फ़्री प्लान · आज का उपयोग</string>
+    <string name="tum_change_plan">प्लान बदलें</string>
+    <string name="tum_level">%1$s कितना सक्रिय</string>
+    <string name="level_calm">शांत</string>
+    <string name="level_normal">सामान्य</string>
+    <string name="level_playful">मस्ती</string>
+    <string name="level_calm_help">सिर्फ़ काम की बात, बिना आवाज़</string>
+    <string name="level_normal_help">थोड़ी मस्ती, धीमी आवाज़</string>
+    <string name="level_playful_help">पूरी मस्ती, रोज़ 3 आइडिया</string>
+    <string name="level_custom_help">अपने हिसाब से सेट किया</string>
+    <string name="tum_custom">अपने हिसाब से</string>
+    <string name="sw_bubbles">बबल</string>
+    <string name="sw_fun">मस्ती वाली लाइनें</string>
+    <string name="sw_sounds">आवाज़</string>
+    <string name="sw_ideas">आइडिया</string>
+    <string name="tum_position">%1$s कहाँ रहे</string>
+    <string name="pos_br">नीचे दाएँ</string>
+    <string name="pos_bl">नीचे बाएँ</string>
+    <string name="pos_mr">बीच में दाएँ</string>
+    <string name="pos_ml">बीच में बाएँ</string>
+    <string name="pos_help">काम के समय खिसका भी सकते हैं।</string>
+    <string name="tum_moods">मूड देखें</string>
+    <string name="tum_moods_play">चलाएँ</string>
+    <string name="tum_app">ऐप</string>
+    <string name="tum_theme">थीम</string>
+    <string name="tum_language">भाषा</string>
+    <string name="tum_notch">नॉच</string>
+    <string name="tum_all_settings">सारी सेटिंग्स</string>
+    <string name="theme_sunrise">Sunrise</string>
+    <string name="theme_sage">Sage</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_noir">Noir</string>
+
+    <!-- Settings -->
+    <string name="set_title">सेटिंग्स</string>
+    <string name="set_assistant">आपका असिस्टेंट</string>
+    <string name="set_name_title">असिस्टेंट का नाम</string>
+    <string name="set_voice">आवाज़ में जवाब</string>
+    <string name="set_voice_value">Android की आवाज़</string>
+    <string name="set_hey">\"Hey Bhavishya\"</string>
+    <string name="set_hey_sub">आवाज़ से %1$s को जगाएँ।</string>
+    <string name="set_shake">हिलाएँ और बोलें</string>
+    <string name="set_shake_na">इस फ़ोन पर नहीं</string>
+    <string name="set_notch">नॉच हर जगह</string>
+    <string name="set_notch_sub">कहीं से बोलें, काम देखें।</string>
+    <string name="set_work">काम का तरीका</string>
+    <string name="set_instructions">स्थायी निर्देश</string>
+    <string name="set_instructions_empty">कुछ नहीं लिखा</string>
+    <string name="set_instructions_hint">जैसे: पेमेंट से पहले पूछो।</string>
+    <string name="set_budget">काम की सीमा</string>
+    <string name="set_budget_tokens">एक काम, अधिकतम टोकन</string>
+    <string name="set_budget_cost">एक काम, अधिकतम ख़र्च (USD)</string>
+    <string name="set_budget_none">कोई सीमा नहीं</string>
+    <string name="set_budget_blank">ख़ाली छोड़ें तो कोई सीमा नहीं।</string>
+    <string name="set_perms">अनुमतियाँ</string>
+    <string name="settings_perm_count">%1$s/%2$s चालू</string>
+    <string name="set_connections">कनेक्शन</string>
+    <string name="set_telegram">Telegram बॉट</string>
+    <string name="set_connected">जुड़ा है</string>
+    <string name="set_connect">जोड़ें</string>
+    <string name="set_lan">Wi‑Fi से सेटअप</string>
+    <string name="set_automation">Tasker / MacroDroid</string>
+    <string name="set_automation_sub">सिर्फ़ भरोसेमंद ऐप के लिए।</string>
+    <string name="automation_title">बाहरी ऐप काम शुरू करें?</string>
+    <string name="automation_body">Tasker जैसे ऐप काम शुरू कर सकेंगे। तभी चालू करें जब वे आपके नियंत्रण में हों।</string>
+    <string name="automation_on">बाहरी ऐप चालू</string>
+    <string name="automation_off">बाहरी ऐप बंद</string>
+    <string name="set_labs">लैब्स</string>
+    <string name="labs_ask">पहले पूछें</string>
+    <string name="labs_ask_sub">हर मैसेज, कॉल और फ़ाइल।</string>
+    <string name="labs_autopilot">ऑटोपायलट</string>
+    <string name="labs_autopilot_sub">चैट के लिए \"आगे से मत पूछना\"।</string>
+    <string name="labs_undo">5 सेकंड Undo</string>
+    <string name="labs_undo_sub">ऑटो-रिप्लाई से पहले छोटा विराम।</string>
+    <string name="set_more">और</string>
+    <string name="set_invite">दोस्त को बुलाएँ</string>
+    <string name="set_invite_sub">दोनों को अतिरिक्त AI।</string>
+    <string name="set_help">मदद और वेबसाइट</string>
+    <string name="set_help_fail">वेबसाइट नहीं खुली। %1$s खोलें।</string>
+    <string name="set_signout">साइन आउट</string>
+    <string name="set_signout_title">साइन आउट करें?</string>
+    <string name="set_signout_body">बातचीत इस अकाउंट में सुरक्षित रहेगी।</string>
+    <string name="set_signed_out">साइन आउट हो गया</string>
+    <string name="set_not_signed_in">साइन इन नहीं किया</string>
+    <string name="usage_today">आज का उपयोग</string>
+    <string name="set_plans">प्लान और उपयोग</string>
+    <string name="set_version">Bhavishya %1$s</string>
+
+    <!-- Notch -->
+    <string name="notch_idle">%1$s से बोलें</string>
+    <string name="notch_working">काम चल रहा है</string>
+    <string name="notch_on_it">कर रहा हूँ · %1$s</string>
+    <string name="notch_got_it">समझ गया · %1$s</string>
+    <string name="notch_done">हो गया</string>
+    <string name="notch_error">कुछ गड़बड़ हुई।</string>
+    <string name="notch_stopped">रुक गया</string>
+    <string name="notch_stopped_new">रुक गया। नया काम? माइक दबाएँ।</string>
+    <string name="notch_stopping">रुक रहा हूँ…</string>
+    <string name="notch_listen_task">सुन रहा हूँ… काम बोलें</string>
+    <string name="notch_listen_answer">सुन रहा हूँ… जवाब बोलें</string>
+    <string name="notch_mic_answer">जवाब के लिए माइक दबाएँ</string>
+    <string name="notch_mic_reply">रिप्लाई के लिए माइक दबाएँ</string>
+    <string name="notch_continuing">आगे बढ़ रहा हूँ</string>
+    <string name="notch_prefix_ask">सवाल ·</string>
+    <string name="notch_prefix_pay">पेमेंट ·</string>
+    <string name="notch_prefix_done">हो गया ·</string>
+    <string name="notch_pay_title">पेमेंट पेज खुल गया</string>
+    <string name="notch_pay_sub">Pay आप ख़ुद दबाएँ।</string>
+    <string name="notch_pay_safety">%1$s Pay नहीं दबाता, PIN नहीं देखता।</string>
+    <string name="notch_pay_yes">ठीक है, मैं करूँगा</string>
+    <string name="notch_open_chat">चैट खोलें</string>
+    <string name="notch_on_toast">नॉच चालू! ऐप के बाहर दिखेगा।</string>
+    <string name="notch_need_overlay">पहले \"ऐप के ऊपर\" चालू करें।</string>
+    <string name="notch_access_off">स्क्रीन ऐक्सेस बंद है</string>
+    <string name="notch_access_off_body">पेमेंट ऐप के लिए बंद किया। चालू करें?</string>
+    <string name="notch_speak">काम बोलें</string>
+    <string name="notch_busy">एक काम चल रहा है</string>
+    <string name="notch_busy_body">पहले उसे रोकें, फिर बोलें।</string>
+    <string name="notch_mic_fail">माइक नहीं खुला।</string>
+    <string name="notch_not_heard">समझ नहीं आया। माइक फिर दबाएँ।</string>
+    <string name="notch_mic_off">माइक बंद है</string>
+    <string name="notch_mic_off_body">एक बार अनुमति दें, फिर यहीं बोलें।</string>
+    <string name="notch_mic_allow">माइक चालू करें</string>
+    <string name="notch_already">काम चल रहा है। पहले रोकें।</string>
+    <string name="notch_start_fail">काम शुरू नहीं हुआ।</string>
+    <string name="notch_access_needed">स्क्रीन ऐक्सेस चालू करें</string>
+    <string name="notch_access_needed_body">चालू होते ही \"%1$s\" शुरू करूँगा।</string>
+    <string name="notch_access_still_off">स्क्रीन ऐक्सेस अब भी बंद है।</string>
+    <string name="notch_stop_fail">रुक नहीं पाया। ■ फिर दबाएँ।</string>
+
+    <!-- Labs card -->
+    <string name="labs_confirm_msg">%1$s को भेजूँ? \"%2$s\"</string>
+    <string name="labs_confirm_call">%1$s को कॉल करूँ?</string>
+    <string name="labs_confirm_file">यह फ़ाइल भेजूँ? %1$s</string>
+    <string name="labs_yes">हाँ, करें</string>
+    <string name="labs_yes_always">हाँ, फिर मत पूछना</string>
+    <string name="labs_no">मत करें</string>
+    <string name="labs_undo_toast">%1$s को भेज रहा हूँ: \"%2$s\"</string>
+
+    <!-- Premium -->
+    <string name="plans_title">प्रीमियम</string>
+    <string name="plans_hero">Bhavishya प्रीमियम</string>
+    <string name="plans_hero_sub">ज़्यादा काम, लंबे जवाब, नए फ़ीचर पहले।</string>
+    <string name="plans_trust">Razorpay से सुरक्षित पेमेंट · कभी भी रद्द करें · 7 दिन में पूरा रिफ़ंड</string>
+    <string name="plans_loading">प्लान लोड हो रहे हैं…</string>
+    <string name="plans_sign_in">प्लान के लिए साइन इन करें।</string>
+    <string name="plans_load_fail">प्लान लोड नहीं हुए</string>
+    <string name="plans_sign_in_buy">ख़रीदने के लिए साइन इन करें।</string>
+    <string name="plans_confirming">पेमेंट की पुष्टि हो रही है…</string>
+    <string name="plans_paid">पेमेंट मिल गया</string>
+    <string name="plans_paid_body">प्लान चालू हो रहा है। एक मिनट में यहाँ दिखेगा। दोबारा भुगतान न करें।</string>
+    <string name="plans_not_done">पेमेंट पूरा नहीं हुआ</string>
+    <string name="plans_not_done_body">कोई पैसा नहीं कटा। फिर कोशिश कर सकते हैं।</string>
+    <string name="plans_checkout_cancelled">चेकआउट रद्द हुआ</string>
+    <string name="plans_upgraded">%1$s चालू!</string>
+    <string name="plans_upgraded_body">%1$s अब चालू है। पुराने प्लान के बचे दिनों का पैसा उसी भुगतान तरीके पर वापस आएगा।</string>
+    <string name="plans_welcome">%1$s में स्वागत है</string>
+    <string name="plans_welcome_body">%1$s तक चालू।</string>
+    <string name="plans_upgrade_q">%1$s लें?</string>
+    <string name="plans_upgrade_body">अभी %1$s%2$s देंगे और %3$s तुरंत शुरू होगा। %4$s के बचे दिनों का पैसा अपने आप वापस आएगा।</string>
+    <string name="plans_continue_pay">पेमेंट पर चलें</string>
+    <string name="plans_on_plan">आप %1$s पर हैं</string>
+    <string name="plans_switch_after">%1$s पर जाने के लिए ऑटो-रिन्यू बंद करें और %2$s के बाद चुनें।</string>
+    <string name="plans_preparing">चेकआउट तैयार हो रहा है…</string>
+    <string name="plans_no_browser">ब्राउज़र नहीं मिला</string>
+    <string name="plans_no_browser_body">पेमेंट के लिए ब्राउज़र चालू करें।</string>
+    <string name="plans_checkout_fail">चेकआउट शुरू नहीं हुआ</string>
+    <string name="plans_retry_refund_q">रिफ़ंड फिर कोशिश करें?</string>
+    <string name="plans_retry_refund_body">प्लान रद्द हुआ, पर रिफ़ंड नहीं गया। फिर कोशिश करें?</string>
+    <string name="plans_retry_refund">रिफ़ंड फिर करें</string>
+    <string name="plans_cancel_refund_opt">अभी रद्द करें, %1$s रिफ़ंड (ऐक्सेस अभी ख़त्म)</string>
+    <string name="plans_cancel_end_opt">अवधि के अंत में रद्द करें (%1$s तक ऐक्सेस)</string>
+    <string name="plans_cancel_q">%1$s रद्द करें?</string>
+    <string name="plans_keep">प्लान रखें</string>
+    <string name="plans_cancel_body">प्लान रिन्यू नहीं होगा। %1$s तक ऐक्सेस रहेगा।</string>
+    <string name="plans_cancel_sub">सब्सक्रिप्शन रद्द करें</string>
+    <string name="plans_cancelling_refund">रद्द और रिफ़ंड हो रहा है…</string>
+    <string name="plans_cancelling">रद्द हो रहा है…</string>
+    <string name="plans_cancelled">सब्सक्रिप्शन रद्द हुआ</string>
+    <string name="plans_refund_started">रिफ़ंड शुरू। आम तौर पर 5–7 कार्यदिवस में आता है।</string>
+    <string name="plans_access_until">%1$s तक प्रीमियम चलेगा।</string>
+    <string name="plans_wont_renew">प्लान रिन्यू नहीं होगा।</string>
+    <string name="plans_cancel_fail">रद्द नहीं हुआ</string>
+    <string name="plans_trial_starting">फ़्री ट्रायल शुरू हो रहा है…</string>
+    <string name="plans_trial_started">फ़्री ट्रायल शुरू!</string>
+    <string name="plans_trial_until">%1$s तक प्रीमियम।</string>
+    <string name="plans_trial_fail">फ़्री ट्रायल शुरू नहीं हुआ</string>
+    <string name="plans_top">आप सबसे बड़े प्लान पर हैं। धन्यवाद!</string>
+    <string name="plans_choose">प्लान चुनें</string>
+    <string name="plans_more">और चाहिए?</string>
+    <string name="plans_trial_ends">ट्रायल %1$s को ख़त्म</string>
+    <string name="plans_retrying">पेमेंट दोबारा हो रहा है · %1$s तक ऐक्सेस</string>
+    <string name="plans_no_renew">रिन्यू नहीं होगा · %1$s तक ऐक्सेस</string>
+    <string name="plans_renews">%1$s को रिन्यू</string>
+    <string name="plans_none">कोई प्लान चालू नहीं</string>
+    <string name="plans_refund_avail">%2$s तक %1$s का पूरा रिफ़ंड</string>
+    <string name="plans_refund_pending">रिफ़ंड अभी तक नहीं गया।</string>
+    <string name="plans_cancel_with_refund">अभी रद्द, रिफ़ंड लें</string>
+    <string name="plans_reset_in">रात 12 बजे फिर पूरा (%1$s में)</string>
+    <string name="plans_reset">रोज़ रात 12 बजे फिर पूरा</string>
+    <string name="plans_limit_hit">आज की सीमा पूरी · %1$s</string>
+    <string name="plans_bigger">ज़्यादा के लिए बड़ा प्लान लें।</string>
+    <string name="plans_badge_yours">आपका प्लान</string>
+    <string name="plans_badge_popular">सबसे लोकप्रिय</string>
+    <string name="plans_per">प्रति %1$s</string>
+    <string name="plans_current">आपका मौजूदा प्लान</string>
+    <string name="plans_after_end">प्लान ख़त्म होने के बाद</string>
+    <string name="plans_get">%1$s लें</string>
+    <string name="plans_switch">%1$s पर जाएँ</string>
+    <string name="plans_monthly_eq">≈ %1$s/महीना</string>
+    <string name="plans_try_free">प्रीमियम मुफ़्त आज़माएँ</string>
+    <string name="plans_trial_active">ट्रायल चालू</string>
+    <string name="plans_trial_used">फ़्री ट्रायल हो चुका</string>
+    <string name="plans_start_trial">फ़्री ट्रायल शुरू करें</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_title">Hey Bhavishya</string>
+    <string name="hb_head">आवाज़ से जगाएँ</string>
+    <string name="hb_sub">\"Hey Bhavishya\" बोलें, माइक खुल जाएगा।</string>
+    <string name="hb_needs_mic">माइक की अनुमति चाहिए।</string>
+    <string name="hb_sensitivity">संवेदनशीलता</string>
+    <string name="hb_strict">सख़्त · ग़लती से कम जागे</string>
+    <string name="hb_balanced">संतुलित (सुझाया गया)</string>
+    <string name="hb_sensitive">संवेदनशील · शोर में जाग सकता</string>
+    <string name="hb_try">आज़माएँ</string>
+    <string name="hb_try_sub">Start दबाएँ, फिर \"Hey Bhavishya\" बोलें।</string>
+    <string name="hb_start">टेस्ट शुरू</string>
+    <string name="hb_stop">टेस्ट रोकें</string>
+    <string name="hb_privacy_1">ऑफ़लाइन चलता है। आवाज़ रिकॉर्ड या भेजी नहीं जाती।</string>
+    <string name="hb_privacy_2">सिर्फ़ अनलॉक फ़ोन पर सुनता है। कॉल और काम में रुकता है।</string>
+    <string name="hb_privacy_3">रीस्टार्ट के बाद Bhavishya एक बार खोलें।</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_ask_up">ऊपर एक सवाल है</string>
+    <string name="momo_pay_you">Pay आप ख़ुद दबाएँ</string>
+    <string name="momo_listening">सुन रहा हूँ</string>
+    <string name="momo_done_2">लीजिए, हो गया!</string>
+    <string name="momo_error_1">उफ़, नहीं हुआ</string>
+    <string name="momo_error_2">अटक गया, माफ़ कीजिए</string>
+    <string name="momo_stopped">ठीक है, रोक दिया</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_hint_tap">टैप करें, पास आऊँगा</string>
+    <string name="momo_tap_near_1">नमस्ते! काम चल रहा है</string>
+    <string name="momo_tap_near_2">हाँ? बस थोड़ा और</string>
+    <string name="momo_moved">यहाँ ठीक है</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_5">स्क्रीन न छुएँ, मैं हूँ</string>
+
+    <!-- Notch -->
+    <string name="notch_hint_mic">अगले काम के लिए माइक दबाएँ</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_you">आप</string>
+
+    <!-- Momo · idea -->
+    <string name="fill_unread">%2$s पर %1$s के मैसेज पढ़कर जवाब दो</string>
+    <string name="fill_news">आज की टॉप ख़बरें 5 छोटे पॉइंट में बताओ</string>
+    <string name="fill_weather">आज और कल का मौसम बताओ</string>
+    <string name="fill_food">पास में अभी खुले टॉप रेटेड रेस्टोरेंट दिखाओ</string>
+    <string name="fill_missed">मेरी ज़रूरी नोटिफ़िकेशन का सार बताओ</string>
+
+    <!-- Notch -->
+    <string name="notch_voice_offline">आवाज़ के लिए इंटरनेट नहीं</string>
+    <string name="notch_mic_busy">माइक व्यस्त है। फिर कोशिश करें।</string>
+    <string name="notch_voice_failed">आवाज़ नहीं चली। माइक फिर दबाएँ।</string>
+    <string name="notch_voice_na">इस फ़ोन पर आवाज़ उपलब्ध नहीं</string>
+
+    <!-- Premium -->
+    <string name="plans_chip_trial">ट्रायल</string>
+    <string name="plans_chip_active">सक्रिय</string>
+    <string name="plans_your_plan">आपका प्लान</string>
+    <string name="plans_period_end">इस अवधि के अंत</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_heard">%1$s बार सुना</string>
+
+    <!-- Baat -->
+    <string name="task_need_access">काम के लिए स्क्रीन ऐक्सेस चालू करें</string>
+    <string name="task_access_not_connected">स्क्रीन ऐक्सेस जुड़ा नहीं। बंद करके फिर चालू करें।</string>
+    <string name="task_access_no_connect">स्क्रीन ऐक्सेस नहीं जुड़ा</string>
+    <string name="task_access_dropped">स्क्रीन ऐक्सेस बंद हो गया। फिर चालू करें।</string>
+
+    <!-- Shake -->
+    <string name="shake_intro">फ़ोन झटकें तो माइक चालू, फिर झटकें तो बंद। स्क्रीन बंद या लॉक हो तो नहीं चलता।</string>
+    <string name="shake_no_sensor">इस फ़ोन में मोशन सेंसर नहीं, इसलिए यह नहीं चलेगा।</string>
+    <string name="shake_enable">हिलाएँ और बोलें चालू</string>
+    <string name="shake_on_toast">हिलाएँ और बोलें चालू</string>
+    <string name="shake_off_toast">हिलाएँ और बोलें बंद</string>
+    <string name="shake_background">होम स्क्रीन और दूसरे ऐप में भी</string>
+    <string name="shake_background_sub">सुनते समय छोटी नोटिफ़िकेशन दिखेगी।</string>
+    <string name="shake_vibrate">हिलाने पर वाइब्रेट</string>
+    <string name="shake_sensitivity">संवेदनशीलता · %1$s/%2$s (दाएँ = हल्का झटका)</string>
+    <string name="shake_test">टेस्ट करें</string>
+    <string name="shake_allow_overlay">ऐप के ऊपर चालू करें</string>
+    <string name="shake_battery">बंद न हो (बैटरी)</string>
+    <string name="shake_testing">अब हिलाएँ… (10 सेकंड, माइक बंद रहेगा)</string>
+    <string name="shake_detected">झटका मिला ✓ (%1$s)</string>
+    <string name="shake_test_done">टेस्ट पूरा: %1$s झटके मिले।</string>
+    <string name="shake_test_none">झटका नहीं मिला। स्लाइडर दाएँ करके फिर कोशिश करें।</string>
+    <string name="shake_mic_listening">माइक: सुन रहा</string>
+    <string name="shake_mic_off">माइक: बंद</string>
+    <string name="shake_perm_mic_ok">माइक की अनुमति: मिली</string>
+    <string name="shake_perm_mic_no">माइक की अनुमति: नहीं (सुनने के लिए चाहिए)</string>
+    <string name="shake_perm_ov_ok">ऐप के ऊपर: मिली</string>
+    <string name="shake_perm_ov_no">ऐप के ऊपर: नहीं (नॉच माइक के लिए चाहिए)</string>
+
+    <!-- Voice -->
+    <string name="vs_head">असली जैसी आवाज़ (वैकल्पिक)</string>
+    <string name="vs_body">अपनी Gemini (Google AI Studio) या ElevenLabs key डालें, Bhavishya उसी आवाज़ में बोलेगा। Key इस फ़ोन पर encrypted रहती है और सिर्फ़ उसी provider को जाती है; ख़र्च आपके अकाउंट पर। Key न हो तो फ़ोन की आवाज़ चलेगी।</string>
+    <string name="vs_test_phone">फ़ोन की आवाज़ सुनें</string>
+    <string name="vs_on">%1$s आवाज़ चालू ✓</string>
+    <string name="vs_key_line">Key %1$s · %2$s आवाज़</string>
+    <string name="vs_play">नमूना सुनें</string>
+    <string name="vs_remove_key">Key हटाएँ</string>
+    <string name="vs_other_key">दूसरी key लगाएँ</string>
+    <string name="vs_other_key_sub">नई key पुरानी की जगह लेगी।</string>
+    <string name="vs_checking">%1$s से key जाँच रहे हैं…</string>
+    <string name="vs_check_hint">Paste करते ही key जाँची जाएगी।</string>
+    <string name="vs_test_save">जाँचकर सेव करें</string>
+    <string name="vs_dh_title">DhVaani आवाज़ (वैकल्पिक, प्रयोग)</string>
+    <string name="vs_dh_in_use">चालू है। न चले तो फ़ोन की आवाज़।</string>
+    <string name="vs_dh_about">फ़ोन पर ही चलता है। लगभग 177 MB और आपकी आवाज़ की छोटी रिकॉर्डिंग चाहिए।</string>
+    <string name="vs_dh_downloading">डाउनलोड हो रहा है…</string>
+    <string name="vs_dh_download">डाउनलोड करें (~177 MB)</string>
+    <string name="vs_dh_stop_rec">रिकॉर्डिंग रोकें</string>
+    <string name="vs_dh_rec_again">फिर से रिकॉर्ड करें</string>
+    <string name="vs_dh_rec">मेरी आवाज़ रिकॉर्ड करें</string>
+    <string name="vs_dh_use_phone">फ़ोन की आवाज़ लगाएँ</string>
+    <string name="vs_dh_use">DhVaani लगाएँ</string>
+    <string name="vs_dh_delete">DhVaani फ़ाइलें हटाएँ</string>
+    <string name="vs_dh_starting">डाउनलोड शुरू… यह स्क्रीन खुली रखें।</string>
+    <string name="vs_dh_downloaded">डाउनलोड हो गया। अब आवाज़ रिकॉर्ड करें।</string>
+    <string name="vs_dh_need_mic">माइक की अनुमति दें, फिर Record दबाएँ।</string>
+    <string name="vs_dh_recording">रिकॉर्डिंग… ऊपर की पंक्ति पढ़ें, फिर रोकें दबाएँ।</string>
+    <string name="vs_dh_rec_fail">रिकॉर्ड नहीं हुआ (%1$s)।</string>
+    <string name="vs_dh_saved">आवाज़ सेव हो गई।</string>
+    <string name="vs_paste_first">पहले key paste करें।</string>
+    <string name="vs_key_ok">%1$s key चल गई और सेव हो गई। अब Bhavishya सुनाई देना चाहिए।</string>
+    <string name="vs_key_bad">%1$s Key सेव नहीं हुई।</string>
+    <string name="vs_remove_q">आवाज़ की key हटाएँ?</string>
+    <string name="vs_remove_body">Key इस फ़ोन से हट जाएगी, जवाब फ़ोन की आवाज़ में।</string>
+    <string name="vs_keep">रखें</string>
+    <string name="vs_removed">Key हट गई।</string>
+
+    <!-- Referral -->
+    <string name="ref_title_welcome">Bhavishya में स्वागत है</string>
+    <string name="ref_head">दोस्त बुलाएँ, दोनों को ज़्यादा AI</string>
+    <string name="ref_body">दोस्त आपके code से जुड़ेगा तो दोनों को रोज़ लगभग %1$s extra काम (%2$s tokens) %3$s दिन तक। हर दोस्त से %3$s दिन और।</string>
+    <string name="ref_your_code">आपका code</string>
+    <string name="ref_code_cd">आपका code %1$s</string>
+    <string name="ref_joined_0">अभी कोई दोस्त नहीं जुड़ा।</string>
+    <string name="ref_joined_1">1 दोस्त आपके code से जुड़ा।</string>
+    <string name="ref_joined_n">%1$s दोस्त आपके code से जुड़े।</string>
+    <string name="ref_bonus">%1$s तक बोनस: रोज़ +%2$s tokens।</string>
+    <string name="ref_no_bonus">अभी कोई बोनस नहीं।</string>
+    <string name="ref_have_code">दोस्त का code है?</string>
+    <string name="ref_enter_by">%1$s तक डालें। एक ही code चलेगा।</string>
+    <string name="ref_hint">जैसे ABC2345</string>
+    <string name="ref_apply">Code लगाएँ</string>
+    <string name="ref_joined_self">आप दोस्त के code से जुड़े हैं। ✓</string>
+    <string name="ref_enter">दोस्त का code डालें।</string>
+    <string name="ref_own">यह आपका अपना code है। दोस्त का डालें।</string>
+    <string name="ref_applied_body">आपको और दोस्त को %2$s तक रोज़ +%1$s tokens।</string>
+    <string name="ref_applied">Code लग गया</string>
+    <string name="ref_apply_fail">Code नहीं लगा</string>
+    <string name="ref_share_msg">मैं Bhavishya से फ़ोन के काम बस बोलकर करवाता हूँ। Install करें, sign in करें और Refer &amp; earn में मेरा code %1$s डालें — दोनों को %2$s दिन तक रोज़ extra AI मिलेगा।</string>
+    <string name="ref_share_title">Code शेयर करें</string>
+    <string name="ref_soon">जल्द</string>
+    <string name="ref_w_body">अभी डालें तो दोनों को एक हफ़्ते रोज़ extra AI। Code नहीं? छोड़ें — 7 दिन में Settings से डाल सकते हैं।</string>
+    <string name="ref_w_hint">दोस्त का code, जैसे ABC2345</string>
+    <string name="ref_skip">छोड़ें</string>
+
+    <!-- Notification -->
+    <string name="fg_listener_reconnecting">मैसेज ऐक्सेस फिर जुड़ रहा है…</string>
+    <string name="fg_listener_off">मैसेज ऐक्सेस टूट गया</string>
+    <string name="fg_access_reconnecting">स्क्रीन ऐक्सेस फिर जुड़ रहा है…</string>
+    <string name="fg_access_off">स्क्रीन ऐक्सेस टूट गया</string>
+    <string name="fg_monitoring">बैकग्राउंड में चैट देख रहा है</string>
+    <string name="fg_monitoring_one">%1$s का ऑटो-रिप्लाई चालू</string>
+    <string name="sn_scheduled">काम शेड्यूल हो गया</string>
+    <string name="sn_running">शेड्यूल्ड काम चल रहा है</string>
+    <string name="sn_channel">शेड्यूल्ड काम</string>
+    <string name="fg_title">Bhavishya · ऑटो-रिप्लाई</string>
+    <string name="fg_title_paused">Bhavishya · ऑटो-रिप्लाई रुका</string>
+    <string name="sn_missed">शेड्यूल्ड काम छूट गया</string>
+    <string name="sn_unlock">फ़ोन अनलॉक करें, फिर काम चलेगा</string>
+    <string name="sn_not_started">काम शुरू नहीं हुआ: स्क्रीन ऐक्सेस और साइन इन देखें</string>
+    <string name="sn_done">शेड्यूल्ड काम हो गया</string>
+    <string name="sn_failed">शेड्यूल्ड काम नहीं हुआ</string>
+    <string name="sn_stopped">शेड्यूल्ड काम रोका गया</string>
+    <string name="sn_stuck">शेड्यूल्ड काम अटक गया</string>
+
+    <!-- Kaam -->
+    <string name="kaam_log">हाल में किया</string>
+    <string name="kaam_log_reply">%1$s को जवाब दिया</string>
+</resources>

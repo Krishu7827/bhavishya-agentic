@@ -38,6 +38,8 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
     private var actionTitle: String = ""
     private var cancelTitle: String? = null
     private var isDismissible: Boolean = true
+    /** The left (cancel-position) button is the gold one — used by [showWarmReverse]. */
+    private var goldCancel: Boolean = false
 
     @ColorInt private var actionBgColor: Int? = null
     @ColorInt private var actionTextColor: Int? = null
@@ -66,9 +68,11 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
             @ColorInt cancelBorderColor: Int? = null,
             isDismissible: Boolean = true,
             onAction: (() -> Unit)? = null,
-            onCancel: (() -> Unit)? = null
+            onCancel: (() -> Unit)? = null,
+            goldCancel: Boolean = false
         ): AlertDialog {
             return AlertDialog(context).apply {
+                this.goldCancel = goldCancel
                 this.title = title
                 this.message = message
                 this.actionTitle = actionTitle
@@ -86,7 +90,7 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
             }
         }
 
-        /** Destructive action dialog: confirm button is red */
+        /** Important action (sign out, delete…): confirm button is the brand gold, like everywhere else. */
         @JvmStatic
         fun showWarm(
             context: Context,
@@ -104,8 +108,6 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
                 message = message,
                 actionTitle = actionTitle,
                 cancelTitle = cancelTitle,
-                actionBgColor = context.getColor(R.color.colorErrorPrimary),
-                actionBorderColor = context.getColor(R.color.colorErrorPrimary),
                 isDismissible = isDismissible,
                 onAction = onAction,
                 onCancel = onCancel
@@ -131,15 +133,13 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
                 message = message,
                 actionTitle = cancelTitle,
                 cancelTitle = actionTitle,
-                actionBgColor = context.getColor(R.color.colorBgSecondary),
-                actionTextColor = context.getColor(R.color.colorTextPrimary),
-                actionBorderColor = context.getColor(R.color.colorBorderBase),
-                cancelBgColor = context.getColor(R.color.colorErrorPrimary),
-                cancelTextColor = context.getColor(R.color.colorTextInverse),
-                cancelBorderColor = context.getColor(R.color.colorErrorPrimary),
+                actionBgColor = context.getColor(R.color.colorContainerBase),
+                actionTextColor = context.getColor(R.color.colorTextSecondary),
+                actionBorderColor = context.getColor(R.color.colorBorderHigh),
                 isDismissible = isDismissible,
                 onAction = onCancel,
-                onCancel = onAction
+                onCancel = onAction,
+                goldCancel = true
             )
         }
     }
@@ -194,9 +194,13 @@ class AlertDialog private constructor(context: Context) : Dialog(context, R.styl
             btnCancel.visibility = View.VISIBLE
             btnSpacer.visibility = View.VISIBLE
             btnCancel.text = cancelTitle
-            btnCancel.setBgColor(cancelBgColor ?: context.getColor(R.color.colorContainerBase))
-            btnCancel.setTextColor(cancelTextColor ?: context.getColor(R.color.colorTextSecondary))
-            btnCancel.setBorderColor(cancelBorderColor ?: context.getColor(R.color.colorBorderBase))
+            if (goldCancel) {
+                btnCancel.setGold()
+            } else {
+                btnCancel.setBgColor(cancelBgColor ?: context.getColor(R.color.colorContainerBase))
+                btnCancel.setTextColor(cancelTextColor ?: context.getColor(R.color.colorTextSecondary))
+                btnCancel.setBorderColor(cancelBorderColor ?: context.getColor(R.color.colorBorderHigh))
+            }
             btnCancel.setOnClickListener {
                 dismiss()
                 onCancel?.invoke()

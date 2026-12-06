@@ -9,6 +9,216 @@ fix deterministic harness/runtime bugs first, keep prompts and skills generic, a
 
 ---
 
+## Momo v2.1 — Momo over other apps, three real languages — 2026-12-06
+
+All need a device. Start a task from chat, then leave the app (or start one by voice from the notch).
+- [ ] **O1. Corner Momo**: while a task runs outside the app, Momo (84dp; 56dp on Shaant) pops in bottom-right (or the spot picked in Tum → "Momo kahan rahe"), waves once, then works (bob, stars). He leaves ~3 s after the task ends: hop + "Ho gaya!" / shake + "Oops, nahi hua" / "Theek hai, rok diya". Not shown inside our own chat, not over payment apps, not after ✕ on the notch, not without "Display over other apps".
+- [ ] **O2. Compact notch**: with bubbles on, the notch shrinks to dot + ■ + ✕ while Momo carries the progress; questions, payment card and mic still open the notch fully. Shaant or Bubbles off → the notch shows the full step text as before.
+- [ ] **O3. Bubbles**: one at a time, ≤6 words, ~3 s each, ≥5 s quiet between them: agent progress (first 6 words), "Ruko, thoda time lagega" (20 s on one step), "Garam ho gaya, laga hoon" (35 s), one fun line after 15 s (Normal/Masti; a second at 28 s on Masti only). Questions: "Upar ek sawaal hai"; payment: "Pay tum khud dabana". First time ever: "Tap karo, paas aaunga".
+- [ ] **O4. Heat on the overlay**: sweat at 12 s on one step, steam at 20 s, red top at 35 s; next step → relief puff ("phew").
+- [ ] **O5. Tap → closer**: tap Momo → he slides to the middle, 1.5× bigger, looks at you, for 5 s after the last touch. There: tap = wink/blush/happy, 5 quick taps = dizzy, hold = petting (hearts + soft ticks), rub = giggle. The task keeps running the whole time. He slides back home after 5 s.
+- [ ] **O6. Drag**: drag Momo in the corner → he follows (kicking feet), lands on the nearer side, says "Yahan theek hai"; next task he appears at that spot. Picking a zone in Tum moves him back to that zone.
+- [ ] **O7. Out of the agent's way**: screenshots never show Momo or his bubble; when the agent taps where Momo sits, Momo vanishes for that tap and the tap reaches the app underneath; taps elsewhere don't make him blink out. Touches through a bubble reach the app (bubble is ~80% opaque).
+- [ ] **O8. Silent + accessible**: no sounds from the overlay; haptic ticks only. TalkBack and the agent's screen reading don't see Momo or his bubbles.
+- [ ] **O9. Rotation**: rotate while Momo is up → he settles back in his spot.
+- [ ] **O10. Battery**: a long task (5+ min) with Momo up shows no jank in the app below (Momo redraws at ~30 fps only while on screen).
+
+### Languages (Tum → Bhasha, Settings → Bhasha, first-run intro)
+- [ ] **S1. Hinglish (default)**: every line from the sheet reads in Hinglish: header status, composer, empty chat, steps card, drawer, Kaam, auto-reply + message sheets, Tum, Settings, permissions, notch, Premium, Hey Bhavishya, sign-in, splash, Momo's bubbles and ideas.
+- [ ] **S2. English**: switch → the same screens read as professional English (no Hinglish left on those screens); dates in English.
+- [ ] **S3. हिंदी**: switch → Hindi in Devanagari with "आप"; dates in Hindi.
+- [ ] **S4. Notch + overlay follow**: after switching, the notch lines, its chips (payment: "OK, I'll pay" / "Cancel"), voice errors and Momo's overlay bubbles use the new language (Android 12 and older too).
+- [ ] **S5. Intro switches live**: on first run, tapping Hinglish / हिंदी / English changes the intro text at once; the greeting uses the name you type.
+- [ ] **S6. Agent unchanged**: the payment card still sends "Theek, main karta hoon" / "Rehne do" to the agent whatever the language (check the agent goes back on "Cancel"); Labs cards and Undo work in every language; tone keys sent are still Casual/Formal/Funny.
+- [ ] **S7. Update path**: install over an older build where Hinglish was chosen → app opens in Hinglish (hi-Latn), not English.
+
+### v2.2 — backlog pass
+- [ ] **B1. Voice sounds**: with Sounds on and ringer normal, Momo giggles (tickle), purrs (pet), coos, says hello (wake), grumbles/hmphs (throw, sulk), dizzy and sniff sounds play in the app; silent on vibrate/silent, never from the overlay.
+- [ ] **B2. Shake / Voice / Refer & earn screens** read in the chosen language (Hinglish, English, हिंदी), incl. toasts and dialogs; the shared invite message follows the language too.
+- [ ] **B3. Notifications**: auto-reply foreground notification ("Bhavishya · Auto-reply", "X ka auto-reply chalu"), scheduled-task notifications and buttons follow the language.
+- [ ] **B4. Older screens in Hinglish**: accessibility welcome, payment-safety notification, permission guide, agent messages ("Kaam roka", retries) read in Hinglish when Hinglish is chosen (developer screens like LLM config stay English).
+- [ ] **B5. Voice language**: Hindi chosen → the notch mic and the chat mic recognise Hindi (hi-IN); Hinglish/English → en-IN.
+- [ ] **B6. Kaam → "Abhi kiya"**: after an auto-reply is sent, Kaam shows "X ko jawab diya" with the reply and time (latest 5); nothing shows when there are none.
+
+### QA Debug Changelog — Momo v2.1
+- [2026-12-06] [SKIP] B1–B6: source written; not built here (no Android SDK), not run on a device.
+- [2026-12-06] [SKIP] O1–O10, S1–S7: source written; not built here (no Android SDK), not run on a device.
+
+---
+
+## Momo v2 — header tag, living Momo, Tum sheet, sounds — 2026-12-06
+
+All need a device.
+- [ ] **V1. Header**: round ☰ left, your photo (usage ring) right, a white tag hanging from the top with Momo + name. At rest only the name; while thinking/working the tag grows and shows one short line. No Baat/Kaam/Ideas bar.
+- [ ] **V2. Kaam**: swipe left from Baat, or tap the tag while something runs, or drawer → "Kaam · N chal rahe". Back returns to Baat.
+- [ ] **V3. Touch**: tap → small random reaction + pop; 5 quick taps → dizzy stars; hold still → petting (hearts, happy eyes); rub back and forth → giggle; hold then drag → Momo lifts with kicking feet; fling → flies, bounces off the sides, lands squashed → angry (puffed red cheeks, vein) → turns his back → sniff → hops back to the tag. 3 throws in a minute → sulks in the corner 20 s; taps get "Hmph."; petting forgives him.
+- [ ] **V4. Heat**: chat reply wait 6 s sweat / 12 s steam / 20 s red top; task step 12 / 20 / 35 s, reset by every new step with a "phew" puff. Tag line changes to "Thoda time lag raha hai…" then "Garam ho gaya, par laga hoon".
+- [ ] **V5. Ideas**: 8 s idle on Baat (no typing, no task) → Momo walks down to the composer with a card (max 2/day Normal, 3 Masti, none on Shaant). "Haan, karo" fills the composer or opens auto-reply / Kaam / notch; "Baad mein" hides that idea 24 h. Unread WhatsApp chats show as "X ke N message pade hain".
+- [ ] **V6. Sleep**: 2 min idle → Momo sleeps in the tag (Zzz); touching him wakes him.
+- [ ] **V7. Tum sheet** (photo): plan line + "Plan badlo"; Shaant/Normal/Masti; "Apne hisaab se" (bubbles, masti lines, awaaz, ideas); "Momo kahan rahe" picker; "Mood dekho" plays every reaction; theme swatches (app restarts), language, notch switch; "Saari settings". Drawer has no Settings row any more.
+- [ ] **V8. Sounds**: Kenney interface sounds on tap/land/throw/done/idea/sheet; none when the phone is on silent/vibrate or Sounds is off. Voice sounds (giggle, purr…) silent until the Cute Creatures pack is added.
+- [ ] **V9. Empty chat**: greeting + one line, no second Momo.
+
+### QA Debug Changelog — Momo v2
+- [2026-12-06] [SKIP] V1–V9: source written; not built here (no Android SDK), not run on a device.
+
+---
+
+## Momo v0.10 — Momo comes alive (moods, splash, sign-in, sheets) — 2026-12-06
+
+All need a device.
+- [ ] **L1. Blink & breathe**: Momo blinks every ~4 s everywhere (header, drawer, sheets); breathing never stops.
+- [ ] **L2. Moods react**: type in the composer → Reading ("Sun raha hoon…"); send → Thinking; task runs → Working; task ends OK → Done hop + haptic + "Ho gaya!" for ~3 s; task ends with an error → Error shake + "Kuch gadbad hui, dekho"; then Idle.
+- [ ] **L3. Stop is not success**: press stop (composer or Kaam "Roko") → status "Theek hai, rok diya", no hop, no "Ho gaya!", no English toast.
+- [ ] **L4. Waving**: empty Baat and the first-run intro show Momo waving.
+- [ ] **L5. Splash**: cold start → theme-coloured splash, sleeping Momo wakes and waves, "Bhavishya" + "Tumhare phone ka saathi" fade in; no black/gold flash before it.
+- [ ] **L6. Sign-in screen**: theme colours, Momo mood follows state (idle / thinking while signing in / error), Hinglish text, white Google pill button.
+- [ ] **L7. Hey Bhavishya screen**: follows the chosen theme (no black-gold on Sunrise); status bar icons readable.
+- [ ] **L8. Old View buttons**: any gold button left in XML screens is solid theme accent with readable text on light themes; gold on Noir.
+- [ ] **L9. Ideas order**: "Turant pucho" tiles reorder by time of day (subah: Mausam, Aaj ki khabar first; dopahar: Khana paas mein, Cab compare; shaam: Khana, Gaana, Hotel; raat: Gaana chalao, Kya miss kiya?); the label reads "Turant pucho · subah/dopahar/shaam/raat ke liye".
+- [ ] **L10. Fresh bubbles**: only messages that just arrived pop in; reopening an old chat does not animate every bubble.
+- [ ] **L11. Thinking bubble**: while waiting, a small Thinking Momo sits beside the dots.
+- [ ] **L12. Tabs fold while typing**: on Baat, open the keyboard → the Baat/Kaam/Ideas bar folds away; close it → bar returns. On Kaam/Ideas the bar stays.
+- [ ] **L13. Tab haptic**: a light tick each time a swipe lands on another tab (not on first open).
+- [ ] **L14. Current chat in drawer**: the open chat has a soft background, a dot and bold title; switching chats moves the highlight.
+- [ ] **L15. Auto-reply sheet** (Ideas → auto-reply, or Kaam "+"): themed bottom sheet "Mere badle jawab do"; app pills; search box; recent senders first, then contacts (max 6 until you search); "Anjaan numbers" row; "Phone ke contacts dikhao" asks permission; picked people move to the top with their own tone menu (Dosti wala / Izzat se / Mazedaar) and ✕; "Shuru karo" / "N logon ke liye shuru karo" starts exactly as before (same targets, tones remembered per person).
+- [ ] **L16. Message bhejo sheet** (Ideas): themed sheet; app pills; "Kisko?" suggests matching names while typing (tap to fill); "Kya bolna hai?"; "Bhej do" sends exactly as before.
+- [ ] **L17. No "+" in composer**: attach button gone (it only toasted "coming soon"); text box starts with a little padding.
+- [ ] **L18. Hinglish toasts**: permissions all granted → "Sab set! <name> taiyaar hai."; stopping one auto-reply shows only the Kaam snackbar (no second toast).
+
+### QA Debug Changelog — Momo v0.10
+- [2026-12-06] [SKIP] L1–L18: source written; not built here (no Android SDK), not run on a device.
+
+---
+
+## Momo redesign v0.9 — polish pass (chat, drawer, Kaam, Ideas, notch, Premium, Settings) — 2026-12-06
+
+From the first device screenshots: repeated info, progress spam, notch over the header, gold on Sunrise. All need a device.
+- [ ] **P1. Header**: ☰ · Momo face · name + live status ("Tumhare liye haazir" → "Soch raha hoon…" → latest task step) · usage ring. Tap Momo → squish + haptic. With auto-replies running, status says so and tapping it opens Kaam.
+- [ ] **P2. Swipe tabs**: swipe left/right moves Baat ↔ Kaam ↔ Ideas; the dark thumb follows the finger; Kaam shows a dot while work runs; Back from Kaam/Ideas returns to Baat, then exits.
+- [ ] **P3. Steps card**: run a task → ONE "Kaam chal raha hai" card updates live (no stack of grey lines); after it ends it folds to "N kadam mein kiya"; tap → timeline. Old chats with many progress lines show as one card too.
+- [ ] **P4. Bubbles**: time inside each bubble; Copy/Share only under Momo's latest reply; long-press any bubble → sheet (Jawab do, Badal ke bhejo (own msg), Copy, Text chuno, Share); "Text chuno" opens a dialog where part of the text can be selected.
+- [ ] **P5. Swipe to reply**: drag a bubble right → reply icon grows + haptic at threshold → composer shows "Jawab de rahe ho" chip; send → message carries the quote; ✕ removes it. Dragging left still changes the tab.
+- [ ] **P6. Composer**: mic when empty, send when typed, red stop while a task runs (animated swap); no "+" until image upload works (v0.10); Edit/Idea prefill focuses the box with cursor at the end.
+- [ ] **P7. Empty chat**: Momo + greeting + one link "Dekho main kya-kya kar sakta hoon →" (goes to Ideas). No quick-task chips anywhere in Baat.
+- [ ] **P8. Drawer**: Momo + name, coral "Nayi baat shuru karo", chats grouped Aaj/Kal/Pichhle 7 din/Pehle with clean titles (no "2026-12-05-…" slugs) and time; search appears after 5+ chats; swipe left → delete confirm; long-press → rename/delete; footer only Settings.
+- [ ] **P9. Kaam**: "Abhi" card with live step, "Baat mein dekho" and "Roko"; goals swipe-left: auto-reply stops with a snackbar, schedule removed with "Wapas lao" undo; tap a schedule → themed sheet (Abhi chalao / Hatao); "+ Roz ka kaam" → themed sheet (text, time, repeat) — no black-gold popup from the app.
+- [ ] **P10. Ideas**: chips Sab/Turant/Messages/Yaad/Awaaz; "Turant pucho" tiles run at once (switch to Baat); feature cards; "Har app mein main saath rahun" shows only while the notch is off.
+- [ ] **P11. Notch**: never covers the app — hidden while any full Bhavishya screen is open, back as soon as you leave; still appears in-app for a question/notice/listening; idle text says "<name> se bolo". Voice input over another app keeps the notch.
+- [ ] **P12. Premium**: Momo on top, Baloo/Mukta fonts, coral buttons on light themes (gold on Noir); current plan shown once (status card with its features); only higher plans listed; Diamond users see a thank-you line.
+- [ ] **P13. Settings**: account card (photo ring, plan chip, today's usage) → Premium; Momo section (rename, language chips, 4 theme swatches inline → app restarts in theme, voice, Hey Bhavishya, shake, notch switch); hidayat + budget; permissions with "Chalu karo" / ✓ and an x/6 count; connections (one Telegram row); Labs switches; invite, help, version, Sign out with confirm. No Scheduled tasks / Manage Tools / "Coming soon" rows.
+- [ ] **P14. Primary buttons**: any remaining gold button (dialogs) is coral/sage/violet on light themes and gold on Noir.
+
+### QA Debug Changelog — Momo v0.9 polish
+- [2026-12-06] [SKIP] P1–P14: source written; not built here (no Android SDK), not run on a device.
+
+---
+
+## Momo redesign v0.8 — Phase 1: themes, Momo header, tabs, bubbles — 2026-12-06
+
+Designed before source edits (approved mockup: "Bhavishya × Momo — App redesign mockup"). All need a device.
+- [ ] **M1. Fresh install theme**: clear data → sign in → chat opens in Sunrise (cream bg, coral send, dark status-bar icons readable).
+- [ ] **M2. Theme switch**: Settings → Theme shows Noir under Dark and Sunrise, Sage + Terracotta, Lavender + Butter under Light → pick each → app restarts in it; Settings row shows the right name. Old saved "Ivory" → Sunrise; old dark → Noir.
+- [ ] **M3. Momo header**: Momo centred with name "Momo"; menu opens drawer (chats, settings); usage ring opens usage; notch chip still appears when notch is off.
+- [ ] **M4. Momo moods**: idle breathes; send a chat → Thinking (steam) while waiting; run a task → Working (sparkle, bob); back to idle after.
+- [ ] **M5. Tabs**: Baat · Kaam · Ideas switch; input bar only on Baat; rotate/return keeps the tab.
+- [ ] **M6. Bubbles**: user bubble in theme colour, Momo reply in white bubble; long-press selects; Copy/Share row works; code block stretches the bubble full width with Copy code.
+- [ ] **M7. Fonts**: English, हिंदी and Hinglish text all render in Mukta (no tofu boxes); Momo name in Baloo 2.
+- [ ] **M8. Send button**: empty input → muted icon visible on light themes; typed → coral/primary button with white arrow; task running → red stop.
+- [ ] **M9. Regression**: H section (General UI) + chat send/stop, task start/stop, notch, drawer rename/delete still work in all 4 themes.
+
+- [ ] **M10. Kaam tab**: nothing running → idle card; start a task → "Abhi chal raha hai" shows it with Roko (stops like the input-bar Stop); start an auto-reply → goal row with AUTOPILOT badge + Band karo stops only that contact; add a schedule → appears as a goal with "Har din · 8:00 PM"; tap it → schedules sheet; delete there → list refreshes on close.
+- [ ] **M11. Ideas tab**: WhatsApp missing → "Busy ho to main reply kar dun" hidden; chips filter; Fill ideas switch to Baat with text in the box (not sent); Auto-reply / Send message open their sheets; Hey Bhavishya / Shake open their settings; Schedules opens the sheet.
+- [ ] **M12. Momo intro**: fresh install → intro before the permission checklist; pick हिंदी → app UI switches to Hindi (Android 13+), strings without Hindi stay English; rename to "Chotu" → header shows Chotu; intro never shows again; permission checklist then appears as before (title "Thodi si madad chahiye" with Momo).
+- [ ] **M13. Payment card**: ask "BSES ka bill bhar do" → agent stops on the pay page; notch shows "Payment · …" with "Theek, main karta hoon / Rehne do" and the no-PIN line; agent never taps Pay; Rehne do → back once; no answer in 3 min → task ends asking in chat.
+- [ ] **M14. Hindi + locales**: values-ja/zh gone; Settings → System → App language lists English and हिंदी.
+- [ ] **M15. Momo outside the app**: launcher icon = Momo on peach (round/square/themed icon OK); notch avatar = Momo; foreground, wake-word, shake, payment-guard and auto-reply notifications use the Momo silhouette.
+- [ ] **M16. Labs off (default)**: with all three Off, send/call/file and auto-reply behave exactly as before (no extra card, no delay).
+- [ ] **M17. Labs on**: "Bhejne se pehle hamesha poochho" On → send_message shows "Mummy ko bhejun? …" in notch; Mat karo → not sent, agent says so; Autopilot On → third option "aage se mat poochna" → next send to Mummy skips the card; Undo On → auto-reply waits 5 s with Undo; tap Undo → not sent (log "undo").
+- [ ] **M18. Labs edge**: overlay permission off + "always ask" On → action is declined with a clear message (no crash).
+
+### QA Debug Changelog — Momo Phases 2–8
+- [2026-12-06] [SKIP] M10–M18: source written; not built, not run on a device.
+
+### QA Debug Changelog — Momo Phase 1
+- [2026-12-06] [SKIP] M1–M9: source written; not built (no Android SDK in Claude's environment), not run on a device.
+
+---
+
+## LLM-style chat: copyable messages, code cards, jump to latest — 2026-12-05
+
+Designed before source edits; all need a device. UI tweak → also re-run section H.
+- [ ] **CC1. Copy reply**: ask anything → tap Copy under the reply → icon turns to a check for ~1.5 s → paste in WhatsApp: text arrives without `**`/`#` symbols.
+- [ ] **CC2. Select text**: long-press inside a reply → selection handles + Copy/Select all appear → drag across two paragraphs → Copy works. Same for a user message and a system line.
+- [ ] **CC3. Code block**: ask "give me a python hello world in a code block" → reply shows a card with language label + "Copy code" → copied text is only the code, no ``` fences. Long line scrolls sideways, doesn't wrap.
+- [ ] **CC4. Streaming code**: while a reply with an unclosed ``` is still arriving → it shows as a code card, no crash.
+- [ ] **CC5. User message actions**: tap own bubble → time, Edit, Share, Copy appear → Edit puts text in the input box (not sent) → tap bubble again hides the row.
+- [ ] **CC6. Share**: Share under a reply → Android share sheet with the plain text; no share apps → "No app to share with", no crash.
+- [ ] **CC7. Jump to latest**: long chat → scroll up → round ↓ button appears → tap → lands on the end of the last message, button hides. While a reply streams and you're scrolled up, the list does not yank you down.
+- [ ] **CC8. Steps**: run a task → tool steps show as one "Used N steps" row → tap expands/collapses; failed count shown when any step failed.
+- [ ] **CC9. Themes**: repeat CC1/CC3/CC5 in light theme → readable contrast for bubble, code card and action icons.
+- [ ] **CC10. Keyboard**: keyboard open → tap empty chat area → keyboard hides; long-press text with keyboard open → selection still works.
+
+### QA Debug Changelog — LLM-style chat
+- [2026-12-05] [SKIP] CC1–CC10: source written in ChatScreen.kt; not built (no Android SDK in this environment), not run on a device.
+
+---
+
+## DhVaani optional on-phone voice (debug/live only) — 2026-12-04
+
+Designed before source edits; all need a device.
+- [ ] **DV1. Default**: fresh install → Settings → Voice replies shows Android voice in use; nothing downloads by itself.
+- [ ] **DV2. Download**: tap Download → progress → ready. Airplane mode mid-way → readable error, retry works, no half file used. Double tap starts one download.
+- [ ] **DV3. Record**: deny mic → readable message; allow → read the shown sentence → Stop → saved. Under 3 s or silence → rejected.
+- [ ] **DV4. Use + sample**: select DhVaani → Play sample speaks Hindi in the recorded voice; note seconds to first sound (logcat `DhVaani`).
+- [ ] **DV5. Voice task**: spoken task → status lines and answer in DhVaani; new line or Stop interrupts. Typed task silent.
+- [ ] **DV6. Fallback**: corrupt one model file → Android voice speaks, error in logcat, no crash.
+- [ ] **DV7. Switch back / delete**: Use Android voice; Delete files frees storage.
+- [ ] **DV8. Release build** shows no DhVaani option.
+
+### QA Debug Changelog — DhVaani
+- [2026-12-04] [SKIP] DV1–DV8: source written; not built, not run on a device. DSP output not compared with the Python reference.
+
+---
+
+## Formatted replies, short status, Android default voice — 2026-12-04
+
+Designed before source edits; all need a device.
+- [ ] **FM1. Formatting**: ask for "a heading, 3 bullet points, one bold word and a code word" → chat bubble and notch panel show bold/bullets/code; no `**`, `#` or backticks visible. Reopen the chat → same.
+- [ ] **FM2. Plain symbols survive**: reply containing `2 * 3 * 4` and `my_file_name` shows them unchanged.
+- [ ] **ST1. Short status**: run "open Settings and find Display" → chat and notch show one short line per step; no tool names, coordinates, "Step N" or long reasoning.
+- [ ] **ST2. Tool-only round / failed tool**: no empty or tool-name line appears; final answer or error is still shown.
+- [ ] **AV1. Default voice, no key**: remove any voice key → speak a task via notch mic → each status line and the final answer are spoken by Android TTS, matching the visible text; typed task stays silent.
+- [ ] **AV2. Sync / stop**: a new status interrupts the older speech; tap Stop or mic → speech stops at once.
+- [ ] **AV3. Hindi**: spoken Hindi task → Devanagari lines are spoken with a Hindi voice.
+- [ ] **AV4. No TTS engine** (disable the system engine) → visible toast, task continues. Logcat tag `VoiceTts` explains.
+- [ ] **AV5. Saved Gemini/ElevenLabs key** still speaks with that provider; removing it returns to Android voice.
+
+### QA Debug Changelog — formatting / status / voice
+- [2026-12-04] [SKIP] FM1–FM2, ST1–ST2, AV1–AV5: source written, Android build not run, no device QA yet.
+
+---
+
+## Brand theme, one logo, Premium screen, no downgrades — 2026-12-03
+
+Designed before running; all need a device. Test on BOTH phone dark mode ON and OFF.
+- [ ] **TH1. Ivory app on a dark phone**: phone Settings → Dark theme ON; Bhavishya → Settings → Theme → Ivory → every screen (Chat, Settings, Premium, Refer & earn, Voice replies, Channel config, Guide) shows dark text on cream; no white-on-cream text, icons or back arrows.
+- [ ] **TH2. Noir app on a light phone**: phone dark theme OFF; app theme Noir → same screens: cream text on black, nothing invisible.
+- [ ] **TH3. Survives restart**: pick a theme, force-stop the app, reopen → same theme everywhere (not the phone's).
+- [ ] **TH4. Theme switch doesn't touch the phone**: switching Noir/Ivory does NOT change the phone's own dark mode.
+- [ ] **LG1. One logo**: splash, sign-in screen, chat assistant avatar, notch island avatar and Settings menu all show the gold-ring "B." mark (no navy/white B, no serif B on a gold coin).
+- [ ] **PR1. Premium screen on a small phone (360dp) and with Display size/Font size = largest**: one plan per row, prices and feature text never cut or overlapping; page scrolls.
+- [ ] **PR2. No plan**: hero, usage meter, "Choose your plan", Gold marked MOST POPULAR, buttons "Get Silver/Gold/Diamond", free trial card, trust line at the bottom.
+- [ ] **PR3. On Gold**: Gold card "YOUR PLAN" + disabled "Your current plan"; Diamond "Upgrade to Diamond"; Silver disabled "Available after your plan ends"; tapping Silver does nothing (button disabled).
+- [ ] **PR4. 6-month / yearly plans** show "≈ ₹N/month" under the price.
+- [ ] **DG1. Backend rejects downgrade**: on Gold, `POST /subscription/checkout {planId: silver}` → 409 DOWNGRADE_NOT_AVAILABLE; no Razorpay subscription created.
+- [ ] **DG2. Upgrade still works**: Silver → Gold upgrade → Gold active now, Silver cancelled + prorated refund.
+- [ ] **DG3. Cancel**: cancel on a paid plan works as before; no "scheduled plan" text anywhere.
+
+### QA Debug Changelog — theme / logo / premium / downgrade
+- [2026-12-03] [PASS] Backend `tsc` build clean after removing downgrade. Build check only.
+- [2026-12-03] [SKIP] Android build + TH1–TH4, LG1, PR1–PR4, DG1–DG3 pending device QA.
+
 ## Vision screenshots, referral codes, "Speak a task" shortcut — 2026-12-02
 
 Designed before running. All need a real device (ADB) + the deployed backend; none are PASS yet.
@@ -28,6 +238,10 @@ Designed before running. All need a real device (ADB) + the deployed backend; no
 - [ ] **RF5. Stacking + cap**: three friends use A's code → A's bonusUntil moves +7 days each, never more than 90 days ahead.
 - [ ] **RF6. Link**: `adb shell am start -a android.intent.action.VIEW -d "bhavishya://referral?code=ABC2345"` → Refer & earn opens with ABC2345 pre-filled, not applied until the user taps Apply.
 - [ ] **RF7. Offline**: airplane mode → Refer & earn shows the error + Try again, no crash.
+- [ ] **RF8. Sign-up step**: fresh Google account (never used) → sign in → "Got a friend's referral code?" screen appears BEFORE the chat → enter A's code → Apply → "Code applied" → OK → chat opens; `/usage` shows the bonus.
+- [ ] **RF9. Skip / back**: fresh account → sign-up step → Skip (and separately: system back) → chat opens normally; Settings → Refer & earn still shows the code box.
+- [ ] **RF10. Existing account**: sign out, sign in again with an existing account → no sign-up step, straight to chat.
+- [ ] **RF11. Wrong code on sign-up step**: enter a random code → error dialog, user stays on the step and can retry or Skip.
 
 ### "Speak a task" launcher shortcut
 - [ ] **SV1. Happy path**: home screen → long-press Bhavishya icon → "Speak a task" → notch opens listening, user says "open YouTube" → a NEW chat (sidebar) contains the task, YouTube opens; the user stayed on the home screen until the agent acted.
@@ -38,21 +252,26 @@ Designed before running. All need a real device (ADB) + the deployed backend; no
 - [ ] **SV6. Cancel**: shortcut → tap outside / back while listening → notch returns to idle; next notch voice task goes to the current chat.
 - [ ] **SV7. Accessibility off**: shortcut → speak → "Turn on screen access" notice → Cancel → next notch voice task goes to the current chat.
 
-### Gemini voice (bring your own AI Studio key)
-- [ ] **GV1. Paste a working key**: Settings → Gemini voice → paste a valid AI Studio key → within ~1 s "Checking key…" → you HEAR the sample → "Key works and is saved" → Settings row shows "On".
-- [ ] **GV2. Bad key is not saved**: paste `AIzaXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX` → "Google rejected this key… The key was not saved." → row still "Optional"; reopen screen → no saved key; the pasted text is still in the box.
+### Voice replies (bring your own Gemini or ElevenLabs key)
+- [ ] **GV1. Paste a working key**: Settings → Voice replies → Gemini → paste a valid AI Studio key → within ~1 s "Checking key…" → you HEAR the sample → "Key works and is saved" → Settings row shows "Gemini".
+- [ ] **GV2. Bad key is not saved**: paste `AIzaXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX` → "Google rejected this key… The key was not saved." → row still "Optional" (or the previous provider); reopen screen → no saved key; the pasted text is still in the box.
 - [ ] **GV3. Not a key**: paste "hello" → no network call, Test & save says it doesn't look like a key.
 - [ ] **GV4. Offline**: airplane mode → paste valid key → "Couldn't reach Google…", not saved.
 - [ ] **GV5. Voice task speaks**: with key → notch mic "what's the time" → answer appears AND is spoken. Typed task in chat → NOT spoken.
 - [ ] **GV6. Question spoken**: voice task that triggers ask_user → the question is spoken; tapping the mic to answer stops the speech.
 - [ ] **GV7. Stop**: tap ■ during a spoken answer's task → speech stops.
-- [ ] **GV8. Remove key**: Remove key → confirm → voice tasks are silent again; `adb shell run-as site.bhavishya.agent ls no_backup` has no gemini-voice.enc.
-- [ ] **GV9. Key never leaves to backend**: backend `llm_request` logs and app logcat contain no "AIza".
+- [ ] **GV8. Remove key**: Remove key → confirm → voice tasks are silent again; `adb shell run-as site.bhavishya.agent ls no_backup` has no voice-key.enc.
+- [ ] **GV9. Key never leaves to backend**: backend `llm_request` logs and app logcat contain no "AIza" / "sk_".
+- [ ] **EL1. ElevenLabs working key**: Voice replies → ElevenLabs → paste a valid key (free plan is fine) → sample plays (MP3) → "ElevenLabs key works and is saved" → Settings row shows "ElevenLabs".
+- [ ] **EL2. ElevenLabs bad key**: paste `sk_` + 40 random chars → "ElevenLabs rejected this key… not saved"; previous provider (if any) still active.
+- [ ] **EL3. Switch provider**: Gemini saved → save a working ElevenLabs key → voice task is spoken by ElevenLabs; card shows "ElevenLabs voice is on".
+- [ ] **EL4. Out of characters**: ElevenLabs key with 0 credits → "no characters left this month", not saved.
+- [ ] **EL5. Switching tabs clears the box**: type a Gemini key, tap ElevenLabs → box empty, nothing tested.
 
 ### QA Debug Changelog — vision / referral / shortcut
 - [2026-12-02] [PASS] Backend `tsc` build clean with referral + image-aware quota estimate. Build check only.
 - [2026-12-02] [PASS] `:app:assembleDebug` BUILD SUCCESSFUL on the developer Mac (vision/referral/shortcut changes; warnings only). Build check, not E2E.
-- [2026-12-02] [SKIP] Gemini voice (GV1–GV9) added after that build; needs a rebuild + device QA.
+- [2026-12-02] [SKIP] Voice replies (GV1–GV9, EL1–EL5; Gemini + ElevenLabs) added after that build; needs a rebuild + device QA.
 - [2026-12-02] [SKIP] Android build not run (no SDK in the authoring environment); VS1–VS5, RF1–RF7, SV1–SV7 pending device QA. Referral endpoints not yet exercised against MongoDB.
 
 ## Google sign-in / mandatory session gate — 2026-11-18
@@ -2139,3 +2358,461 @@ Run only after device/build authorization. Use an in-place signed update; never 
 - [2026-11-04] [SKIP] CP1–CP5, remaining LUI1–LUI3 and full affected regression/performance trial: not executed by this install-only smoke. No live permission choice, protected-control action, model request, saved-local migration or task-cancellation scenario tested. No inference-speed improvement or no-regression claim.
 
 - [2026-11-04] [ISSUE] CP1/CP3 user-run Zepto location permission attempt, read-only diagnosis at 01:56: persisted logs show Enable `n10` dispatched at 01:50:20; foreground window 14149 returned `root=false` at 01:50:23 and 01:50:24. API tool feedback confirms the model received unavailable-screen feedback, not an Allow option. No recognized permission snapshot, `p#` dispatch or permission ACTION_CLICK rejection recorded in captured 01:46–01:51 attempts. User's reported visible tree has not been compared at the same instant with the service. Platform filtering versus root-retrieval cause remains unverified; model's blanket system-dialog prohibition is not supported. No live permission interaction or code change made during diagnosis; scenario not passed.
+
+## Voice failures visible, phone voice test, chat-mic tasks spoken — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| VF1 | Settings → Voice replies → Test phone voice (online) | Sample is heard; logcat shows chosen voice and "android tts: started" |
+| VF2 | Same in airplane mode, with offline voice data installed | Sample is heard |
+| VF3 | Same in airplane mode, without offline voice data | A toast explains why; no silent failure |
+| VF4 | Chat screen mic → dictate a task → send | Status and answer are spoken |
+| VF5 | Type a phone task and send | Each status line and the final answer are spoken |
+| VF6 | Send a task from a remote channel (Telegram/Discord) | Nothing is spoken |
+| VF8 | Stop the task while it is speaking | Voice stops at once |
+| VF7 | DhVaani selected → Play sample fails | Toast names the error; phone voice speaks the sample |
+
+Changelog: SKIP
+
+## Phone voice: media volume, internet voice with retry — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| PV1 | Media volume up, online → Test phone voice | Heard; logcat voice line shows network=true if the engine has an internet voice |
+| PV2 | Airplane mode → Test phone voice | Heard with an installed voice |
+| PV3 | Media volume 0 → Test phone voice | Toast says media volume is 0 |
+| PV4 | Run a typed task, use volume keys while it speaks | Volume keys change the voice loudness |
+| PV5 | Internet voice errors or stays silent 8 s | Retried once with an installed voice, else a toast with the error code |
+
+Changelog: SKIP
+
+## Scheduled tasks (any prompt at a chosen time) — 2026-12-04
+
+| ID | Case | Expected |
+|---|---|---|
+| SC1 | "2 minute baad calculator kholo" | schedule_task is called, nothing else runs now; a notification shows the time with Cancel |
+| SC2 | Wait for SC1's time, phone unlocked | The stored instruction runs by itself; result notification appears |
+| SC3 | "रोज़ सुबह 10 बजे <any task>" | Listed in Settings → Scheduled tasks as daily; after a run the next day's time is shown |
+| SC4 | Time arrives while locked with PIN | "Unlock" notification; the task starts after unlocking |
+| SC5 | Time arrives while another task runs | Starts after that task ends |
+| SC6 | Phone was off for more than 2 hours past the time | Not run by itself; "missed" notification with Run now / Skip |
+| SC7 | Reboot before the time | Task still runs |
+| SC8 | Cancel from notification, Settings, or by saying so | It does not run |
+| SC9 | "roz 9 baje battery batao" | Scheduled, battery is not read immediately |
+| SC10 | A scheduled run | Cannot create new schedules itself |
+| SC11 | Accessibility off at run time | Notification says so; Run now works after enabling |
+
+## Voice reply falls back to the phone voice — 2026-12-04
+
+| ID | Case | Expected |
+|---|---|---|
+| FB1 | Gemini selected, quota used up; run a spoken task | Every line is heard in the phone voice; the quota reason is shown once, not per line |
+| FB2 | Second and later lines after FB1 | Start at once (Gemini isn't retried for 10 minutes) |
+| FB3 | Airplane mode or very slow network with Gemini selected | Phone voice within about 9 s for the first line; Gemini is tried again after 30 s |
+| FB4 | Revoked key (Gemini or ElevenLabs) | Phone voice plus one message naming the problem |
+| FB5 | Save a working key after a failure | Gemini voice is used again at once |
+| FB6 | Press Stop while Gemini is still answering | Nothing is spoken afterwards |
+| FB7 | Paste a new "AQ." Gemini key | Accepted and tested with Google; saved only if audio comes back, else Google's reason is shown |
+
+## Notch shortcut in the chat top bar — 2026-12-04
+
+| ID | Case | Expected |
+|---|---|---|
+| NS1 | Notch is on the screen; open the chat | No "Notch" shortcut in the top bar |
+| NS2 | Close the notch with ✕ while the chat is open | "Notch" appears before the profile picture |
+| NS3 | Tap "Notch" with overlay permission granted | Notch appears at once and the shortcut goes away; it stays on after reopening the app |
+| NS4 | Tap "Notch" without overlay permission | A message explains it and the "Display over other apps" setting opens; after allowing and returning, the notch is on and the shortcut is gone |
+| NS5 | Return from settings without allowing | Shortcut stays; no crash |
+| NS6 | Cold start with the notch on | The shortcut does not flash |
+
+## Milestone voice narration — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| MN1 | Speak a task with the mic | A short okay is heard at once, not the same wording twice in a row |
+| MN2 | "Spotify पर गाना play करो" | Speaks app opening and the typed text; taps and swipes are not announced one by one |
+| MN3 | open_app with a package name | The app's label is spoken, never the package |
+| MN4 | Send a message | "<contact> को “<message>” भेज रहा हूँ"; a phone number, OTP or password is never read out |
+| MN5 | Call or message a contact that doesn't exist | "Contact नहीं मिला" is spoken |
+| MN6 | Long task with only taps and no model text | After about 9 s quiet a "देख रहा हूँ" line, then lines naming the app, typed text or search target; an apology once after about 40 s; at most five quiet lines |
+| MN7 | Long list needing many identical swipes | No "stuck" claim and no line repeated word for word |
+| MN8 | Task ends with a long markdown list | A result sentence plus a mention of the list; a short answer never ends with a screen mention |
+| MN9 | Two quick milestones | The first line finishes; only the newest waiting line follows |
+| MN10 | Stop while speaking; start a phone or WhatsApp call by task | Stop silences at once; nothing is spoken during a call |
+| MN11 | Agent asks a question | Spoken at once, in full; no quiet-time line while waiting |
+| MN12 | Ask to log in or enter an OTP | Only "Type कर रहा हूँ"; the value is not spoken |
+| MN13 | Model writes an observation after 7 s or more of silence, or before a wait | Its first meaningful sentence is spoken once; the same sentence is not spoken again |
+| MN14 | Final answer asks the user something | The question is spoken |
+
+## Meta AI image tool (meta_ai_image) — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| MI1 | "Meta AI se good morning image bnao aur gallery me save karo" | One meta_ai_image call (action=create); Meta AI chat opens, prompt is sent, image is saved; no manual taps by the model; task ends |
+| MI2 | "ek birthday poster bnao" (no AI named) | Meta AI is used by default |
+| MI3 | "ChatGPT se image bnao" | meta_ai_image is not used (refused if the model tries) |
+| MI4 | "ye screen dekh kar batao kya hai" | take_screenshot and the model's own vision; meta_ai_image not used |
+| MI5 | "screen ka screenshot lekar Meta AI se pucho ye kya hai" | take_screenshot, then action=ask; the answer is shown in chat |
+| MI6 | Ask about or edit a gallery photo by file path | The photo is attached in the Meta AI chat only; the temporary copy in Pictures/Bhavishya is removed afterwards |
+| MI7 | Same create prompt twice in a row | The second run saves the new image, not the earlier one |
+| MI8 | Meta AI replies with text only (refusal or limit) | The reply is reported; no endless wait; no repeated sends |
+| MI9 | Press stop while the image is generating | The tool stops within a second; nothing more is tapped |
+| MI10 | WhatsApp missing, logged out, or Meta AI unavailable | A clear error; nothing is typed into any other chat |
+| MI11 | Image work mentioning OTP, password, bank or Aadhaar | The image is not sent to Meta AI |
+| MI12 | While generating | Voice says the image is being made, then a "still waiting" line; no "stuck" claim |
+| MI13 | Create, then "isko Adarsh ko bhejo" or "status lagao" | The model continues from the saved image and does not send it back to Meta AI |
+| MI14 | No "All files access" permission | Image is still saved to the gallery; the result says the file path is unavailable |
+| MI15 | Normal tasks (message, YouTube search, screenshot) | Behave as before |
+
+## Fast tools: phone_action, play_media, whatsapp_share — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| PA1 | "torch on karo", then "torch band karo" | One phone_action call each; the light changes at once; Settings and the notification shade are never opened |
+| PA2 | "subah 6:30 ka alarm lagao"; "5 minute ka timer" | The clock app gets the alarm / timer without manual taps |
+| PA3 | "India Gate ka raasta dikhao bike se" | Google Maps opens directions to India Gate in two-wheeler mode |
+| PA4 | "kal 3 baje meeting calendar me dalo" | Calendar editor opens filled in; the user saves |
+| PA5 | "mummy ko dial karo" | Dialer opens with the number; two different matching contacts → the agent asks which |
+| PA6 | "18% of 2450", "(125+75)*4/2", "100 + 10%" | 441, 400 and 110; nothing is opened |
+| PA7 | "volume 50 percent", "wifi settings" | Media volume changes; the Wi-Fi panel opens |
+| PM1 | "YouTube pe Ashke chalao" | Search opens and the first non-sponsored video is tapped |
+| PM2 | "Spotify pe Ashke chalao" | Spotify starts it; if nothing starts, the result says so instead of claiming it is playing |
+| PM3 | "gaana roko", "agla gaana" | Pause / next without opening any app |
+| WS1 | "ye image Adarsh aur mummy ko WhatsApp karo" | Each chat opens directly, the name is verified, the image is sent once to each |
+| WS2 | A name matching two contacts | Nothing is sent to anyone; the agent asks which |
+| WS3 | A number not on WhatsApp / unknown name | That contact is reported as not sent; others are still sent; nothing goes to a wrong chat |
+| WS4 | "ise status pe lagao" | WhatsApp share opens with the image; the user presses the final Send |
+| WS5 | More than 5 contacts | Refused |
+| RT1 | Earlier flows (send message, call, screenshot, schedule, meta_ai_image) | Behave as before |
+
+## Instant phone commands, false "done", WhatsApp names — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| QC1 | "torch on karo", "torch band karo", "टॉर्च ऑन करो" (chat and notch voice) | Light changes immediately; no model call (log shows "Quick command") |
+| QC2 | "torch open kar do aur do minute baad torch band kar dena" | Light comes on now and goes off by itself after 2 minutes, also with the screen off; no scheduled task is created |
+| QC3 | "torch on karo, 1 minute baad off", then "torch band karo" before the minute ends | Goes off at once; nothing happens later |
+| QC4 | "volume up", "awaz kam karo", "volume 50 percent" | Volume changes at once |
+| QC5 | "wifi connected hai kya", "kaun sa wifi connected hai" on a connected phone | Says connected, with the network name when it can be read; never "not connected" |
+| QC6 | "wifi off karo" / "wifi on karo", "bluetooth on karo", "dark mode on karo" / "off" | The switch actually changes; success is said only after the state changed, otherwise a clear failure with the settings page open |
+| QC7 | "subah 6:30 ka alarm lagao", "2 minute ka timer lagao", "25*4 kitna hota hai", "gaana roko" | Done directly with a correct reply |
+| QC8 | "torch on mat karo", "torch kaise on kare", "mummy ko wifi password bhejo" | Not taken by the quick path or the device-info shortcut |
+| AG1 | Repeat an action request the chat already answered (model path) | A tool really runs; "ho gaya" is never shown without one |
+| AG2 | "poster banao aur Adarsh ko bhej do" | whatsapp_share follows meta_ai_image without being reminded |
+| CN1 | Contact saved as "Aadarsh" or "Adarsh 😼", ask for "Adarsh" | Found and sent |
+| CN2 | Two similar contacts | Names appear as buttons in the island; the tapped one gets it; nothing is sent before choosing |
+| CN3 | Wrong name, then correct it in the question or in a follow-up message | Sending continues with the same image; Meta AI is not asked to create it again |
+| CN4 | After CN3, "ek naya poster banao" | A new image is made |
+| CN5 | First WhatsApp request on a fresh install | Contacts permission is asked |
+| IM1 | Create an image while the camera roll has newer-dated photos | The saved path is the Meta AI image, never a camera photo |
+| WS6 | "ise status pe lagao" | Asks "Status post kar doon?"; posts only on yes (replaces WS4) |
+
+## Selfie and app closing after quick commands — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| CR1 | "torch on karo", "torch off kar do" repeated quickly 10 times, chat and notch | App never closes; every command is answered |
+| CR2 | "bluetooth off karo" when already off; "bluetooth on karo"; "wifi off karo" | App stays open; after the switch the user is back where they started |
+| CR3 | Same with auto-reply monitoring active | Monitoring notification stays |
+| CR4 | A normal model task, Stop right after starting | No crash; notification clears |
+| SF1 | "selfie lo", "front camera se selfie le lo", "सेल्फी लो" | Camera opens on the front lens and one photo is taken within a few seconds, without model steps |
+| SF2 | "back camera se photo lo" | Back lens is used |
+| SF3 | Camera last left on the other lens | Lens is switched before the shot |
+| SF4 | "selfie lo aur Adarsh ko bhej do" | Photo taken with phone_action, then whatsapp_share sends that file |
+| SF5 | Shutter button not found / photo not saved | Clear failure, never "le li" |
+
+## WhatsApp search with choices, calls, maps and rides — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| WA1 | Without contacts permission: "Aadarsh ko WhatsApp pe hay bhejo" (saved as "Adarsh") | No permission popup; found through WhatsApp search and sent |
+| WA2 | "WhatsApp per Aadarsh ko video call karo", then voice call | Chat opens and the right call button is pressed |
+| WA3 | A name matching several chats | Names appear as buttons in the island; the tapped one is used; nothing happens before choosing |
+| WA4 | "a d a r s h ko message bhejo hi" | Letters are joined into one name |
+| WA5 | A name nobody has | Asked for the right name once; otherwise a clear failure listing what search showed |
+| WA6 | "mummy ko phone call karo" without contacts permission | No permission popup; the agent uses the Phone app on screen |
+| MP1 | "India Gate kitna door hai" | Google Maps opens the route; time and distance are reported from the screen, never guessed |
+| MP2 | "India Gate ka raasta chalu karo bike se" / "paas mein petrol pump" | Navigation / search results open |
+| RD1 | "India Gate jana hai, Uber aur Rapido ka rate batao" | Both apps are read; cheapest bike/auto/cab are offered as buttons with fares |
+| RD2 | Pick an option, answer "Nahi" to the booking question | Nothing is booked |
+| RD3 | Pick an option, answer "Haan book karo" | Only the shown ride is booked; the reply says to check driver status, no invented details |
+| RD4 | Ambiguous destination | Destination choices are asked before fares |
+| RD5 | One app missing, logged out or changed layout | The other still works; the failure is named; the agent may continue on screen |
+| QC9 | "phone mein dark theme kar do black theme", "blutooth on" | Quick path |
+
+## Live research on Google — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| GS1 | Tap "Today's news" | The browser opens a visible Google search; the island/chat show the query; 5 headlines come only from that page |
+| GS2 | "abhi Sansad mein seat badhane wali news kya hai" | web_search runs; short answer from Google; never "live news access nahi hai" |
+| GS3 | After an old refusal in the chat: "usko research karke batao", "google search kro" | The earlier question is searched, not just the Google app opened |
+| GS4 | A deeper follow-up ("aur detail mein batao") | Searches again or opens a result and reads it |
+| GS5 | AI Mode unavailable or page slow | Normal Google results are read instead; if nothing loads, a plain failure, no invented news |
+| GS6 | "YouTube pe news chalao", "contacts me search karo", "torch on" | Not treated as research |
+
+## Rapido drop and research follow-up — 2026-12-04
+
+| # | Steps | Expected |
+|---|-------|----------|
+| RD6 | "India Gate jana hai, Rapido ka bike rate" | Drop location is typed in Rapido, matching suggestions appear, fares are read |
+| RD7 | Same on Android 13+ after reinstall (accessibility off/on once) | Typing works in the drop box even though it is not an ordinary text field |
+| RD8 | Agent types by hand into such a field | input_text succeeds through the keyboard connection |
+| GS7 | "aaj ki Sansad news" | One Google News search, no AI Mode, no second search of the same words |
+| GS8 | Watch the island and chat during research | "search" line, then "padha: headline", then the answer; no "ache se check kar raha hun" filler |
+
+## Auto-reply with the app open, payment confirmation — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| AR1 | Monitor a contact on WhatsApp, stay on Home, contact sends a message | Reply sent; phone returns to Home |
+| AR2 | After AR1 the contact sends a second message | Replied too |
+| AR3 | Keep that contact's chat open, contact sends a message (no notification appears) | Replied within a few seconds |
+| AR4 | Open the monitored chat that has only old messages; scroll up and down | Nothing is sent |
+| AR5 | Stay on the WhatsApp chat list, contact sends a message | Replied |
+| AR6 | Two messages arrive while a reply is being written | Both answered, no repeated reply |
+| AR7 | AR1–AR3 on Telegram and Messages | Same behaviour |
+| AR8 | Monitor a saved contact on Messages; they send an SMS while the phone is on Home, then while locked | Replied from the notification, no app opens |
+| AR9 | AR8 on a phone whose default SMS app is not Google Messages | Same |
+| AR10 | After AR8 the contact sends a second SMS | One reply each; our own reply never answered |
+| AR11 | "monitor Mom on SMS", "monitor Mom messages on WhatsApp" | First targets Messages, second WhatsApp |
+| AR12 | Monitor dialog: open Target, pick two recent chats and "Unknown numbers", tone Funny, start | All three listed in the monitor bar |
+| AR13 | Both contacts and an unsaved number message at once | Each gets its own reply, none lost |
+| AR14 | Unsaved number on WhatsApp and on Messages | Replied from the notification in the chosen tone |
+| AR15 | Group message, bank/company sender id, or an unsaved number sending an OTP | No reply |
+| AR16 | Type a name not in the list → "Add", and remove a selected chip | Selection follows |
+| AR17 | Open "Reply to" with contacts access granted | All saved contacts listed (recent chats first); search filters them |
+| AR18 | Open it without contacts access, tap "Show phone contacts", allow | List fills without reopening; no prompt appears before the tap |
+| AR19 | Select "Raj" while "Rajesh" also writes | Only Raj gets a reply |
+| AR20 | Select two contacts, set one Casual and one Formal, start; both message | Each reply uses that contact's tone; the start message lists them |
+| AR21 | Open the dialog again and select the same contacts | Their last tones are preselected; others follow "Default tone" |
+| PAY1 | Buy a plan with a test card, return to the app | Success dialog and notification; plan shows ACTIVE |
+| PAY2 | Server confirms later than 30 s | "Payment received" first, success appears by itself when confirmed |
+| PAY3 | Pay, then tap the same or another plan again before it shows | The paid plan is not cancelled |
+
+## Shake to talk — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| SH1 | Settings → Shake to talk, enable | Toggle stays on, trailing text shows On |
+| SH2 | With chat open, shake once | Short buzz, notch shows listening |
+| SH3 | Speak, shake again | Mic stops; what was said runs as with the notch mic button |
+| SH4 | Keep shaking without a pause | One toggle only |
+| SH5 | Walk, pick the phone up, set it down on a table | Mic does not turn on |
+| SH6 | Move the sensitivity slider, use Test shake | "Shake detected" matches the setting; mic stays off |
+| SH7 | Deny microphone permission, shake | Existing "Microphone is off" notice with Allow |
+| SH8 | "Display over other apps" off, shake | Message says what to allow; no crash |
+| SH9 | Go home / lock the phone, shake | Nothing happens |
+| SH10 | Shake while a task is running | Task continues, message says a task is running |
+| SH11 | Shake on sign-in, plans/payment and voice settings screens | Nothing happens |
+| SH12 | Disable the toggle, shake | Nothing happens |
+
+## Several WhatsApp contacts at once — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| MC1 | Monitor two WhatsApp contacts; A messages, then B a minute later | Both get a reply, WhatsApp does not open |
+| MC2 | A and B message within a second | Both replied one after the other |
+| MC3 | Watch for 2 minutes after a reply | No reply to our own reply |
+| MC4 | A's chat is open on screen and A messages; B messages too | Both get a reply |
+
+## Shake in the background, lighter flick — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| SH13 | Flick the wrist lightly there and back, phone flat and upright | Mic toggles in both holds |
+| SH14 | On the home screen and in another app, flick | Notch mic opens; flick again stops it |
+| SH15 | Lock the phone / put it in a pocket and walk | Nothing happens |
+| SH16 | Lift the phone off a table, set it down, rotate to landscape | Nothing happens |
+| SH17 | Flick during a phone call, or over sign-in / payment screens | Nothing happens |
+| SH18 | Tap "Turn off" on the shake notification | Notification goes, toggle shows Off |
+| SH19 | Turn the background toggle off | No notification; shake works only inside Bhavishya |
+| SH20 | Toggle enable on and off quickly several times | No crash |
+| SH6a | Walk with the phone in hand at default sensitivity | Mic does not turn on |
+
+## Unsaved numbers and silent auto-reply failures — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| UN1 | "Unknown numbers" on WhatsApp; an unsaved number messages | Replied in the chosen tone |
+| UN2 | Same on Messages | Replied |
+| UN2a | Unsaved sender shown as "090440 56570 ~Smarty Ai" | Treated as unsaved and replied |
+| UN3 | Unsaved number writes on an app where "Unknown numbers" is not selected | Notification says why it was not answered |
+| UN4 | Airplane mode after the message arrives / daily AI limit used up | "Auto-reply not sent" notification with the reason |
+| UN5 | Accessibility off, a monitored contact messages | Replied through the notification |
+
+## Ride flow removed — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| NET5 | "Book a Rapido to X" | Done with screen tools; no maps ride step |
+
+## Spotify plays the searched song — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| SP1 | "Spotify pe <song> bajao" with Spotify closed | Song starts within ~10 s; reply names Spotify playing |
+| SP2 | Same while another song is playing in Spotify | Old song pauses, new one plays |
+| SP3 | Artist name only ("Arijit Singh bajao Spotify pe") | A song by the artist plays |
+| SP4 | Accessibility off | Results open; message says to tap the song |
+| SP5 | Same on YouTube Music | Song plays |
+
+## Back to Bhavishya after allowing a permission; Spotify through its player — 2026-12-04
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| PR1 | From chat, allow "Display over other apps" | Chat comes back by itself within ~1 s |
+| PR2 | From chat, allow Microphone on the app info page | Chat comes back |
+| PR3 | From Settings, allow Notification Access / Accessibility | Settings comes back (not the chat) |
+| PR4 | Open a permission page, press back without allowing | Nothing reopens later |
+| PR5 | Allow All files access | Returns to the screen that asked |
+| SP6 | Spotify open in the background, "Spotify pe <song> bajao" | Plays without showing search |
+| SP7 | Spotify search screen in Hindi | Song still plays (player route) |
+
+## Highlight what the agent taps — 2026-12-05
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| TH1 | Run a task that taps buttons | A gold outline flashes around each element just as it is tapped |
+| TH2 | Tap by coordinates (no node) | A small gold ring flashes at the point |
+| TH3 | Taps keep working through the outline; typing, scrolling unaffected | Same speed as before |
+| TH4 | Task that takes a screenshot right after a tap | Outline not in the screenshot |
+| TH5 | Turn Accessibility off and on | No crash, outlines work again |
+
+## Spotify: loaded is not playing — 2026-12-05
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| SP8 | "Spotify pe <song> bajao"; Spotify loads it paused in the bottom bar | Tool presses play; sound starts; reply names the song |
+| SP9 | Song cannot be started | Reply says it is NOT playing, never claims it plays |
+| SP10 | YouTube song request | Unchanged |
+
+## No "it is playing" without a tool — 2026-12-05
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| CL1 | After a few song requests in the same chat, send "Spotify Channa mereya song" (no verb) | play_media runs; no instant "play ho raha hai" from history |
+| CL2 | "Spotify pe gana baja do" | play_media runs before any claim |
+| CL3 | "kaunsa gana chal raha hai?" | Answer comes from a tool, not a guess |
+
+## Spotify: our own voice is not the song — 2026-12-05
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| SP11 | Voice replies on; "Spotify pe Channa mereya bajao" | Tool says playing only once Spotify itself plays; song is audible |
+| SP12 | Right after a YouTube Music song, ask the same on Spotify | YT Music pauses, Spotify plays |
+
+Changelog: SKIP
+
+## Luxe gold theme, full-bleed icon, Scheduled tasks popup — 2026-12-05
+
+UI only. Gold is the brand gradient everywhere (112°, #9C642D → #E2AD5E → #F4DAA0 → #C47A36, champagne hairline);
+blacks stay the notch-island black. Compose: `ui/theme/Luxe.kt` (`LuxeGoldButton`, `Luxe.goldBrush`); Views: `widget/LuxeGoldDrawable.kt`, `KButton` is gold by default.
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| LX1 | Install, look at the launcher (round, squircle and themed-icon launchers) | Icon fills its whole shape (black edge to edge, gold ring + cream B + gold dot); no small square inside a white/grey plate |
+| LX2 | Settings → tap your name → Sign Out dialog | "Sign Out" button is the gold gradient (not red); Cancel is quiet; dialog card has a thin gold rim |
+| LX3 | Drawer → New Chat; type a message | New Chat and the send button are gold gradient with a slow light sweep on New Chat; sent bubble is gold gradient (dark theme) / ink (light theme), text readable |
+| LX4 | Sign-in screen, Permissions setup, Accessibility welcome, Plans, Refer & earn, Voice settings | Every primary button is the same gold gradient with dark ink text |
+| LX5 | Notch island: idle mic, a question with options | Mic and primary chip are the gold gradient; island body unchanged black |
+| ST1 | Settings → Scheduled tasks (nothing scheduled) | Rich black popup opens with a springy scale-in, empty state, "Add a task" gold button |
+| ST2 | Add a task → type "आज का मौसम बताओ" (or tap a suggestion) → pick 8:00 AM → Daily → Schedule | Popup returns to the list; new card glows gold: "8:00 AM · Tomorrow/Today · EVERY DAY"; Settings row shows "1 active" after closing |
+| ST3 | Add a task with an empty prompt → Schedule | Field rim turns red, "Tell Bhavishya what to do"; nothing saved |
+| ST4 | On a card: Remove → Keep; then Remove → Remove | Keep restores the card; Remove deletes it (list animates), its alarm is cancelled (`adb shell dumpsys alarm | grep site.bhavishya` no longer lists it) |
+| ST5 | On a card: Run now | Popup closes, toast "Starting now…", the scheduled prompt runs like a normal task |
+| ST6 | Ask the agent "रोज़ रात 9 बजे news sunana" while the popup is closed, then open Drawer → Scheduled tasks | The agent's schedule is listed (same store); popup also opens from the chat drawer |
+| ST7 | A one-time task fires while the phone is locked, then open the popup | It appears under "Waiting for you" with Run now / Remove |
+| ST8 | Exact alarms denied (Android 12+), open the popup | Small note: tasks may start a few minutes late |
+| ST9 | Light app theme, open the popup | Popup stays black + gold and readable |
+
+Changelog: SKIP (no device in this session — compile and run on device before release)
+
+## No soft keyboard while the agent types — 2026-12-05
+
+The agent injects text (ACTION_SET_TEXT / paste / a11y input connection), so the keyboard is useless.
+`service/KeyboardSuppressor.kt`: soft-keyboard show mode HIDDEN while a task runs (and 2.5 s around any injection, e.g. auto-reply),
+except when Bhavishya's own screen is in front; on task end the typed field loses focus, then mode AUTO. `input_text` no longer taps the field first.
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| KB1 | "WhatsApp pe Mom ko hi bhejo" | Text appears in the field, keyboard never opens; message sent; after the task, keyboard still closed |
+| KB2 | "YouTube pe lo-fi search karo" (search box + enter) | Text typed and searched with no keyboard on screen |
+| KB3 | Keyboard already open in some app, start a task from the notch | Keyboard closes when the task starts |
+| KB4 | Task running → open Bhavishya chat and tap the input | Keyboard opens normally in our app |
+| KB5 | After a task ends, tap any text field yourself | Keyboard opens normally (mode back to AUTO; `logcat -s KeyboardSuppressor` shows AUTO) |
+| KB6 | Stop a task midway (✕ on notch) | Keyboard back to normal right away |
+| KB7 | Auto-reply fires while WhatsApp is open | Reply sent with no keyboard flash; keyboard usable again within ~3 s |
+| KB8 | Turn the accessibility service off during a task | Keyboard works normally (Android resets the mode) |
+
+Changelog: SKIP (no device in this session)
+
+## "Hey Bhavishya" wake word — 2026-12-05
+
+Offline wake word (`wakeword/`): AudioRecord 16 kHz → melspectrogram.onnx → embedding_model.onnx → hey_bhavishya.onnx
+on the existing onnxruntime; foreground service type `microphone`; on detection the wake mic is released and the
+SAME entry point as shake is called (`FloatingCircleManager.startVoiceByShake()`), with the Siri-style edge glow.
+Settings → Account → "Hey Bhavishya" (also long-press app icon → Hey Bhavishya). Model numbers: `assets/wakeword/README.md`.
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| HB1 | Settings → Hey Bhavishya → turn on (fresh install) | Mic (+ notifications on 13+) permission asked; battery-exemption screen; ongoing "Say Hey Bhavishya" notification; mic dot on |
+| HB2 | Home screen, say "Hey Bhavishya" from 50 cm | Edge glow flashes, notch opens LISTENING within ~0.5 s; say "WhatsApp kholo" → task runs; glow pulses while listening, softer while working, fades when done |
+| HB3 | Same as HB2 from 2 m, fan/TV on | Wakes in most tries; log `WakeWordEngine detected score=` |
+| HB4 | Read a Hindi news paragraph containing "bhavishya" aloud for 2 min; say "hey bhai", "Bhavesh", "Bhavishya" alone | No wake (Balanced) |
+| HB5 | Shake the phone | Shake-to-talk still works exactly as before |
+| HB6 | Say "Hey Bhavishya" twice quickly, and once while the notch is already listening | Only one voice session; no second mic |
+| HB7 | During a task / phone call / screen off / locked | Not listening (`logcat -s WakeWordService` shows pause); resumes ~1 s after |
+| HB8 | Revoke mic permission in system settings while on | Listening stops, no crash; turning on again asks for permission |
+| HB9 | Reboot, don't open the app; then open it | Not listening after boot (Android rule); listening again once Bhavishya is opened |
+| HB10 | Settings → Hey Bhavishya → Start test; say it 10× | Meter rises, "heard N×" counts, glow flashes each time; service resumes after leaving the screen |
+| HB11 | Turn off | Notification gone, mic dot gone, `dumpsys media.audio_flinger` shows no Bhavishya record track |
+| HB12 | Battery: 1 h screen-on idle with feature on vs off (Battery Historian / `dumpsys batterystats`) | Record the difference here |
+
+Changelog: SKIP (no device/Android SDK in this session — build and run HB1–HB12 on a phone before release)
+
+## "Hey Bhavishya" while Bhavishya is speaking (barge-in) — 2026-12-05
+
+Wake mic now stays open during tasks and TTS; while anything plays it reopens as VOICE_COMMUNICATION + AcousticEchoCanceler
+so the phone's own speaker is cancelled. Detection stops the TTS (`VoiceTts.stop()`) then calls `startVoiceByShake()`.
+Engine rings start pre-filled with silence → live 80 ms after the mic opens (was ~2.4 s deaf; offline check: phrase 0.1–0.5 s
+after open detected 99.2 % vs 0 % before, 0/60 false fires when opening mid-speech).
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| HB13 | Ask a task with voice replies on; while the answer is being spoken say "Hey Bhavishya" | Speech stops at once, glow + mic open; new command works |
+| HB14 | During a running task while it narrates a step, say "Hey Bhavishya" | Narration stops; if the agent is asking a question the mic opens for the answer, otherwise toast "Stopped speaking. A task is running…" |
+| HB15 | Music/YouTube playing loudly from the phone speaker, say "Hey Bhavishya" | Wakes (log `listen … echoCancel=true`, `aec=true` where the phone supports it) |
+| HB16 | Long TTS answer that itself contains the word "Bhavishya" | Does not wake itself |
+| HB17 | TTS starts/stops repeatedly | Log shows `switch echoCancel=` and the detector keeps working right after each switch |
+
+Changelog: SKIP (no device in this session)
+
+## Edge glow on every mic + "Hey Bhavishya" interrupts speech / stuck tasks — 2026-12-05
+
+Glow now follows the notch state (`FloatingCircleManager.syncEdgeGlow`): LISTENING → glow, spoken task running → soft glow,
+done → off — for shake, notch mic, launcher shortcut and wake word alike. Wake word uses `startVoiceByWakeWord()`:
+stops TTS; if a task is running/stuck and not waiting for an answer, stops it (≤6 s) and opens the mic for the next command.
+
+| ID | Steps | Expected |
+|----|-------|----------|
+| GL1 | Shake the phone (wake word off) | Edge glow while the mic listens; softer while the task runs; gone when done |
+| GL2 | Tap the notch mic, then ✕ while listening | Glow appears, disappears on cancel |
+| GL3 | Long-press app icon → Speak a task | Same glow behaviour |
+| GL4 | Typed task from chat (no voice) | No glow |
+| HB18 | Answer is being spoken → say "Hey Bhavishya" → "YouTube kholo" | Speech stops instantly, mic opens, new task runs |
+| HB19 | Task looping/stuck while narrating → "Hey Bhavishya" | Narration stops, task stops (notch shows Stopping), mic opens within ~1–2 s, next command runs |
+| HB20 | Agent asked a question (options on notch) → "Hey Bhavishya" → speak the answer | Task is NOT stopped; the answer goes to the question |
+| HB21 | Task refuses to stop for 6 s | Notch: "Couldn't stop the task. Tap ■…", glow off |
+| HB22 | After HB19, say nothing | Mic times out, notch shows "Stopped", glow off |
+
+Changelog: SKIP (no device in this session)
+
+## Payment apps: no glow / no wake mic — 2026-12-05
+| ID | Steps | Expected |
+|----|-------|----------|
+| PG1 | Wake word on; open Google Pay / PhonePe | Edge glow never appears; wake-word mic stops (`WakeWordService pause`); GPay shows no "close apps displaying over your screen" error |
+| PG2 | Say "Hey Bhavishya" while GPay is open | Nothing happens (mic off) |
+| PG3 | Leave GPay, re-enable accessibility from the safety notification | Wake word listens again |
+
+Changelog: SKIP (no device in this session)

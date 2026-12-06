@@ -53,7 +53,7 @@ class SubscriptionApi {
     fun activateFreeTrial(token: String): SubscriptionStatus =
         SubscriptionStatus.from(call("POST", "/subscription/free-trial", token, JSONObject()))
 
-    /** Starts a purchase / upgrade / downgrade. Open [CheckoutResult.checkoutUrl] in the browser. */
+    /** Starts a purchase or an upgrade (no downgrades). Open [CheckoutResult.checkoutUrl] in the browser. */
     fun startCheckout(token: String, planId: String): CheckoutResult {
         val json = call("POST", "/subscription/checkout", token, JSONObject().put("planId", planId))
         return CheckoutResult(
@@ -103,7 +103,7 @@ class SubscriptionApi {
 data class CheckoutResult(
     val subscriptionId: String,
     val checkoutUrl: String,
-    /** new | upgrade | downgrade */
+    /** new | upgrade */
     val kind: String,
     val effectiveAt: Long?
 )
@@ -116,7 +116,6 @@ data class SubscriptionStatus(
     val expiresAt: Long?,
     val freeTrialUsed: Boolean,
     val current: CurrentSubscription?,
-    val scheduled: ScheduledSubscription?,
     val refundOwed: Boolean,
     /** Today's AI usage (daily token quota, resets 00:00 IST). */
     val usage: UsageInfo? = null
@@ -150,14 +149,6 @@ data class SubscriptionStatus(
                             until = r.optStringOrNull("until")?.let(::parseInstant)
                         )
                     }
-                )
-            },
-            scheduled = json.optJSONObject("scheduled")?.let { s ->
-                ScheduledSubscription(
-                    id = s.getString("id"),
-                    planId = s.getString("planId"),
-                    plan = s.optStringOrNull("plan"),
-                    startsAt = s.optStringOrNull("startsAt")?.let(::parseInstant)
                 )
             },
             refundOwed = json.optBoolean("refundOwed", false),
@@ -222,8 +213,6 @@ data class ReferralInfo(
         )
     }
 }
-
-data class ScheduledSubscription(val id: String, val planId: String, val plan: String?, val startsAt: Long?)
 
 data class RefundOffer(val amountPaise: Long, val currency: String, val until: Long?) {
     val display: String get() = "₹" + if (amountPaise % 100 == 0L) "${amountPaise / 100}" else String.format("%.2f", amountPaise / 100.0)

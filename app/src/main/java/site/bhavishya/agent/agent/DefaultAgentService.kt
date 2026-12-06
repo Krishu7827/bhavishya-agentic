@@ -423,11 +423,15 @@ class DefaultAgentService : AgentService {
 
         val parsedPrompt = TaskPromptEnvelope.parse(userPrompt)
         val rawUserRequest = parsedPrompt.currentRequest
+        site.bhavishya.agent.tool.impl.MetaAiImageTool.userRequest = rawUserRequest
 
         val basePrompt = config.systemPrompt
 
-        val inAppSearchGuard = InAppSearchGuard.fromTask(rawUserRequest)
-        val directDeviceDataGuard = DirectDeviceDataGuard.fromTask(rawUserRequest)
+        // A "do it later" request must not be forced to search or read device data now.
+        val guardedRequest = if (site.bhavishya.agent.schedule.ScheduleIntent.matches(rawUserRequest)) "" else rawUserRequest
+        val inAppSearchGuard = InAppSearchGuard.fromTask(guardedRequest)
+        val directDeviceDataGuard = DirectDeviceDataGuard.fromTask(guardedRequest)
+        val actionClaimGuard = ActionClaimGuard(rawUserRequest)
 
         val fullSystemPrompt = buildString {
             append(basePrompt)
@@ -445,6 +449,8 @@ class DefaultAgentService : AgentService {
             }
             append(inAppSearchGuard.buildPromptSection())
             append(directDeviceDataGuard.buildPromptSection())
+            append(site.bhavishya.agent.schedule.ScheduleIntent.promptSection())
+            append(site.bhavishya.agent.tool.impl.RecentImage.promptSection())
             append(buildDeviceContext())
         }
 
@@ -513,6 +519,7 @@ class DefaultAgentService : AgentService {
         var previousScreenTexts: Set<String>? = null
         val tokenMonitor = TokenMonitor(config.modelName)
         val stuckDetector = StuckDetector()
+        var scrolls = 0
         val taskBudget = TaskBudget.fromSettings()
         var softLimitWarned = false
         var consecutiveNoToolCalls = 0
@@ -664,7 +671,8 @@ class DefaultAgentService : AgentService {
             if (!config.streaming && !llmResponse.text.isNullOrEmpty()) {
                 val suppressHallucinatedCompletion =
                     !llmResponse.hasToolExecutionRequests() && !permissionClarification &&
-                        inAppSearchGuard.shouldBlockTextOnlyCompletion()
+                        (inAppSearchGuard.shouldBlockTextOnlyCompletion() || actionClaimGuard.unsupported(llmResponse.text.orEmpty()) ||
+                            actionClaimGuard.needsSearch(llmResponse.text.orEmpty()))
                 if (!suppressHallucinatedCompletion) {
                     callback.onContent(iterations, llmResponse.text)
                 }
@@ -692,8 +700,15 @@ class DefaultAgentService : AgentService {
                         messages.add(UserMessage.from(correction))
                         continue
                     }
+                    val objection = actionClaimGuard.objection(responseText)
+                    if (objection != null) {
+                        XLog.i(TAG, "ActionClaimGuard sent the reply back once")
+                        messages.add(UserMessage.from(objection))
+                        continue
+                    }
                     XLog.i(TAG, "runAgentLoop: text-only response, completing")
-                    callback.onComplete(iterations, responseText, totalTokens, actualModelName)
+                    val finalText = if (actionClaimGuard.unsupported(responseText)) ActionClaimGuard.NOT_DONE else responseText
+                    callback.onComplete(iterations, finalText, totalTokens, actualModelName)
                     return
                 }
                 // Empty response with no tools — something went wrong, finish
@@ -743,6 +758,7 @@ class DefaultAgentService : AgentService {
                     }
                     directDeviceDataGuard.maybeBlockFinish()
                         ?: inAppSearchGuard.maybeBlockFinish(finishScreenInfo)
+                        ?: actionClaimGuard.objection(params["summary"]?.toString().orEmpty())
                 } else null
                 if (blockedFinish != null) {
                     val blockedResult = ToolResult.error(blockedFinish).withData(
@@ -769,6 +785,7 @@ class DefaultAgentService : AgentService {
                     // A partial/failed capture can also invalidate the cached node map.
                     screenRefreshedInBatch = true
                 }
+                actionClaimGuard.record(toolName, result.isSuccess)
                 val paramsString = if (params.isEmpty()) "" else params.toString()
                 callback.onToolResult(iterations, toolName, displayName, paramsString, result)
                 if (result.isSuccess) {
@@ -784,7 +801,7 @@ class DefaultAgentService : AgentService {
 
                 // finish tool → task complete
                 if (toolName == "finish" && result.isSuccess) {
-                    val finishData = result.data
+                    val finishData = result.data?.let { if (actionClaimGuard.unsupported(it)) ActionClaimGuard.NOT_DONE else it }
                     callback.onComplete(iterations, finishData ?: BhavishyaApplication.instance.getString(R.string.agent_task_completed), totalTokens, actualModelName)
                     return
                 }
@@ -864,6 +881,14 @@ class DefaultAgentService : AgentService {
                     screenContent = freshScreen,
                     screenObservationExpected = toolName in ACTION_TOOLS || toolName == "get_screen_info"
                 )
+                // Scrolling is the slowest way to find anything: after a few, push towards search.
+                if (toolName == "swipe" || toolName == "scroll_to_find") {
+                    scrolls++
+                    if (scrolls % 3 == 0) recoveryHints.add(
+                        "[System Notice] You have scrolled $scrolls times in this task. Stop scrolling: use the app's " +
+                            "search box (or \"Search settings\"), a direct tool, or web_search. If none exists, ask_user."
+                    )
+                }
                 if (detection != null) {
                     when (detection.level) {
                         StuckDetector.RecoveryLevel.AUTO_KILL -> {

@@ -8,6 +8,10 @@ data class MonitorTargetSpec(
     val label: String,
     val app: String,
     val tone: String = "Casual",
+    /** More targets chosen together with [label]. */
+    val others: List<String> = emptyList(),
+    /** Tone per target name; a target without one uses [tone]. */
+    val tones: Map<String, String> = emptyMap(),
 ) {
     val displayLabel: String
         get() = "$label on $app"
@@ -30,6 +34,7 @@ object MonitorTargetParser {
     private fun extractApp(text: String): String {
         val lower = text.lowercase()
         return when {
+            Regex("""\bwhats\s*app\b""").containsMatchIn(lower) -> "WhatsApp"
             Regex("""\btelegram\b""").containsMatchIn(lower) -> "Telegram"
             Regex("""\bwe\s*chat\b""").containsMatchIn(lower) -> "WeChat"
             Regex("""\bline\b""").containsMatchIn(lower) -> "LINE"

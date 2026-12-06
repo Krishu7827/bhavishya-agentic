@@ -2,9 +2,9 @@
 <resources>
     <color name="brand_icon_background">#181309</color>
     <!-- Text -->
-    <color name="colorTextPrimary">#F5000000</color>
-    <color name="colorTextSecondary">#AD000000</color>
-    <color name="colorTextTertiary">#61000000</color>
+    <color name="colorTextPrimary">#FF2B1B2E</color>
+    <color name="colorTextSecondary">#FF6E5A68</color>
+    <color name="colorTextTertiary">#FF8A7584</color>
     <color name="colorTextDisabled">#33000000</color>
     <color name="colorTextInverse">#FFFFFFFF</color>
     <color name="colorTextFixedWhitePrimary">#E6FFFFFF</color>
@@ -20,27 +20,27 @@
 
     <!-- Containers -->
     <color name="colorContainerBrighten">#FFFFFFFF</color>
-    <color name="colorContainerLow">#FFFBF8EF</color>
-    <color name="colorContainerBase">#FFF2EBDA</color>
-    <color name="colorContainerHigh">#FFE6DBC0</color>
-    <color name="colorContainerHighest">#FFD9CBA6</color>
-    <color name="colorContainerInverse">#FF1A150D</color>
+    <color name="colorContainerLow">#FFFFFBF7</color>
+    <color name="colorContainerBase">#FFFFF1E8</color>
+    <color name="colorContainerHigh">#FFFFE6D8</color>
+    <color name="colorContainerHighest">#FFF7D7C6</color>
+    <color name="colorContainerInverse">#FF2B1B2E</color>
 
     <!-- Backgrounds -->
-    <color name="colorBgPrimary">#FFF7F3E8</color>
-    <color name="colorBgSecondary">#FFEFE7D3</color>
-    <color name="colorBgTertiary">#FFFFFDF6</color>
+    <color name="colorBgPrimary">#FFFFF8F2</color>
+    <color name="colorBgSecondary">#FFFFF1E8</color>
+    <color name="colorBgTertiary">#FFFFFFFF</color>
 
-    <!-- Chat (Abyss light) -->
-    <color name="colorChatUserBubble">#FF1A150D</color>
-    <color name="colorChatAiBubble">#FFFFFDF6</color>
-    <color name="colorChatAiBubbleBorder">#FFE2D6B8</color>
-    <color name="colorChatAvatarBg">#FF9C7A2E</color>
-    <color name="colorChatInputBorder">#FFDCCFAE</color>
-    <color name="colorChatSendText">#FF9C7A2E</color>
-    <color name="colorChatToolOk">#FF9C7A2E</color>
-    <color name="colorChatToolDefault">#FFB8AA88</color>
-    <color name="colorChatDivider">#FFE5DBC2</color>
+    <!-- Light themes (Momo redesign v0.8): Sunrise neutrals for XML screens -->
+    <color name="colorChatUserBubble">#FFFFE3D7</color>
+    <color name="colorChatAiBubble">#FFFFFFFF</color>
+    <color name="colorChatAiBubbleBorder">#FFF2E1D6</color>
+    <color name="colorChatAvatarBg">#FFD4502F</color>
+    <color name="colorChatInputBorder">#FFF2E1D6</color>
+    <color name="colorChatSendText">#FFD4502F</color>
+    <color name="colorChatToolOk">#FFD4502F</color>
+    <color name="colorChatToolDefault">#FFB9A3AE</color>
+    <color name="colorChatDivider">#FFF2E1D6</color>
 
     <!-- Borders & Dividers -->
     <color name="colorBorderLow">#0A000000</color>
@@ -53,14 +53,14 @@
     <color name="colorOverlayLabel">#AD000000</color>
 
     <!-- Brand -->
-    <color name="colorBrandPrimary">#FF9C7A2E</color>
+    <color name="colorBrandPrimary">#FFD4502F</color>
     <color name="colorBrandOnPrimary">#FFFFFFFF</color>
-    <color name="colorBrandContainer">#FFF6EDD3</color>
-    <color name="colorBrandOnContainer">#FF5C4A24</color>
-    <color name="colorBrandFixedOnContainer">#FF5C4A24</color>
-    <color name="colorBrandVariant">#FFB89A52</color>
-    <color name="colorBrandOnVariant">#FFF6EDD3</color>
-    <color name="colorBrandLowButtonBg">#FFF1E4BF</color>
+    <color name="colorBrandContainer">#FFFFE3D7</color>
+    <color name="colorBrandOnContainer">#FF7A2E1A</color>
+    <color name="colorBrandFixedOnContainer">#FF7A2E1A</color>
+    <color name="colorBrandVariant">#FFF26B4F</color>
+    <color name="colorBrandOnVariant">#FFFFF8F2</color>
+    <color name="colorBrandLowButtonBg">#FFFFEFE6</color>
 
     <!-- Error -->
     <color name="colorErrorPrimary">#FFF6685D</color>
@@ -85,15 +85,17 @@
     <color name="colorCancelOnPrimary">#FF212121</color>
 
     <!-- Info -->
-    <color name="colorInfoPrimary">#FF9C7A2E</color>
+    <color name="colorInfoPrimary">#FFD4502F</color>
     <color name="colorInfoOnPrimary">#FFFFFFFF</color>
-    <color name="colorInfoContainer">#FFF6EDD3</color>
-    <color name="colorInfoOnContainer">#FF5C4A24</color>
+    <color name="colorInfoContainer">#FFFFE3D7</color>
+    <color name="colorInfoOnContainer">#FF7A2E1A</color>
 
     <!-- Bhavishya brand (from the logo) — fixed, not theme-dependent -->
     <color name="brandInk">#FF0B0906</color>
-    <color name="brandGold">#FFD4B254</color>
-    <color name="brandGoldLight">#FFEBD28A</color>
-    <color name="brandGoldDeep">#FF9C8448</color>
+    <color name="brandGold">#FFE2AD5E</color>
+    <color name="brandGoldLight">#FFF4DAA0</color>
+    <color name="brandGoldDeep">#FF9C642D</color>
+    <color name="brandCopper">#FFC47A36</color>
+    <color name="brandOnGold">#FF1A1006</color>
     <color name="brandCream">#FFF4F0E4</color>
 </resources>

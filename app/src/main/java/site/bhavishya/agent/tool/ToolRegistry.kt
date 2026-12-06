@@ -47,6 +47,9 @@ object ToolRegistry {
         register(MakeCallTool())
         register(FinishTool())
         register(site.bhavishya.agent.tool.impl.AskUserTool())
+        register(ScheduleTaskTool())
+        register(ListScheduledTasksTool())
+        register(CancelScheduledTaskTool())
         // Knowledge Base tools — shared vault available in all modes
         register(KbWriteTool())
         register(KbReadTool())
@@ -76,6 +79,12 @@ object ToolRegistry {
         register(FindAndTapTool())
         register(SendMessageTool())
         register(AutoReplyTool())
+        register(MetaAiImageTool())
+        register(PhoneActionTool())
+        register(site.bhavishya.agent.tool.impl.MapsTool())
+        register(site.bhavishya.agent.tool.impl.WebSearchTool())
+        register(PlayMediaTool())
+        register(WhatsAppShareTool())
     }
 
     fun register(tool: BaseTool) {
@@ -90,6 +99,8 @@ object ToolRegistry {
 
     fun executeTool(name: String, params: Map<String, Any>): ToolResult {
         val tool = tools[name] ?: return ToolResult.error("Unknown tool: $name")
+        // Labs (off by default): optional approval card before sending/calling.
+        site.bhavishya.agent.labs.Labs.gate(name, params)?.let { return it }
         return site.bhavishya.agent.agent.PermissionConsentSession.executeGuarded {
             try {
                 tool.executeWithWaitAfter(params)

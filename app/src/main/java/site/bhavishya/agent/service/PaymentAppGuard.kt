@@ -254,7 +254,7 @@ class PaymentAppGuard(private val service: BhavishyaAccessibilityService) {
             val settings = PendingIntent.getActivity(context, NOTIFICATION_ID,
                 Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             manager.notify(NOTIFICATION_ID, NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_bhavishya)
+                .setSmallIcon(R.drawable.ic_momo_mask)
                 .setContentTitle(context.getString(R.string.payment_accessibility_off_title))
                 .setContentText(context.getString(R.string.payment_accessibility_off_text))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.payment_accessibility_off_text)))

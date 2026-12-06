@@ -58,6 +58,8 @@ class ComposeChatActivity : ComponentActivity() {
 
     // Permission setup checklist (shown when chat opens / before sending if anything is missing)
     private val _showPermissionsSetup = mutableStateOf(false)
+    // Momo redesign: one-time intro before the (unchanged) permission checklist.
+    private val _momoIntroDone = mutableStateOf(site.bhavishya.agent.ui.momo.MomoIntroPrefs.isDone())
     private val _permissionRows = mutableStateListOf<PermissionRow>()
     private var permissionsSkippedThisVisit = false
     /** A message/task the user sent while permissions were missing; sent once they're done. */
@@ -152,6 +154,11 @@ class ComposeChatActivity : ComponentActivity() {
         }
     }
 
+    // XML colours and dialogs here follow the app theme, not the phone's dark mode.
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(site.bhavishya.agent.ui.momo.MomoLocale.wrap(site.bhavishya.agent.ui.chat.ThemeManager.themedContext(newBase)))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -175,15 +182,29 @@ class ComposeChatActivity : ComponentActivity() {
 
         // Status bar color
         val themeColors = ThemeManager.getColors()
-        window.statusBarColor = themeColors.toolbarBg
+        window.statusBarColor = themeColors.headerTop
+        // Light themes (Sunrise, Sage, Lavender) need dark status-bar icons.
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = !ThemeManager.isDark()
 
         // Build Compose colors from ThemeManager
         val composeColors = with(ThemeManager) { themeColors.toComposeColors() }
 
         setContent {
+            if (!_momoIntroDone.value) {
+                site.bhavishya.agent.ui.momo.MomoIntro(colors = composeColors) { lang ->
+                    _momoIntroDone.value = true
+                    site.bhavishya.agent.ui.momo.MomoLocale.apply(lang)
+                }
+                return@setContent
+            }
             val activeTasks by activeTaskShellController.activeTasks.collectAsState()
 
+            val notchOn by FloatingCircleManager.wanted.collectAsState()
+
             ChatScreen(
+                notchOn = notchOn,
+                onTurnOnNotch = { FloatingCircleManager.turnOnByUser(this) },
                 messages = _messages.toList(),
                 modelStatus = _modelStatus.value,
                 needsPermission = _needsPermission.value,
@@ -205,6 +226,16 @@ class ComposeChatActivity : ComponentActivity() {
                 userName = _userName.value,
                 usagePercent = _usagePercent.value,
                 onOpenUsage = { site.bhavishya.agent.subscription.PlansActivity.start(this) },
+                onPickTheme = { id ->
+                    site.bhavishya.agent.utils.KVUtils.putString("THEME_ID", id)
+                    ThemeManager.applyNightMode()
+                    // Restart so every screen (and the notch) picks up the new colours.
+                    packageManager.getLaunchIntentForPackage(packageName)?.let {
+                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(it)
+                    }
+                    finishAffinity()
+                },
                 onNewChat = { newChat() },
                 onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
                 onOpenModels = { site.bhavishya.agent.subscription.PlansActivity.start(this) },
@@ -213,8 +244,10 @@ class ComposeChatActivity : ComponentActivity() {
                     refreshPermissions(showIfMissing = false)
                     _showPermissionsSetup.value = true
                 },
-                onAttach = { Toast.makeText(this, "Image upload coming soon", Toast.LENGTH_SHORT).show() },
+                // No attach button until image upload really works — a dead "+" only disappoints.
+                onAttach = null,
                 conversations = _conversations.toList(),
+                currentConversationId = conversationStore.currentConversationId,
                 onSelectConversation = { loadConversation(it) },
                 onDeleteConversation = { conv ->
                     val deleted = conversationStore.deleteConversation(conv)
@@ -228,21 +261,15 @@ class ComposeChatActivity : ComponentActivity() {
                 },
                 activeTasks = activeTasks,
                 onStopTask = { contact ->
+                    // Kaam tab already confirms this with its own snackbar.
+                    activeTaskShellController.stopTask(contact)
                     _isTaskRunning.value = appViewModel.isTaskRunning()
-                    Toast.makeText(
-                        this,
-                        activeTaskShellController.stopTask(contact),
-                        Toast.LENGTH_SHORT
-                    ).show()
                 },
                 onStopAllTasks = {
                     _isAwaitingReply.value = false
                     _isTaskRunning.value = false
-                    Toast.makeText(
-                        this,
-                        activeTaskShellController.stopAllTasks(),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    // Momo's status line says "Theek hai, rok diya" — no extra toast.
+                    activeTaskShellController.stopAllTasks()
                 },
                 onModelSwitch = { modelId, displayName -> switchModel(modelId, displayName) },
                 colors = composeColors,
@@ -302,6 +329,7 @@ class ComposeChatActivity : ComponentActivity() {
         openingAccessibilitySettings = false
         // e.g. back from granting "Display over other apps".
         FloatingCircleManager.showIdleIfAllowed()
+        FloatingCircleManager.refreshWanted()
         permissionsSkippedThisVisit = false // ask again on every visit until everything is allowed
         refreshPermissions(showIfMissing = true)
         refreshUsage(force = true)
@@ -374,7 +402,7 @@ class ComposeChatActivity : ComponentActivity() {
         if (missing.isEmpty()) {
             if (_showPermissionsSetup.value) {
                 XLog.i(TAG, "permissions: all granted")
-                Toast.makeText(this, "All set! Bhavishya is ready.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.perm_all_set, site.bhavishya.agent.ui.momo.MomoType.mascotName()), Toast.LENGTH_SHORT).show()
                 closePermissionsSetup(skipped = false)
             }
             return

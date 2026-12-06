@@ -38,6 +38,13 @@ class BhavishyaApplication : BaseApp() {
         registerNetworkCallback()
         appViewModelInstance = getAppViewModelProvider()[AppViewModel::class.java]
         KVUtils.init(this)
+        // Hinglish, Hindi or English: keep the saved choice in force (Hinglish has its own locale now).
+        runCatching { site.bhavishya.agent.ui.momo.MomoLocale.ensureApplied() }
+        site.bhavishya.agent.shake.ShakeToTalk.init(this)
+        site.bhavishya.agent.wakeword.HeyBhavishya.init(this)
+        AppCapabilityCoordinator.trackScreens(this)
+        // XML colours follow the app's own theme (Noir / Ivory), never the phone's dark mode.
+        site.bhavishya.agent.ui.chat.ThemeManager.applyNightMode()
         ToolRegistry.getInstance().registerAllTools(ToolRegistry.DeviceType.MOBILE)
         site.bhavishya.agent.agent.skill.SkillRegistry.loadBuiltInSkills()
         site.bhavishya.agent.agent.PlaybookManager.loadAll(this)
@@ -49,6 +56,7 @@ class BhavishyaApplication : BaseApp() {
 
         // Lightweight initialization (main thread)
         appViewModelInstance.initCommon()
+        site.bhavishya.agent.schedule.ScheduledRunner.init(this)
         Thread({
             try {
                 android.util.Log.e("BHAVISHYA_INIT", "app-async-init thread STARTED")

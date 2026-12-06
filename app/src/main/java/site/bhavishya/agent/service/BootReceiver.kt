@@ -24,5 +24,7 @@ class BootReceiver : BroadcastReceiver() {
             intent.action == "android.intent.action.QUICKBOOT_POWERON") {
             XLog.i(TAG, "Boot broadcast received, no foreground service needed at boot")
         }
+        // Alarms are lost on reboot and update, and shift with the clock or time zone.
+        site.bhavishya.agent.schedule.Schedules.rearmAll()
     }
 }

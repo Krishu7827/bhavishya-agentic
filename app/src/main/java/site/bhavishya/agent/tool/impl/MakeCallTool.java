@@ -4,31 +4,18 @@
 
 package site.bhavishya.agent.tool.impl;
 
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.Intent;
-import android.database.Cursor;
-import android.net.Uri;
-import android.provider.ContactsContract;
-
-import site.bhavishya.agent.BhavishyaApplication;
 import site.bhavishya.agent.tool.BaseTool;
 import site.bhavishya.agent.tool.ToolParameter;
 import site.bhavishya.agent.tool.ToolResult;
-import site.bhavishya.agent.utils.XLog;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Make a phone call to a contact by name or number.
- * Resolves contact names via ContactsContract, then opens the dialer with ACTION_DIAL.
- * Uses ACTION_DIAL (not ACTION_CALL) — shows the dialer screen so user confirms the call.
+ * Call a contact by name or number: a WhatsApp voice or video call, or the phone dialer.
  */
 public class MakeCallTool extends BaseTool {
-
-    private static final String TAG = "MakeCallTool";
 
     @Override
     public String getName() { return "make_call"; }
@@ -38,85 +25,30 @@ public class MakeCallTool extends BaseTool {
 
     @Override
     public String getDescriptionEN() {
-        return "Make a phone call to a contact name or phone number. "
-                + "Resolves contact names from the phone's contacts list. "
-                + "Opens the dialer so the user can confirm the call.";
+        return "Call a person by name or number. app=WhatsApp (with video=true for a video call) finds them with "
+                + "WhatsApp's own search, handles spelling differences, lets the user choose, and starts the call. "
+                + "Without app it opens the phone dialer. Never ask for a number or permission first.";
     }
 
     @Override
-    public String getDescriptionCN() {
-        return "Make a phone call to a contact name or phone number. "
-                + "Resolves contact names from the phone's contacts list.";
-    }
+    public String getDescriptionCN() { return getDescriptionEN(); }
 
     @Override
     public List<ToolParameter> getParameters() {
         return Arrays.asList(
-                new ToolParameter("contact", "string", "Contact name (e.g. 'Mom', 'John') or phone number", true)
+                new ToolParameter("contact", "string", "Contact name (e.g. 'Mom', 'John') or phone number", true),
+                new ToolParameter("app", "string", "WhatsApp, or phone (default)", false),
+                new ToolParameter("video", "boolean", "WhatsApp video call", false)
         );
     }
 
     @Override
     public ToolResult execute(Map<String, Object> params) {
         String contact = requireString(params, "contact").trim();
-        Context ctx = BhavishyaApplication.Companion.getInstance();
-
-        XLog.i(TAG, "Making call to: " + contact);
-
-        // Check if it's already a phone number
-        if (contact.matches("[\\d\\s\\-+()]{7,}")) {
-            String number = contact.replaceAll("[\\s\\-()]", "");
-            return dialNumber(ctx, number, contact);
+        boolean video = optionalBoolean(params, "video", false);
+        if (video || optionalString(params, "app", "").toLowerCase(java.util.Locale.ROOT).contains("whats")) {
+            return ContactActions.callWhatsApp(video, contact);
         }
-
-        // Look up contact name in phone contacts
-        String number = lookupContact(ctx, contact);
-        if (number != null) {
-            XLog.i(TAG, "Resolved '" + contact + "' to " + number);
-            return dialNumber(ctx, number, contact);
-        }
-
-        XLog.w(TAG, "Contact '" + contact + "' not found in phone contacts");
-        return ToolResult.error("Contact '" + contact + "' not found in phone contacts. "
-                + "Please provide the phone number directly, or check the contact name.");
-    }
-
-    private ToolResult dialNumber(Context ctx, String number, String displayName) {
-        try {
-            Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number));
-            dialIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ctx.startActivity(dialIntent);
-            XLog.i(TAG, "Dialer opened for " + displayName + " (" + number + ")");
-            return ToolResult.success("Dialer opened for " + displayName + " (" + number + "). User can tap Call to connect.");
-        } catch (Exception e) {
-            XLog.e(TAG, "Failed to open dialer", e);
-            return ToolResult.error("Failed to open dialer: " + e.getMessage());
-        }
-    }
-
-    private String lookupContact(Context ctx, String name) {
-        try {
-            ContentResolver resolver = ctx.getContentResolver();
-            Uri uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI;
-            String[] projection = {ContactsContract.CommonDataKinds.Phone.NUMBER};
-            String selection = ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?";
-            String[] args = {"%" + name + "%"};
-
-            Cursor cursor = resolver.query(uri, projection, selection, args, null);
-            if (cursor != null) {
-                try {
-                    if (cursor.moveToFirst()) {
-                        return cursor.getString(0);
-                    }
-                } finally {
-                    cursor.close();
-                }
-            }
-        } catch (SecurityException e) {
-            XLog.w(TAG, "No contacts permission, cannot look up '" + name + "'", e);
-        } catch (Exception e) {
-            XLog.e(TAG, "Failed to look up contact '" + name + "'", e);
-        }
-        return null;
+        return ContactActions.callPhone(contact);
     }
 }

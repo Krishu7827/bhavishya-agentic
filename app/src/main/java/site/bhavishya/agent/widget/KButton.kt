@@ -41,9 +41,15 @@ class KButton @JvmOverloads constructor(
     private var borderColor: Int = 0x00000000 // transparent
     private var cornerRadiusPx: Float = pt(12f)
 
+    /** Default: the brand gold gradient (same as every primary button in the app). A solid colour turns it off. */
+    private var gold: Boolean = true
+
     init {
         gravity = Gravity.CENTER
-        setTextColor(context.getColor(R.color.colorBrandOnPrimary))
+        setTextColor(LuxeGoldDrawable.ON_GOLD)
+        letterSpacing = 0.02f
+        paint.isFakeBoldText = false
+        typeface = android.graphics.Typeface.create(typeface, android.graphics.Typeface.BOLD)
         if (attrs?.getAttributeValue("http://schemas.android.com/apk/res/android", "textSize") == null) {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         }
@@ -52,6 +58,7 @@ class KButton @JvmOverloads constructor(
 
         attrs?.let {
             context.withStyledAttributes(it, R.styleable.KButton) {
+                if (hasValue(R.styleable.KButton_btnBackground)) gold = false
                 bgColor = getColor(R.styleable.KButton_btnBackground, bgColor)
                 setTextColor(getColor(R.styleable.KButton_btnTextColor, currentTextColor))
                 cornerRadiusPx = getDimension(R.styleable.KButton_btnCornerRadius, cornerRadiusPx)
@@ -64,6 +71,14 @@ class KButton @JvmOverloads constructor(
 
     fun setBgColor(color: Int) {
         bgColor = color
+        gold = false
+        applyBackground()
+    }
+
+    /** Back to the brand gold gradient (with on-gold ink text). */
+    fun setGold() {
+        gold = true
+        setTextColor(LuxeGoldDrawable.ON_GOLD)
         applyBackground()
     }
 
@@ -78,6 +93,10 @@ class KButton @JvmOverloads constructor(
     }
 
     private fun applyBackground() {
+        if (gold) {
+            background = LuxeGoldDrawable.pressable(cornerRadiusPx, resources.displayMetrics.density)
+            return
+        }
         val shape = android.graphics.drawable.GradientDrawable().apply {
             setColor(bgColor)
             setCornerRadius(cornerRadiusPx)

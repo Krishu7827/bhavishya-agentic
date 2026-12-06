@@ -60,8 +60,10 @@ class TaskSessionStore {
                 stopRequested = false,
                 autoReturnToChat = autoReturnToChat,
             )
-            return true
         }
+        // Agent injects text, so no soft keyboard in other apps while it works.
+        site.bhavishya.agent.service.KeyboardSuppressor.onTaskStarted()
+        return true
     }
 
     fun updateTaskText(taskText: String) {
@@ -86,10 +88,13 @@ class TaskSessionStore {
     }
 
     fun release(): TaskSessionState {
-        synchronized(lock) {
-            val current = _state.value
+        val current = synchronized(lock) {
+            val previous = _state.value
             _state.value = TaskSessionState()
-            return current
+            previous
         }
+        // Task over: typed field loses focus, keyboard back to normal (outside the lock).
+        if (current.isRunning) site.bhavishya.agent.service.KeyboardSuppressor.onTaskEnded()
+        return current
     }
 }

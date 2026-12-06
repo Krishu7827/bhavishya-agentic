@@ -53,12 +53,20 @@ object LlmSessionManager {
     /** Always true: the gateway needs no user configuration (sign-in is checked per request). */
     fun isCloudConfigured(): Boolean = true
 
+    /** Why the latest single-shot call failed, in words for the user. */
+    @Volatile
+    var lastError: String? = null
+        private set
+
     private fun call(messages: List<ChatMessage>, temperature: Double): String? = try {
+        lastError = null
         createCloudChatModel(temperature)
             .chat(ChatRequest.builder().messages(messages).build())
             .aiMessage().text()
     } catch (e: Exception) {
-        XLog.w(TAG, "singleShot failed: ${BackendLlm.friendlyError(e)}")
+        val reason = BackendLlm.friendlyError(e)
+        lastError = reason
+        XLog.w(TAG, "singleShot failed: $reason")
         null
     }
 }

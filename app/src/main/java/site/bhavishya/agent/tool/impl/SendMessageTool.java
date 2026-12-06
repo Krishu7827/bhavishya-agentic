@@ -76,7 +76,12 @@ public class SendMessageTool extends BaseTool {
         String message = requireString(params, "message");
         String app = params.containsKey("app") ? params.get("app").toString() : "WhatsApp";
 
-        XLog.i(TAG, "Sending '" + message + "' to " + contact + " via " + app);
+        // WhatsApp has its own faster path: spelling-tolerant search with the user choosing when unsure.
+        if (app.toLowerCase(java.util.Locale.ROOT).contains("whats")) {
+            return ContactActions.sendWhatsApp(service, contact, message);
+        }
+
+        XLog.i(TAG, "Sending a message via " + app);
 
         try {
             // Step 1: Resolve and open the messaging app

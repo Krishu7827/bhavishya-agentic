@@ -57,10 +57,11 @@
 
     <!-- 启动页专用主题：冷启动 Window 直接显示纯色背景，无白屏无系统 Logo -->
     <style name="Theme.Bhavishya.Splash" parent="Theme.Bhavishya">
-        <item name="android:windowBackground">@color/brandInk</item>
+        <!-- Follows the app theme (Sunrise cream / Noir black) so the Momo splash opens without a flash. -->
+        <item name="android:windowBackground">@color/colorBgPrimary</item>
         <!-- Android 12+ 禁用系统 SplashScreen 的图标 -->
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
-        <item name="android:windowSplashScreenBackground">@color/brandInk</item>
+        <item name="android:windowSplashScreenBackground">@color/colorBgPrimary</item>
     </style>
 
     <!-- 透明 Activity（用于剪贴板读取等需要前台焦点的操作） -->

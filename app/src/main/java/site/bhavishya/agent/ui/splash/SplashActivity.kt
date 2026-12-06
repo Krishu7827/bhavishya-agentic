@@ -4,6 +4,7 @@
 
 package site.bhavishya.agent.ui.splash
 
+import androidx.activity.compose.setContent
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -24,7 +25,12 @@ class SplashActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_splash)
+        // Momo redesign: Momo is asleep, wakes up and waves while we check your sign-in.
+        val colors = with(site.bhavishya.agent.ui.chat.ThemeManager) { getColors().toComposeColors() }
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = !colors.isDark
+        setContent { site.bhavishya.agent.ui.momo.MomoSplash(colors) }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { /* Back press disabled on splash screen */ }

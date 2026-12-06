@@ -55,13 +55,12 @@ fun AccessibilityWelcomeDialog(
                     Text(stringResource(R.string.accessibility_welcome_steps),
                         modifier = Modifier.padding(16.dp), color = colors.textSecondary, fontSize = 14.sp)
                 }
-                Button(
+                site.bhavishya.agent.ui.theme.LuxeGoldButton(
                     onClick = onAllow,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.userBubble, contentColor = colors.userText),
                 ) {
-                    Text(stringResource(R.string.accessibility_welcome_allow), textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.accessibility_welcome_allow), textAlign = TextAlign.Center, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.accessibility_welcome_later), color = colors.textSecondary)

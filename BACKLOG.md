@@ -193,3 +193,22 @@ _Move completed items here with date._
 - [x] ~~2026-05-26: Floating button icon swap (BACKLOG P3)~~ — replaced "AI" text label with Bhavishya small icon in `layout_floating_circle.xml`'s `cardIdle` view. Layout compiles + inflates without error, content-desc localised in en/zh/ja. Tracked `tvFloatTextIdle` -> `ivFloatIconIdle`; old `floating_ai_label` string left in place but unused, can be cleaned up later
 - [x] ~~2026-05-26: GPU/OpenCL diagnostics in debug-report (#41 + #14)~~ — DebugReportManager summary.txt now includes Supported ABIs, RAM, OpenCL library presence check (probes 6 well-known driver paths), and LocalBackendHealth.debugStateSummary() output. Y1-Y4 ADB-verified PASS Pixel 8 Pro (OpenCL found at /system/vendor/lib64/libOpenCL.so confirms why Pixel GPU fallback works; non-Pixel reporters will see "(none)" if drivers missing — enables instant community triage)
 - [x] ~~2026-05-26: Rename chat session — pencil icon (BACKLOG P3)~~ — pencil edit icon added next to each conversation row in sidebar's Recent list, alongside the existing long-press menu (kept for delete + power users). Tap pencil → existing rename AlertDialog opens pre-filled with current title. Long-press still works for both Rename and Delete. ADB-installed cleanly on Pixel 8 Pro; structural verification only (need an actual saved conversation to dump the icon in uiautomator, deferred to human verify or LLM-enabled QA session)
+
+## Momo redesign follow-ups (from the Dec 2026 redesign plan)
+- Replace the code-drawn Momo with Masko 3D renders (8 moods); keep `Momo(mood)` API. — needs the renders (art), not code.
+- Train a "Hey Momo" wake-word model (keep "Hey Bhavishya" until then). — needs recordings + training.
+- ~~Kaam tab: "Momo ne kya kiya" log~~ — done (v2.2): last 50 auto-replies kept on the phone (MomoLog), Kaam shows the latest 5 under "Abhi kiya".
+- Ask permissions when first needed instead of all at the start. — changes the start-up flow; on hold (no flow changes for now).
+- Mirror ask_user questions (incl. payment card) inside the chat, not only the notch. — changes the agent's question flow; on hold.
+- ~~Translate remaining strings; per-app language on Android < 13 for Compose screens~~ — done (v2.1/v2.2).
+- Decide whether Labs (always ask / autopilot / 5 s undo) become defaults. — product decision.
+- Bring back the composer "+" once image/file upload really works.
+- ActiveTaskShellController still returns English strings; unused in the UI.
+
+## Momo v2 — next phases
+- ~~Overlay Momo during tasks~~ (done in v2.1: ui/momo/MomoOverlay.kt).
+- ~~Move UI lines to string resources~~ (done in v2.1: res/values*/strings_momo.xml).
+- ~~Voice sounds~~ (done in v2.2: Momo's own made-in-code voice sounds, tools/sounds/momo_sounds.py; swap any file in res/raw to change it).
+- ~~Shake settings, Voice settings, Referral, notifications in three languages~~ (done in v2.2). The scheduled-tasks popup is only reachable from old unused settings code.
+- ~~Old strings.xml keys in Hinglish~~ (done in v2.2 for every user-facing key: values-b+hi+Latn/strings.xml; developer screens like LLM config / tool names stay English).
+- ~~Voice input language~~ (done in v2.2: hi-IN when Hindi is chosen, en-IN otherwise; chat mic too).

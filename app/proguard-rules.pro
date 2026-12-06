@@ -240,3 +240,6 @@
 # ============================================================
 -dontwarn jp.wasabeef.glide.**
 -keep class jp.wasabeef.glide.** { *; }
+
+# ONNX Runtime is reached through JNI
+-keep class ai.onnxruntime.** { *; }

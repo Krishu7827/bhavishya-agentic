@@ -118,16 +118,22 @@ public class GetDeviceInfoTool extends BaseTool {
         }
 
         ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
-        Network activeNetwork = cm != null ? cm.getActiveNetwork() : null;
-        NetworkCapabilities caps = activeNetwork != null ? cm.getNetworkCapabilities(activeNetwork) : null;
-
+        boolean onWifi = false;
+        if (cm != null) {
+            for (Network network : cm.getAllNetworks()) {
+                NetworkCapabilities c = cm.getNetworkCapabilities(network);
+                if (c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) onWifi = true;
+            }
+        }
         WifiInfo info = wm.getConnectionInfo();
-        if (info == null || info.getNetworkId() == -1) {
+        if (!onWifi || info == null) {
             return ToolResult.success("WiFi: enabled but not connected");
         }
 
         String ssid = info.getSSID();
         if (ssid != null) ssid = ssid.replace("\"", "");
+        // Without location access Android hides the name; that does not mean "not connected".
+        if (ssid == null || ssid.startsWith("<")) ssid = "a network (name hidden by Android; use phone_action wifi_status)";
         int rssi = info.getRssi();
         int freq = info.getFrequency();
         int speed = info.getLinkSpeed();

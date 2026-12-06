@@ -154,6 +154,14 @@ class AuthSession private constructor(private val context: Context) {
     )
 
     private val _state = MutableStateFlow<State>(State.SignedOut)
+
+    /**
+     * True right after a sign-in that created a new account. The sign-in screen reads it once
+     * (see [consumeJustSignedUp]) to offer the "friend's referral code" step.
+     */
+    @Volatile private var justSignedUp = false
+
+    fun consumeJustSignedUp(): Boolean = justSignedUp.also { justSignedUp = false }
     val state: StateFlow<State> = _state.asStateFlow()
 
     private val mutex = Mutex()
@@ -361,8 +369,10 @@ class AuthSession private constructor(private val context: Context) {
                 storeSession()
             }
             
+            // Set before the state flips, so the sign-in screen sees it when it navigates on.
+            justSignedUp = response.optBoolean("isNewUser")
             _state.value = State.Available(user)
-            XLog.i(TAG, "login: success for ${user.email}, isNewUser=${response.optBoolean("isNewUser")}")
+            XLog.i(TAG, "login: success for ${user.email}, isNewUser=$justSignedUp")
             
         } catch (e: GetCredentialCancellationException) {
             XLog.d(TAG, "login: user cancelled")

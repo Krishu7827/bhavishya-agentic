@@ -3,6 +3,7 @@
 
 package site.bhavishya.agent.subscription
 
+import site.bhavishya.agent.R
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -46,8 +47,23 @@ class ReferralActivity : BaseActivity() {
     companion object {
         private const val TAG = "ReferralActivity"
         private const val PLAY_URL = "https://play.google.com/store/apps/details?id=site.bhavishya.agent"
+        private const val EXTRA_WELCOME = "welcome"
+        private const val EXTRA_FORWARD = "forward"
         fun start(context: Context) = context.startActivity(Intent(context, ReferralActivity::class.java))
+
+        /**
+         * Shown once right after a new account signs in: "Got a friend's code?" with Apply / Skip,
+         * then the app continues to the splash screen ([forward] = extras the sign-in screen had).
+         */
+        fun welcomeIntent(context: Context, forward: Bundle?): Intent =
+            Intent(context, ReferralActivity::class.java)
+                .putExtra(EXTRA_WELCOME, true)
+                .apply { if (forward != null) putExtra(EXTRA_FORWARD, forward) }
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
+
+    /** Opened from sign-up (see [welcomeIntent]) rather than from Settings. */
+    private val welcome by lazy { intent?.getBooleanExtra(EXTRA_WELCOME, false) == true }
 
     private lateinit var progressBar: ProgressBar
     private lateinit var content: LinearLayout
@@ -66,9 +82,9 @@ class ReferralActivity : BaseActivity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(colors.bg) }
         root.addView(CommonToolbar(this).apply {
             setBackgroundColor(colors.toolbarBg)
-            setTitle("Refer & earn")
+            setTitle(getString(if (welcome) R.string.ref_title_welcome else R.string.set_invite))
             setTitleColor(colors.textPrimary)
-            showBackButton(true) { finish() }
+            showBackButton(true) { if (welcome) continueToApp() else finish() }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
 
         progressBar = ProgressBar(this).apply { visibility = View.GONE }
@@ -81,7 +97,14 @@ class ReferralActivity : BaseActivity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
-        load()
+        if (welcome) {
+            onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = continueToApp()
+            })
+            renderWelcome()
+        } else {
+            load()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,7 +129,7 @@ class ReferralActivity : BaseActivity() {
                 content.removeAllViews()
                 content.addView(text(errorText(e), 15f, ThemeManager.getColors().textSecondary))
                 content.addView(spacer(12))
-                content.addView(outlineButton("Try again") { load() })
+                content.addView(outlineButton(getString(R.string.common_retry)) { load() })
             } finally {
                 setBusy(false)
             }
@@ -119,11 +142,10 @@ class ReferralActivity : BaseActivity() {
         content.removeAllViews()
 
         val tasks = (r.bonusTokensPerDay / 40_000L).coerceAtLeast(1)
-        content.addView(text("Invite friends, both get more AI", 20f, colors.textPrimary, bold = true))
+        content.addView(text(getString(R.string.ref_head), 20f, colors.textPrimary, bold = true))
         content.addView(spacer(6))
         content.addView(text(
-            "When a friend signs up and enters your code, you both get about $tasks extra tasks a day " +
-                "(${formatTokens(r.bonusTokensPerDay)} tokens) for ${r.bonusDays} days. Each friend adds ${r.bonusDays} more days.",
+            getString(R.string.ref_body, tasks, formatTokens(r.bonusTokensPerDay), r.bonusDays),
             14f, colors.textSecondary
         ))
         content.addView(spacer(16))
@@ -134,43 +156,47 @@ class ReferralActivity : BaseActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        card.addView(text("Your code", 13f, colors.textSecondary).apply { gravity = Gravity.CENTER })
+        card.addView(text(getString(R.string.ref_your_code), 13f, colors.textSecondary).apply { gravity = Gravity.CENTER })
         card.addView(text(r.code, 30f, colors.accent, bold = true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.15f
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             setTextIsSelectable(true)
-            contentDescription = "Your referral code ${r.code.toCharArray().joinToString(" ")}"
+            contentDescription = getString(R.string.ref_code_cd, r.code.toCharArray().joinToString(" "))
         })
         card.addView(spacer(12))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(outlineButton("Copy") { copy(r.code) }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(8) })
-        row.addView(filledButton("Share") { share(r) }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        row.addView(outlineButton(getString(R.string.common_copy)) { copy(r.code) }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { marginEnd = dp(8) })
+        row.addView(filledButton(getString(R.string.common_share)) { share(r) }, LinearLayout.LayoutParams(0, dp(46), 1f))
         card.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         content.addView(card)
         content.addView(spacer(16))
 
         // ---- stats
         content.addView(text(
-            when (r.referredCount) { 0 -> "No friends have joined with your code yet."; 1 -> "1 friend joined with your code."; else -> "${r.referredCount} friends joined with your code." },
+            when (r.referredCount) {
+                0 -> getString(R.string.ref_joined_0)
+                1 -> getString(R.string.ref_joined_1)
+                else -> getString(R.string.ref_joined_n, r.referredCount)
+            },
             15f, colors.textPrimary
         ))
         content.addView(spacer(4))
         content.addView(text(
-            if (r.bonusActive) "Bonus active until ${date(r.bonusUntil)}: +${formatTokens(r.bonusTokensPerDay)} tokens every day."
-            else "No bonus active right now.",
+            if (r.bonusActive) getString(R.string.ref_bonus, date(r.bonusUntil), formatTokens(r.bonusTokensPerDay))
+            else getString(R.string.ref_no_bonus),
             14f, if (r.bonusActive) colors.accent else colors.textSecondary
         ))
 
         // ---- enter a friend's code
         if (r.canApply) {
             content.addView(spacer(24))
-            content.addView(text("Got a friend's code?", 17f, colors.textPrimary, bold = true))
+            content.addView(text(getString(R.string.ref_have_code), 17f, colors.textPrimary, bold = true))
             content.addView(spacer(4))
-            content.addView(text("Enter it by ${date(r.applyUntil)}. You can use one code.", 13f, colors.textSecondary))
+            content.addView(text(getString(R.string.ref_enter_by, date(r.applyUntil)), 13f, colors.textSecondary))
             content.addView(spacer(8))
             val input = EditText(this).apply {
-                hint = "e.g. ABC2345"
+                hint = getString(R.string.ref_hint)
                 setText(prefill.orEmpty())
                 setTextColor(colors.textPrimary)
                 setHintTextColor(colors.textSecondary)
@@ -183,33 +209,38 @@ class ReferralActivity : BaseActivity() {
             }
             content.addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)))
             content.addView(spacer(10))
-            val applyButton = filledButton("Apply code") { apply(input.text.toString()) }
+            val applyButton = filledButton(getString(R.string.ref_apply)) { apply(input.text.toString()) }
             input.setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_DONE) { apply(input.text.toString()); true } else false
             }
             content.addView(applyButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
         } else if (r.usedCode) {
             content.addView(spacer(16))
-            content.addView(text("You joined with a friend's code. ✓", 14f, colors.textSecondary))
+            content.addView(text(getString(R.string.ref_joined_self), 14f, colors.textSecondary))
         }
     }
 
     private fun apply(raw: String) {
         val code = raw.trim().uppercase().replace(Regex("[\\s-]"), "")
-        if (code.isEmpty()) { toast("Enter your friend's code."); return }
-        if (code == info?.code) { toast("That's your own code. Enter a friend's code."); return }
+        if (code.isEmpty()) { toast(getString(R.string.ref_enter)); return }
+        if (code == info?.code) { toast(getString(R.string.ref_own)); return }
         if (busy) return
         lifecycleScope.launch {
             setBusy(true)
             try {
                 info = PremiumManager.authed(this@ReferralActivity) { api, token -> api.applyReferral(token, code) }
                 prefill = null
-                render()
                 val r = info!!
-                dialog("Code applied 🎉", "You and your friend both get +${formatTokens(r.bonusTokensPerDay)} tokens a day until ${date(r.bonusUntil)}.")
+                val text = getString(R.string.ref_applied_body, formatTokens(r.bonusTokensPerDay), date(r.bonusUntil))
+                if (welcome) {
+                    dialog(getString(R.string.ref_applied), text) { continueToApp() }
+                } else {
+                    render()
+                    dialog(getString(R.string.ref_applied), text)
+                }
             } catch (e: Exception) {
                 XLog.w(TAG, "apply failed: ${e.javaClass.simpleName}")
-                dialog("Couldn't apply code", errorText(e))
+                dialog(getString(R.string.ref_apply_fail), errorText(e))
             } finally {
                 setBusy(false)
             }
@@ -219,19 +250,18 @@ class ReferralActivity : BaseActivity() {
     private fun copy(code: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Bhavishya referral code", code))
-        toast("Code copied")
+        toast(getString(R.string.common_copied))
     }
 
     private fun share(r: ReferralInfo) {
-        val message = "I use Bhavishya to get things done on my phone just by asking. " +
-            "Install it, sign in and enter my code ${r.code} in Refer & earn — we both get extra AI every day for ${r.bonusDays} days.\n$PLAY_URL"
+        val message = getString(R.string.ref_share_msg, r.code, r.bonusDays) + "\n$PLAY_URL"
         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, message) }
-        startActivity(Intent.createChooser(send, "Share your code"))
+        startActivity(Intent.createChooser(send, getString(R.string.ref_share_title)))
     }
 
     private fun errorText(e: Exception): String = when (e) {
-        is SubscriptionApiException -> e.message ?: "Please try again."
-        else -> "Check your internet connection and try again."
+        is SubscriptionApiException -> e.message ?: getString(R.string.err_generic)
+        else -> getString(R.string.err_network)
     }
 
     // ------------------------------------------------------------------ view helpers
@@ -249,11 +279,64 @@ class ReferralActivity : BaseActivity() {
     }
 
     private fun date(ms: Long?): String =
-        ms?.let { SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(it)) } ?: "soon"
+        ms?.let { SimpleDateFormat("d MMM", site.bhavishya.agent.ui.momo.MomoLocale.dateLocale()).format(Date(it)) } ?: getString(R.string.ref_soon)
 
-    private fun dialog(title: String, message: String) {
+    private fun dialog(title: String, message: String, onOk: (() -> Unit)? = null) {
         if (isFinishing) return
-        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("OK", null).show()
+        AlertDialog.Builder(this).setTitle(title).setMessage(message)
+            .setPositiveButton(getString(R.string.idea_ok)) { _, _ -> onOk?.invoke() }
+            .apply { if (onOk != null) setOnCancelListener { onOk() } }
+            .show()
+    }
+
+    // ------------------------------------------------------------------ sign-up step
+
+    private fun renderWelcome() {
+        val colors = ThemeManager.getColors()
+        content.removeAllViews()
+        content.addView(spacer(12))
+        content.addView(text(getString(R.string.ref_have_code), 22f, colors.textPrimary, bold = true))
+        content.addView(spacer(8))
+        content.addView(text(
+            getString(R.string.ref_w_body),
+            15f, colors.textSecondary
+        ))
+        content.addView(spacer(20))
+        val input = EditText(this).apply {
+            hint = getString(R.string.ref_w_hint)
+            setText(prefill.orEmpty())
+            setTextColor(colors.textPrimary)
+            setHintTextColor(colors.textSecondary)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(14))
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setSingleLine(true)
+            textSize = 18f
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            background = rounded(colors.cardBg, colors.accent, 1, 10)
+            setPadding(dp(14), 0, dp(14), 0)
+        }
+        content.addView(input, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(54)))
+        content.addView(spacer(12))
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) { apply(input.text.toString()); true } else false
+        }
+        content.addView(filledButton(getString(R.string.ref_apply)) { apply(input.text.toString()) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)))
+        content.addView(spacer(10))
+        content.addView(outlineButton(getString(R.string.ref_skip)) { continueToApp() },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
+    }
+
+    /** Sign-up step done (applied or skipped): carry on into the app like a normal sign-in. */
+    private fun continueToApp() {
+        if (isFinishing) return
+        val next = Intent(this, site.bhavishya.agent.ui.splash.SplashActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        @Suppress("DEPRECATION")
+        intent?.getBundleExtra(EXTRA_FORWARD)?.let { next.putExtras(it) }
+        startActivity(next)
+        finish()
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -269,8 +352,10 @@ class ReferralActivity : BaseActivity() {
         val colors = ThemeManager.getColors()
         return Button(this).apply {
             text = label; isAllCaps = false
-            setTextColor(colors.textOnAccent)
-            background = rounded(colors.accent, null, 0, 10)
+            setTextColor(site.bhavishya.agent.widget.LuxeGoldDrawable.ON_GOLD)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = site.bhavishya.agent.widget.LuxeGoldDrawable.pressable(dp(10).toFloat(), resources.displayMetrics.density)
+            stateListAnimator = null
             setOnClickListener { if (!busy) onClick() }
         }
     }

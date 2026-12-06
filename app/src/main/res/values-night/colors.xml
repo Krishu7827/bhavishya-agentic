@@ -24,7 +24,7 @@
     <color name="colorContainerBase">#FF1A150D</color>
     <color name="colorContainerHigh">#FF241D12</color>
     <color name="colorContainerHighest">#FF2E2618</color>
-    <color name="colorContainerInverse">#FFE5E5EA</color>
+    <color name="colorContainerInverse">#FFF4F0E4</color>
 
     <!-- ==================== Backgrounds ==================== -->
     <color name="colorBgPrimary">#FF0B0906</color>
@@ -32,13 +32,13 @@
     <color name="colorBgTertiary">#FF1A150D</color>
 
     <!-- ==================== Chat (Abyss theme) ==================== -->
-    <color name="colorChatUserBubble">#FFD4B254</color>
+    <color name="colorChatUserBubble">#FFE2AD5E</color>
     <color name="colorChatAiBubble">#FF1A150D</color>
     <color name="colorChatAiBubbleBorder">#FF2C2416</color>
-    <color name="colorChatAvatarBg">#FFD4B254</color>
+    <color name="colorChatAvatarBg">#FFE2AD5E</color>
     <color name="colorChatInputBorder">#FF2C2416</color>
-    <color name="colorChatSendText">#FFD4B254</color>
-    <color name="colorChatToolOk">#FFD4B254</color>
+    <color name="colorChatSendText">#FFE2AD5E</color>
+    <color name="colorChatToolOk">#FFE2AD5E</color>
     <color name="colorChatToolDefault">#FF6E634C</color>
     <color name="colorChatDivider">#FF201A10</color>
 
@@ -53,12 +53,12 @@
     <color name="colorOverlayLabel">#AD000000</color>
 
     <!-- ==================== Brand ==================== -->
-    <color name="colorBrandPrimary">#FFD4B254</color>
+    <color name="colorBrandPrimary">#FFE2AD5E</color>
     <color name="colorBrandOnPrimary">#FF15110A</color>
     <color name="colorBrandContainer">#FF2A2213</color>
-    <color name="colorBrandOnContainer">#FFEBD28A</color>
+    <color name="colorBrandOnContainer">#FFF4DAA0</color>
     <color name="colorBrandFixedOnContainer">#FF5C4A24</color>
-    <color name="colorBrandVariant">#FF9C8448</color>
+    <color name="colorBrandVariant">#FF9C642D</color>
     <color name="colorBrandOnVariant">#FF2A2213</color>
     <color name="colorBrandLowButtonBg">#FF2A2213</color>
 
@@ -81,7 +81,7 @@
     <color name="colorSuccessOnContainer">#FF92DAB2</color>
 
     <!-- ==================== Info ==================== -->
-    <color name="colorInfoPrimary">#FFD4B254</color>
+    <color name="colorInfoPrimary">#FFE2AD5E</color>
     <color name="colorInfoOnPrimary">#FFFFFFFF</color>
     <color name="colorInfoContainer">#FF003552</color>
     <color name="colorInfoOnContainer">#FFAFE3FF</color>

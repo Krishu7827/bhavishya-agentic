@@ -67,6 +67,7 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isShrinkResources = false
+            buildConfigField("boolean", "DHVAANI_ENABLED", "true")
             buildConfigField("String", "AUTH_BASE_URL", "\"http://127.0.0.1:3000\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
@@ -76,9 +77,20 @@ android {
             )
         }
 
+        // Debug build (debug signing, logs, /debug tools) that talks to the LIVE backend.
+        // Same package as debug, so installing one replaces the other.
+        create("live") {
+            initWith(getByName("debug"))
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
+        }
+
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
+            // DhVaani is non-commercial licensed: keep off until written permission exists.
+            buildConfigField("boolean", "DHVAANI_ENABLED", "false")
             buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
@@ -134,6 +146,7 @@ dependencies {
         exclude(group = "dev.langchain4j", module = "langchain4j-http-client-jdk")
     }
     implementation(libs.okhttp)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     implementation(libs.okhttp.logging)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
@@ -207,7 +220,7 @@ androidComponents {
         variant.outputs.forEach { output ->
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
                 val versionName = android.defaultConfig.versionName ?: "0.0.0"
-                val fileName = "Bhavishya_v${versionName}_${getDateTime()}.apk"
+                val fileName = "Bhavishya_v${versionName}_${variant.name}_${getDateTime()}.apk"
                 println("output file name: $fileName")
                 output.outputFileName.set(fileName)
             }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Momo silhouette (alpha mask): body with eye holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:translateY="-6">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M60,26 C70,26 76,33 80,38 C95,44 106,58 106,77 C106,96 86,105 60,105 C34,105 14,96 14,77 C14,58 25,44 40,38 C44,33 50,26 60,26 Z M53.5,26 a6.5,4.5 0 1,0 13.0,0 a6.5,4.5 0 1,0 -13.0,0 Z M42,74 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z M68,74 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z" />
+    </group>
+</vector>

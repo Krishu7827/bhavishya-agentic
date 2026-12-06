@@ -4,6 +4,7 @@
 
 package site.bhavishya.agent.ui.chat
 
+import site.bhavishya.agent.R
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -19,6 +20,7 @@ import site.bhavishya.agent.ServiceBindingState
 import site.bhavishya.agent.TaskEvent
 import site.bhavishya.agent.agent.DirectDeviceDataGuard
 import site.bhavishya.agent.agent.PipelineRouter
+import site.bhavishya.agent.agent.QuickCommand
 import site.bhavishya.agent.agent.TaskPromptEnvelope
 import site.bhavishya.agent.service.BhavishyaAccessibilityService
 import site.bhavishya.agent.service.ForegroundService
@@ -68,7 +70,9 @@ class TaskFlowController(
             return
         }
 
-        DirectDeviceDataGuard.deterministicToolCall(text)?.let { directTool ->
+        // Simple phone commands are answered by the quick path, which reads the real state.
+        val quick = QuickCommand.parse(text) != null
+        DirectDeviceDataGuard.deterministicToolCall(text)?.takeUnless { quick }?.let { directTool ->
             XLog.i(TAG, "sendTask: executing deterministic direct tool before LLM/accessibility gates")
             executeDirectToolTask(text, directTool)
             return
@@ -85,7 +89,7 @@ class TaskFlowController(
                 if (canRunWithoutAccessibility(text)) {
                     XLog.i(TAG, "sendTask: allowing non-interactive task without Accessibility")
                 } else {
-                Toast.makeText(activity, "Enable Accessibility Service to run tasks", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, activity.getString(R.string.task_need_access), Toast.LENGTH_LONG).show()
                 addSystem("⚠️ Task mode needs Accessibility Service enabled. Opening Settings...")
                 openSettings()
                 sendTaskRetryCount = 0
@@ -104,7 +108,7 @@ class TaskFlowController(
                     XLog.i(TAG, "sendTask: allowing non-interactive task while Accessibility connects")
                 } else {
                 if (sendTaskRetryCount >= 1) {
-                    Toast.makeText(activity, "Accessibility service not connected. Try toggling it off and on.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.task_access_not_connected), Toast.LENGTH_LONG).show()
                     addSystem("Accessibility service didn't connect. Try toggling it off and on in Settings.")
                     openSettings()
                     sendTaskRetryCount = 0
@@ -119,7 +123,7 @@ class TaskFlowController(
                         if (connected) {
                             sendTask(text)
                         } else {
-                            Toast.makeText(activity, "Accessibility service didn't connect", Toast.LENGTH_LONG).show()
+                            Toast.makeText(activity, activity.getString(R.string.task_access_no_connect), Toast.LENGTH_LONG).show()
                             addSystem("Accessibility service didn't connect. Go to Settings and toggle it off then on.")
                             sendTaskRetryCount = 0
                             onTaskTerminal?.invoke(TaskEvent.Failed("Accessibility service did not connect."))
@@ -139,7 +143,7 @@ class TaskFlowController(
                 if (canRunWithoutAccessibility(text)) {
                     XLog.i(TAG, "sendTask: allowing non-interactive task while Accessibility is degraded")
                 } else {
-                    Toast.makeText(activity, "Accessibility service disconnected. Open Settings and toggle it back on.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.task_access_dropped), Toast.LENGTH_LONG).show()
                     addSystem("Accessibility service disconnected. Open Settings and toggle it off then on.")
                     openSettings()
                     sendTaskRetryCount = 0
@@ -164,8 +168,10 @@ class TaskFlowController(
 
         val taskId = "task_${System.currentTimeMillis()}"
 
-        executor.submit {
-            chatSessionController.prepareForTaskStart()
+        // A quick phone command needs no model, so it must not wait behind model work in the queue.
+        val isQuick = QuickCommand.parse(text) != null
+        val start = Runnable {
+            if (!isQuick) chatSessionController.prepareForTaskStart()
 
             activity.runOnUiThread {
                 try {
@@ -179,6 +185,7 @@ class TaskFlowController(
                 }
             }
         }
+        if (isQuick) start.run() else executor.submit(start)
     }
 
     private fun executeDirectToolTask(text: String, toolCall: DirectDeviceDataGuard.DeterministicToolCall) {
@@ -209,6 +216,8 @@ class TaskFlowController(
     }
 
     private fun canRunWithoutAccessibility(text: String): Boolean {
+        // Torch, volume, alarms and sums need no screen control; the others say so if they do.
+        if (QuickCommand.parse(text) != null) return true
         if (DirectDeviceDataGuard.matchesNonInteractiveDeviceDataTask(text)) {
             return true
         }
@@ -249,21 +258,23 @@ class TaskFlowController(
             return
         }
 
-        val contact = trimmedLabel
+        val contacts = (listOf(trimmedLabel) + target.others).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val contact = contacts.joinToString(", ")
         val app = target.app
         uiState.isAwaitingReply.value = false
         uiState.isTaskRunning.value = false
         addSystem("Setting up auto-reply for $contact on $app...")
 
         val autoReplyManager = AutoReplyManager.getInstance()
-        autoReplyManager.addTarget(contact, app)
+        contacts.forEach { autoReplyManager.addTarget(it, app, target.tones[it] ?: target.tone) }
+        val summary = contacts.joinToString(", ") { "$it (${target.tones[it] ?: target.tone})" }
         autoReplyManager.setEnabled(true)
-        XLog.i(TAG, "startMonitor: enabled auto-reply for '${target.displayLabel}'")
+        XLog.i(TAG, "startMonitor: enabled auto-reply for '$contact on $app'")
 
         Handler(Looper.getMainLooper()).postDelayed({
             uiState.isAwaitingReply.value = false
             uiState.isTaskRunning.value = false
-            addSystem("✓ Auto-reply is now active for ${target.displayLabel}.\nMonitoring in background — you can stop anytime from the bar above.")
+            addSystem("✓ Auto-reply is now active on $app for $summary.\nMonitoring in background — you can stop anytime from the bar above.")
             XLog.i(TAG, "startMonitor: monitor active, staying in Bhavishya")
         }, 1500)
     }
@@ -295,15 +306,12 @@ class TaskFlowController(
                 is TaskEvent.ToolAction -> {
                     uiState.isAwaitingReply.value = false
                     uiState.isTaskRunning.value = true
-                    if (!event.toolName.contains("Finish", ignoreCase = true)) {
-                        removeTypingIndicator()
-                        addSystem("${event.toolName}...")
-                    }
+                    XLog.d(TAG, "tool action (not shown in chat): ${event.toolName}")
                 }
                 is TaskEvent.ToolResult -> {
                     uiState.isAwaitingReply.value = false
                     uiState.isTaskRunning.value = true
-                    if (!event.success) addSystem("${event.toolName} failed")
+                    if (!event.success) XLog.w(TAG, "tool failed (not shown in chat): ${event.toolName}")
                 }
                 is TaskEvent.Response -> {
                     uiState.isAwaitingReply.value = false
@@ -312,6 +320,7 @@ class TaskFlowController(
                 is TaskEvent.Progress -> {
                     uiState.isAwaitingReply.value = false
                     uiState.isTaskRunning.value = true
+                    removeTypingIndicator()
                     addSystem(event.description)
                 }
                 is TaskEvent.LoopStart -> {

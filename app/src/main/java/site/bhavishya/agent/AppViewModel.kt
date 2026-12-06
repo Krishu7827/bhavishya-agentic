@@ -58,7 +58,8 @@ class AppViewModel : ViewModel() {
     ) {
         onBeforeTask?.invoke()
         taskOrchestrator.taskEventCallback = onEvent
-        if (!updateAgentConfig()) {
+        val needsModel = site.bhavishya.agent.agent.QuickCommand.parse(task) == null
+        if (needsModel && !updateAgentConfig()) {
             onEvent(TaskEvent.Failed("AI service not ready"))
             return
         }

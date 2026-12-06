@@ -18,6 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import site.bhavishya.agent.R
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import site.bhavishya.agent.auth.AuthActivity
 import site.bhavishya.agent.auth.AuthSession
 import site.bhavishya.agent.base.BaseActivity
@@ -59,7 +62,8 @@ class SettingsActivity : BaseActivity() {
     private var permStorage: site.bhavishya.agent.widget.MenuItem? = null
     private var externalAutomationItem: site.bhavishya.agent.widget.MenuItem? = null
     private var globalPromptItem: site.bhavishya.agent.widget.MenuItem? = null
-    private var geminiVoiceItem: site.bhavishya.agent.widget.MenuItem? = null
+    private var voiceRepliesItem: site.bhavishya.agent.widget.MenuItem? = null
+    private var shakeItem: site.bhavishya.agent.widget.MenuItem? = null
 
     private val viewModel by lazy {
         ViewModelProvider(this)[SettingsViewModel::class.java]
@@ -76,6 +80,19 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    /** Rich popup: every schedule with Run now / Remove, plus Add a task by hand. */
+    private fun showScheduledTasks() {
+        XLog.i("SettingsActivity", "showScheduledTasks")
+        site.bhavishya.agent.ui.schedule.ScheduledTasksSheet.show(this) { scheduledItemRef?.setTrailingText(scheduledLabel()) }
+    }
+
+    private var scheduledItemRef: MenuItem? = null
+
+    private fun scheduledLabel(): String {
+        val n = site.bhavishya.agent.schedule.Schedules.list().size
+        return if (n == 0) "Add" else "$n active"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -84,23 +101,67 @@ class SettingsActivity : BaseActivity() {
         window.statusBarColor = themeColors.toolbarBg
         window.decorView.setBackgroundColor(themeColors.bg)
 
-        setContentView(R.layout.activity_settings)
+        window.statusBarColor = themeColors.bg
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = !site.bhavishya.agent.ui.chat.ThemeManager.isDark()
 
-        // Override XML backgrounds with ThemeManager colors
-        val contentFrame = findViewById<android.view.ViewGroup>(android.R.id.content)
-        contentFrame?.setBackgroundColor(themeColors.bg)
-        // Root LinearLayout has android:background="@color/colorBgPrimary" — override it
-        (contentFrame?.getChildAt(0) as? android.view.View)?.setBackgroundColor(themeColors.bg)
-
-        initToolbar()
-        initMenuGroups()
-        applyThemeToGroups(themeColors)
+        // Momo redesign v0.9: Settings is one Compose screen (MomoSettings.kt).
+        val composeColors = with(site.bhavishya.agent.ui.chat.ThemeManager) { themeColors.toComposeColors() }
+        val actions = SettingsActions(
+            back = { finish() },
+            signOut = { signOut() },
+            openBudget = { showBudgetDialog() },
+            toggleExternalAutomation = { toggleExternalAutomation() },
+            telegram = { viewModel.onMenuItemClick(SettingsViewModel.MenuAction.TELEGRAM) },
+            discord = { viewModel.onMenuItemClick(SettingsViewModel.MenuAction.DISCORD) },
+            wechat = { viewModel.onMenuItemClick(SettingsViewModel.MenuAction.WECHAT) },
+            lan = { viewModel.onMenuItemClick(SettingsViewModel.MenuAction.LAN_CONFIG) },
+            applyTheme = { id -> applyTheme(id) },
+            applyLanguage = { lang ->
+                KVUtils.putString(site.bhavishya.agent.ui.momo.MomoIntroPrefs.KEY_LANG, lang)
+                site.bhavishya.agent.ui.momo.MomoLocale.apply(lang)
+                tick.intValue++
+            },
+        )
+        setContent {
+            val items by viewModel.settingItems.collectAsState()
+            val data = SettingsData(
+                tick = tick.intValue,
+                status = subscriptionStatus.value,
+                telegramBound = viewModel.isTelegramBound(),
+                discordBound = viewModel.isDiscordBound(),
+                wechatBound = viewModel.isWechatBound(),
+                lanLabel = (items[SettingsViewModel.MenuAction.LAN_CONFIG.name] as? SettingsViewModel.SettingValue.Text)?.text,
+                budgetLabel = budgetLabel(),
+            )
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.merge(
+                    androidx.compose.ui.text.TextStyle(fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body)
+                )
+            ) {
+                MomoSettingsScreen(data = data, actions = actions, colors = composeColors)
+            }
+        }
         observeViewModel()
+    }
+
+    private fun shakeLabel() = site.bhavishya.agent.shake.ShakeToTalk.let {
+        when {
+            !it.isAvailable -> "Unavailable"
+            it.isEnabled -> "On"
+            else -> "Off"
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        geminiVoiceItem?.setTrailingText(if (site.bhavishya.agent.voice.GeminiTts.isEnabled()) "On" else "Optional")
+        tick.intValue++
+        site.bhavishya.agent.floating.FloatingCircleManager.refreshWanted()
+        lifecycleScope.launch {
+            if (AuthSession.getInstance(this@SettingsActivity).state.value is AuthSession.State.Available) {
+                site.bhavishya.agent.subscription.PremiumManager.refresh(this@SettingsActivity)?.also { subscriptionStatus.value = it }
+            }
+        }
         refreshSettings()
         refreshPermissions()
         refreshExternalAutomation()
@@ -113,7 +174,35 @@ class SettingsActivity : BaseActivity() {
         handler.removeCallbacks(permPoller)
     }
 
+    // Compose state: bumped on resume and every second (permissions) so the screen re-reads values.
+    private val tick = androidx.compose.runtime.mutableIntStateOf(0)
+    private val subscriptionStatus = androidx.compose.runtime.mutableStateOf<site.bhavishya.agent.subscription.SubscriptionStatus?>(null)
+
+    private fun applyTheme(id: String) {
+        KVUtils.putString("THEME_ID", id)
+        site.bhavishya.agent.ui.chat.ThemeManager.applyNightMode()
+        // Restart so every screen (and the notch) picks up the new colours.
+        packageManager.getLaunchIntentForPackage(packageName)?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(it)
+        }
+        finishAffinity()
+    }
+
+    private fun signOut() {
+        val authSession = AuthSession.getInstance(this)
+        lifecycleScope.launch {
+            site.bhavishya.agent.subscription.PremiumManager.clearCache()
+            runCatching { site.bhavishya.agent.appViewModel.stopTask() }
+            authSession.logout()
+            Toast.makeText(this@SettingsActivity, getString(R.string.set_signed_out), Toast.LENGTH_SHORT).show()
+            XLog.i("SettingsActivity", "Logout complete, navigating to AuthActivity")
+            openSignInFresh()
+        }
+    }
+
     private fun refreshPermissions() {
+        tick.intValue++
         val capabilities = AppCapabilityCoordinator.snapshot(this)
         permAccessibility?.setTrailingText(capabilities.accessibilityStatusLabel)
         permNotification?.setTrailingText(capabilities.notificationPermissionStatusLabel)
@@ -124,6 +213,7 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun refreshExternalAutomation() {
+        tick.intValue++
         externalAutomationItem?.setTrailingText(
             if (KVUtils.isExternalAutomationEnabled()) "Enabled" else "Disabled"
         )
@@ -161,7 +251,7 @@ class SettingsActivity : BaseActivity() {
 
     private fun applyThemeToGroups(tc: site.bhavishya.agent.ui.chat.ThemeManager.ChatColors) {
         val groups = listOf(
-            R.id.permissionsGroup, R.id.channelGroup, R.id.modelGroup,
+            R.id.userGroup, R.id.permissionsGroup, R.id.channelGroup, R.id.modelGroup,
             R.id.appearanceGroup, R.id.toolsGroup, R.id.remoteGroup
         )
         for (id in groups) {
@@ -172,7 +262,8 @@ class SettingsActivity : BaseActivity() {
                 g.getMenuItemAt(i)?.apply {
                     setTitleColor(tc.aiText)
                     setTrailingTextColor(tc.sendColor)
-                    setLeadingIconColor(tc.aiText)
+                    // The first row of the account group is the user's photo: never tint it.
+                    if (!(id == R.id.userGroup && i == 0)) setLeadingIconColor(tc.aiText)
                     setTrailingIconColor(tc.aiText)
                 }
             }
@@ -193,20 +284,20 @@ class SettingsActivity : BaseActivity() {
         if (KVUtils.isExternalAutomationEnabled()) {
             KVUtils.setExternalAutomationEnabled(false)
             refreshExternalAutomation()
-            Toast.makeText(this, "External Automation disabled", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.automation_off), Toast.LENGTH_SHORT).show()
             return
         }
 
         ConfirmDialog.showWarm(
             context = this,
-            title = "Enable External Automation?",
-            message = "This lets trusted apps like Tasker, MacroDroid, or ADB start Bhavishya tasks with explicit Android intents. Keep it off unless you control the automation that will call it.",
-            actionTitle = "Enable",
+            title = getString(R.string.automation_title),
+            message = getString(R.string.automation_body),
+            actionTitle = getString(R.string.common_turn_on),
             cancelTitle = getString(R.string.common_cancel),
             onAction = {
                 KVUtils.setExternalAutomationEnabled(true)
                 refreshExternalAutomation()
-                Toast.makeText(this, "External Automation enabled", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.automation_on), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -218,12 +309,11 @@ class SettingsActivity : BaseActivity() {
         
         // Apply dynamic theming from ThemeManager
         val themeColors = site.bhavishya.agent.ui.chat.ThemeManager.getColors()
-        val isDark = site.bhavishya.agent.ui.chat.ThemeManager.isDark()
         
         // Card background - slightly elevated from main bg
         userGroup.setCardBackgroundColor(themeColors.aiBubble)
         // Title color - secondary text
-        userGroup.setTitleColor(if (isDark) 0xFFB0A89E.toInt() else 0xFF6B5D52.toInt())
+        userGroup.setTitleColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().textSecondary)
         
         val authState = authSession.state.value
         
@@ -285,9 +375,10 @@ class SettingsActivity : BaseActivity() {
         )
         
         // Apply dynamic colors to menu item
-        userItem.setTitleColor(if (isDark) 0xFFF0EAE4.toInt() else 0xFF2C2218.toInt())
-        userItem.setTrailingTextColor(if (isDark) 0xFFB0A89E.toInt() else 0xFF6B5D52.toInt())
-        userItem.setTrailingIconColor(if (isDark) 0xFFB0A89E.toInt() else 0xFF6B5D52.toInt())
+        userItem.setTitleColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().textPrimary)
+        // "Tap to sign out" in the brand gold, same as the Sign Out button itself.
+        userItem.setTrailingTextColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().accent)
+        userItem.setTrailingIconColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().textSecondary)
         
         menuItems["user_profile"] = userItem
 
@@ -313,15 +404,35 @@ class SettingsActivity : BaseActivity() {
         referralItem.setTrailingText("Extra AI")
         referralItem.setLeadingIconColor(getColor(R.color.colorTextPrimary))
 
-        // Gemini voice (optional, user's own AI Studio key): speaks answers to spoken tasks
-        geminiVoiceItem = userGroup.addMenuItem(
+        // Voice replies (optional, user's own Gemini or ElevenLabs key): speaks answers to spoken tasks
+        voiceRepliesItem = userGroup.addMenuItem(
             leadingIcon = R.drawable.ic_notch_mic,
-            title = "Gemini voice",
-            onClick = { site.bhavishya.agent.voice.GeminiVoiceActivity.start(this) },
+            title = "Voice replies",
+            onClick = { site.bhavishya.agent.voice.VoiceSettingsActivity.start(this) },
             showDivider = false
         )
-        geminiVoiceItem?.setTrailingText(if (site.bhavishya.agent.voice.GeminiTts.isEnabled()) "On" else "Optional")
-        geminiVoiceItem?.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+        voiceRepliesItem?.setTrailingText(site.bhavishya.agent.voice.VoiceTts.activeLabel() ?: "Android")
+        voiceRepliesItem?.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+
+        shakeItem = userGroup.addMenuItem(
+            leadingIcon = R.drawable.ic_notch_mic,
+            title = "Shake to talk",
+            onClick = { site.bhavishya.agent.shake.ShakeSettingsActivity.start(this) },
+            showDivider = false
+        )
+        shakeItem?.setTrailingText(shakeLabel())
+        shakeItem?.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+
+        val scheduledItem = userGroup.addMenuItem(
+            leadingIcon = android.R.drawable.ic_menu_recent_history,
+            title = "Scheduled tasks",
+            onClick = { showScheduledTasks() },
+            showDivider = false
+        )
+        scheduledItem.setLeadingIconColor(getColor(R.color.colorTextPrimary))
+        scheduledItem.setTrailingText(scheduledLabel())
+        scheduledItem.setTrailingTextColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().accent)
+        scheduledItemRef = scheduledItem
 
         // Update subscription status asynchronously (network on IO via PremiumManager)
         lifecycleScope.launch {
@@ -498,14 +609,32 @@ class SettingsActivity : BaseActivity() {
             },
             showDivider = false
         ).apply {
-            val themeId = KVUtils.getString("THEME_ID", "abyss_dark")
-            val label = themeId.replace("_", " ").replaceFirstChar { it.uppercase() }
+            val label = site.bhavishya.agent.ui.chat.ThemeManager.run { displayName(themeId()) }
             setTrailingText(label)
         }
 
         // Tools
         val toolsGroup = findViewById<MenuGroup>(R.id.toolsGroup)
         toolsGroup.setTitle("Tools")
+
+        // Labs — new Momo flows behind switches, all off by default (tap to toggle).
+        fun labsItem(title: String, isOn: () -> Boolean, set: (Boolean) -> Unit) {
+            var item: site.bhavishya.agent.widget.MenuItem? = null
+            item = toolsGroup.addMenuItem(
+                leadingIcon = android.R.drawable.ic_menu_preferences,
+                title = title,
+                onClick = {
+                    val next = !isOn()
+                    set(next)
+                    item?.setTrailingText(if (next) "On" else "Off")
+                    Toast.makeText(this, "$title: ${if (next) "On" else "Off"}", Toast.LENGTH_SHORT).show()
+                },
+                showDivider = true,
+            ).apply { setTrailingText(if (isOn()) "On" else "Off") }
+        }
+        labsItem("Labs · Bhejne se pehle hamesha poochho", { site.bhavishya.agent.labs.Labs.alwaysAsk() }) { site.bhavishya.agent.labs.Labs.setAlwaysAsk(it) }
+        labsItem("Labs · Autopilot (chuni hui chats)", { site.bhavishya.agent.labs.Labs.autopilot() }) { site.bhavishya.agent.labs.Labs.setAutopilot(it) }
+        labsItem("Labs · Auto-reply pe 5 sec Undo", { site.bhavishya.agent.labs.Labs.undo() }) { site.bhavishya.agent.labs.Labs.setUndo(it) }
 
         toolsGroup.addMenuItem(
             leadingIcon = android.R.drawable.ic_menu_manage,
@@ -720,12 +849,12 @@ class SettingsActivity : BaseActivity() {
         }
 
         val tokenLabel = android.widget.TextView(this).apply {
-            text = "Max tokens per task"
+            text = getString(R.string.set_budget_tokens)
             setTextColor(getColor(R.color.colorTextPrimary))
         }
         layout.addView(tokenLabel)
 
-        val tokenOptions = arrayOf("Unlimited", "10K", "50K", "100K", "200K", "250K", "500K")
+        val tokenOptions = arrayOf(getString(R.string.set_budget_none), "10K", "50K", "100K", "200K", "250K", "500K")
         val tokenValues = arrayOf<Int?>(null, 10_000, 50_000, 100_000, 200_000, 250_000, 500_000)
         val selectedTokenIndex = when (currentTokens) {
             null -> 0
@@ -743,23 +872,23 @@ class SettingsActivity : BaseActivity() {
         layout.addView(tokenSpinner)
 
         val costLabel = android.widget.TextView(this).apply {
-            text = "\nMax cost per task (USD)"
+            text = "\n" + getString(R.string.set_budget_cost)
             setTextColor(getColor(R.color.colorTextPrimary))
         }
         layout.addView(costLabel)
 
         val costInput = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = "Blank = no cost cap"
+            hint = getString(R.string.set_budget_blank)
             setText(currentCost?.let { String.format("%.2f", it) } ?: "")
             setTextColor(getColor(R.color.colorTextPrimary))
         }
         layout.addView(costInput)
 
         android.app.AlertDialog.Builder(this)
-            .setTitle("Task Budget")
+            .setTitle(getString(R.string.set_budget))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
+            .setPositiveButton(getString(R.string.common_save)) { _, _ ->
                 val newTokens = tokenValues[tokenSpinner.selectedItemPosition]
                 val newCost = costInput.text.toString().trim().toDoubleOrNull()
 
@@ -772,11 +901,21 @@ class SettingsActivity : BaseActivity() {
                     else -> site.bhavishya.agent.agent.TaskBudget.saveMaxCost(newCost)
                 }
 
-                val summary = site.bhavishya.agent.agent.TaskBudget.describeCurrentBudget()
-                Toast.makeText(this, "Budget: $summary", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.set_budget) + ": " + budgetLabel(), Toast.LENGTH_SHORT).show()
                 recreate()
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(getString(R.string.common_cancel), null)
             .show()
+    }
+
+    /** "Task limit" row: "No limit", or the token and cost caps in short. */
+    private fun budgetLabel(): String {
+        val tokens = site.bhavishya.agent.agent.TaskBudget.getConfiguredMaxTokens()
+        val cost = site.bhavishya.agent.agent.TaskBudget.getConfiguredMaxCost()
+        val parts = listOfNotNull(
+            tokens?.let { site.bhavishya.agent.agent.ModelPricing.formatTokens(it) },
+            cost?.let { String.format(java.util.Locale.US, "$%.2f", it) },
+        )
+        return if (parts.isEmpty()) getString(R.string.set_budget_none) else parts.joinToString(" · ")
     }
 }

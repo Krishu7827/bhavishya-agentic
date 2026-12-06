@@ -1,0 +1,658 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
+<!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Common -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_save">Save</string>
+    <string name="common_close">Close</string>
+    <string name="common_back">Back</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_turn_on">Turn on</string>
+    <string name="common_on">On</string>
+    <string name="common_off">Off</string>
+    <string name="common_copy">Copy</string>
+    <string name="common_copied">Copied</string>
+    <string name="common_share">Share</string>
+    <string name="common_undo">Undo</string>
+    <string name="common_not_now">Not now</string>
+    <string name="common_allow">Allow</string>
+    <string name="common_allowed">Allowed</string>
+    <string name="common_done">Done</string>
+    <string name="common_stop">Stop</string>
+    <string name="common_start">Start</string>
+    <string name="common_rename">Rename</string>
+    <string name="common_no_share_app">No app to share with</string>
+    <string name="err_generic">Please try again.</string>
+    <string name="err_network">Check your internet and try again.</string>
+
+    <!-- Splash -->
+    <string name="splash_tagline">Your phone companion</string>
+
+    <!-- Pehli baar -->
+    <string name="intro_hello">Hi, I\'m %1$s.</string>
+    <string name="intro_body">I take care of tasks on your phone.</string>
+    <string name="intro_lang">Choose a language</string>
+    <string name="intro_name">What should I be called?</string>
+    <string name="intro_start">Get started</string>
+    <string name="intro_perm_note">Next, I\'ll ask for a few permissions.</string>
+    <string name="lang_hinglish">Hinglish</string>
+    <string name="lang_hindi">हिंदी</string>
+    <string name="lang_english">English</string>
+
+    <!-- Sign in -->
+    <string name="auth_body">Messages, reminders, bills — I\'ll handle them.</string>
+    <string name="auth_google">Continue with Google</string>
+    <string name="auth_wait">Please wait…</string>
+    <string name="auth_checking">Checking your account…</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_signing_out">Signing out…</string>
+    <string name="auth_welcome">Welcome, %1$s!</string>
+    <string name="auth_terms">By signing in, you agree to the Terms and Privacy Policy.</string>
+
+    <!-- Ijazat -->
+    <string name="perm_title">A few permissions</string>
+    <string name="perm_body">Allow each once, then come back.</string>
+    <string name="perm_count">%1$s of %2$s allowed</string>
+    <string name="perm_allow_next">Allow %1$s</string>
+    <string name="perm_access">Screen access</string>
+    <string name="perm_access_desc">Reads and taps. Off in payment apps.</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="perm_notif_desc">Progress, reminders and plan updates.</string>
+    <string name="perm_listener">Message access</string>
+    <string name="perm_listener_desc">Reads incoming messages for auto-reply.</string>
+    <string name="perm_overlay">Show over apps</string>
+    <string name="perm_overlay_desc">For the notch and %1$s during tasks.</string>
+    <string name="perm_bg">Run in background</string>
+    <string name="perm_bg_desc">Keeps tasks running with the screen off.</string>
+    <string name="perm_files">Files</string>
+    <string name="perm_files_desc">To send files you ask for.</string>
+    <string name="perm_mic">Microphone</string>
+    <string name="perm_mic_desc">Used only while you speak.</string>
+    <string name="perm_all_set">All set. %1$s is ready.</string>
+
+    <!-- Header -->
+    <string name="header_menu">Menu</string>
+    <string name="header_profile">Plan and settings</string>
+    <string name="status_thinking">Thinking…</string>
+    <string name="status_slow">Taking a little longer…</string>
+    <string name="status_hot">Still working on it</string>
+    <string name="status_done">Done</string>
+    <string name="status_error">Something went wrong. Tap to see.</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_listening">Listening…</string>
+    <string name="status_working">Working on your phone…</string>
+    <string name="status_autoreply">%1$s auto-replies on</string>
+    <string name="status_pick_model">Choose a cloud model first</string>
+
+    <!-- Baat -->
+    <string name="greet_morning">Good morning</string>
+    <string name="greet_day">Hello</string>
+    <string name="greet_evening">Good evening</string>
+    <string name="greet_night">Up late?</string>
+    <string name="chat_empty_body">Type or speak. I\'ll do the rest.</string>
+    <string name="composer_hint">Ask %1$s anything…</string>
+    <string name="composer_stop">Stop task</string>
+    <string name="composer_send">Send</string>
+    <string name="composer_voice">Speak</string>
+    <string name="composer_replying">Replying</string>
+    <string name="composer_reply_remove">Remove reply</string>
+    <string name="chat_scroll_down">Go to latest</string>
+    <string name="steps_running">Working on it</string>
+    <string name="steps_done">Done in %1$s steps</string>
+    <string name="steps_starting">Starting…</string>
+    <string name="steps_show">Show steps</string>
+    <string name="steps_hide">Hide steps</string>
+    <string name="msg_reply">Reply</string>
+    <string name="msg_edit">Edit and resend</string>
+    <string name="msg_select">Select text</string>
+    <string name="select_title">Select text</string>
+    <string name="code_copy">Copy code</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="download_title">Downloading the on-device model</string>
+    <string name="download_once">This happens only once.</string>
+    <string name="task_cancelled">Task cancelled.</string>
+    <string name="task_blocked">A system popup blocked the task.</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_tap_1">Hehe!</string>
+    <string name="momo_tickle_1">Hehe, that tickles!</string>
+    <string name="momo_tickle_2">Stop, I\'m ticklish!</string>
+    <string name="momo_tickle_3">Haha, okay okay!</string>
+    <string name="momo_pet_1">That\'s nice.</string>
+    <string name="momo_pet_2">A little more?</string>
+    <string name="momo_pet_3">So relaxing.</string>
+    <string name="momo_dizzy_1">Whoa, I\'m dizzy!</string>
+    <string name="momo_dizzy_2">Everything\'s spinning!</string>
+    <string name="momo_held_1">Whoa!</string>
+    <string name="momo_land_soft">Oof!</string>
+    <string name="momo_angry_1">Hey! Careful!</string>
+    <string name="momo_angry_2">That hurt!</string>
+    <string name="momo_angry_3">Not cool!</string>
+    <string name="momo_forgive">Hmm… fine.</string>
+    <string name="momo_sulk">Not talking to you.</string>
+    <string name="momo_sulk_tap">Hmph.</string>
+    <string name="momo_sulk_end">Okay… we\'re good.</string>
+    <string name="momo_forgiven">Okay, forgiven!</string>
+    <string name="momo_wake_1">Oh, you\'re back!</string>
+    <string name="momo_wake_2">I was napping.</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_slow_1">Taking a bit longer</string>
+    <string name="momo_slow_2">This app is slow</string>
+    <string name="momo_hot_1">Still on it</string>
+    <string name="momo_hot_2">Almost there</string>
+    <string name="momo_phew">That\'s done</string>
+    <string name="momo_found">Found it!</string>
+    <string name="momo_confused">Hmm, checking again</string>
+    <string name="momo_done">Done!</string>
+    <string name="momo_dropped">Okay, left it</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_1">Slow app. Tea break?</string>
+    <string name="momo_masti_2">Me warm, tea warm</string>
+    <string name="momo_masti_3">Tapping as fast as I can</string>
+    <string name="momo_masti_4">Good things take time</string>
+
+    <!-- Momo · idea -->
+    <string name="idea_yes">Do it</string>
+    <string name="idea_try">Try it</string>
+    <string name="idea_later">Later</string>
+    <string name="idea_ok">Okay</string>
+    <string name="idea_see">Show me</string>
+    <string name="idea_unread">%1$s sent %2$s messages. Reply?</string>
+    <string name="idea_autoreply">Busy? I can reply to chats.</string>
+    <string name="idea_send">I can send WhatsApp messages.</string>
+    <string name="idea_alarm">Set an alarm for 7 tomorrow?</string>
+    <string name="idea_food">Dinner time. Order food?</string>
+    <string name="idea_news">Today\'s news in 5 points?</string>
+    <string name="idea_weather">Want today\'s weather?</string>
+    <string name="idea_missed">Catch up on what you missed?</string>
+    <string name="idea_daily">I can do a task every day.</string>
+    <string name="idea_notch">Want me in every app?</string>
+    <string name="idea_hey">Say \"Hey Bhavishya\" to wake me.</string>
+    <string name="idea_shake">Shake the phone to talk.</string>
+    <string name="trick_pet">Hold me. I like it.</string>
+    <string name="trick_tickle">Rub me. I\'m ticklish.</string>
+    <string name="trick_move">During a task, drag me anywhere.</string>
+    <string name="fill_send">Tell Mom I\'ll be home by 8</string>
+    <string name="fill_autoreply">Reply to my chats while I\'m busy</string>
+    <string name="fill_alarm">Set an alarm for 7 am tomorrow</string>
+
+    <!-- Drawer -->
+    <string name="drawer_new_chat">New chat</string>
+    <string name="drawer_tasks">Tasks · %1$s running</string>
+    <string name="drawer_search">Search chats</string>
+    <string name="drawer_search_clear">Clear search</string>
+    <string name="drawer_empty">No chats yet</string>
+    <string name="drawer_no_match">No chats match \"%1$s\"</string>
+    <string name="drawer_today">Today</string>
+    <string name="drawer_yesterday">Yesterday</string>
+    <string name="drawer_week">Last 7 days</string>
+    <string name="drawer_older">Older</string>
+    <string name="drawer_delete_title">Delete this chat?</string>
+    <string name="drawer_delete_body">\"%1$s\" will be deleted for good.</string>
+    <string name="drawer_rename_field">New name</string>
+
+    <!-- Kaam -->
+    <string name="kaam_title">Tasks</string>
+    <string name="kaam_now">Now</string>
+    <string name="kaam_running">A task is running</string>
+    <string name="kaam_open_chat">View in chat</string>
+    <string name="kaam_idle">Nothing running. Just ask in chat.</string>
+    <string name="kaam_ongoing">Ongoing</string>
+    <string name="kaam_ongoing_empty">Add an auto-reply or a daily task.</string>
+    <string name="kaam_swipe_hint">Swipe left to stop one.</string>
+    <string name="kaam_add_daily">Daily task</string>
+    <string name="kaam_add_autoreply">Auto-reply</string>
+    <string name="kaam_reply_to">Reply to %1$s</string>
+    <string name="kaam_autoreply_off">Auto-reply off for %1$s</string>
+    <string name="kaam_removed">\"%1$s\" removed</string>
+    <string name="kaam_added">Added · %1$s</string>
+    <string name="sched_title">Add a daily task</string>
+    <string name="sched_what">What should I do?</string>
+    <string name="sched_what_hint">e.g. Send Mom good morning</string>
+    <string name="sched_when">When?</string>
+    <string name="sched_repeat">How often?</string>
+    <string name="sched_daily">Every day</string>
+    <string name="sched_weekdays">Weekdays</string>
+    <string name="sched_weekly">Weekly</string>
+    <string name="sched_once">Once</string>
+    <string name="sched_add">Add</string>
+    <string name="sched_run_now">Run now</string>
+
+    <!-- Auto-reply -->
+    <string name="ar_title">Reply for me</string>
+    <string name="ar_sub">When someone texts, %1$s replies.</string>
+    <string name="ar_app">Which app?</string>
+    <string name="ar_who">Who?</string>
+    <string name="ar_who_count">Who? · %1$s picked</string>
+    <string name="ar_search">Search name or number</string>
+    <string name="ar_add_typed">Add \"%1$s\"</string>
+    <string name="ar_unknown">Unknown numbers</string>
+    <string name="ar_unknown_sub">Numbers not in contacts</string>
+    <string name="ar_contacts">Show phone contacts</string>
+    <string name="ar_contacts_sub">Needs contacts permission</string>
+    <string name="ar_empty">People who text you on %1$s appear here.</string>
+    <string name="ar_more">Search to find more people.</string>
+    <string name="ar_tone">Tone</string>
+    <string name="ar_tone_casual">Friendly</string>
+    <string name="ar_tone_formal">Formal</string>
+    <string name="ar_tone_funny">Playful</string>
+    <string name="ar_start_n">Start for %1$s</string>
+    <string name="ar_footer">Manage it anytime in Tasks.</string>
+    <string name="ar_change_tone">Change tone</string>
+    <string name="ar_selected">Selected</string>
+
+    <!-- Message bhejo -->
+    <string name="sm_title">Send a message</string>
+    <string name="sm_sub">%1$s opens the app and sends it.</string>
+    <string name="sm_to">To</string>
+    <string name="sm_to_hint">Name or number</string>
+    <string name="sm_msg">Message</string>
+    <string name="sm_msg_hint">e.g. I\'ll be there in 10 minutes</string>
+    <string name="sm_send">Send</string>
+    <string name="sm_tip">Next time, just type it in chat.</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_plan_line">Free plan · today\'s use</string>
+    <string name="tum_change_plan">Change plan</string>
+    <string name="tum_level">%1$s\'s activity</string>
+    <string name="level_calm">Calm</string>
+    <string name="level_normal">Normal</string>
+    <string name="level_playful">Playful</string>
+    <string name="level_calm_help">Progress only. No sounds.</string>
+    <string name="level_normal_help">A little fun, soft sounds.</string>
+    <string name="level_playful_help">All the fun. 3 ideas a day.</string>
+    <string name="level_custom_help">Custom settings</string>
+    <string name="tum_custom">Customize</string>
+    <string name="sw_bubbles">Speech bubbles</string>
+    <string name="sw_fun">Fun lines</string>
+    <string name="sw_sounds">Sounds</string>
+    <string name="sw_ideas">Ideas</string>
+    <string name="tum_position">Position on screen</string>
+    <string name="pos_br">Bottom right</string>
+    <string name="pos_bl">Bottom left</string>
+    <string name="pos_mr">Middle right</string>
+    <string name="pos_ml">Middle left</string>
+    <string name="pos_help">Or drag %1$s during a task.</string>
+    <string name="tum_moods">Preview moods</string>
+    <string name="tum_moods_play">Play</string>
+    <string name="tum_app">App</string>
+    <string name="tum_theme">Theme</string>
+    <string name="tum_language">Language</string>
+    <string name="tum_notch">Notch</string>
+    <string name="tum_all_settings">All settings</string>
+    <string name="theme_sunrise">Sunrise</string>
+    <string name="theme_sage">Sage</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_noir">Noir</string>
+
+    <!-- Settings -->
+    <string name="set_title">Settings</string>
+    <string name="set_assistant">Your assistant</string>
+    <string name="set_name_title">Assistant\'s name</string>
+    <string name="set_voice">Voice replies</string>
+    <string name="set_voice_value">Android voice</string>
+    <string name="set_hey">\"Hey Bhavishya\"</string>
+    <string name="set_hey_sub">Wake %1$s with your voice.</string>
+    <string name="set_shake">Shake to talk</string>
+    <string name="set_shake_na">Not on this phone</string>
+    <string name="set_notch">Notch everywhere</string>
+    <string name="set_notch_sub">Talk from anywhere, see tasks.</string>
+    <string name="set_work">Working style</string>
+    <string name="set_instructions">Standing instructions</string>
+    <string name="set_instructions_empty">Not set</string>
+    <string name="set_instructions_hint">e.g. Always ask before paying.</string>
+    <string name="set_budget">Task limit</string>
+    <string name="set_budget_tokens">Max tokens per task</string>
+    <string name="set_budget_cost">Max cost per task (USD)</string>
+    <string name="set_budget_none">No limit</string>
+    <string name="set_budget_blank">Leave blank for no limit.</string>
+    <string name="set_perms">Permissions</string>
+    <string name="settings_perm_count">%1$s/%2$s on</string>
+    <string name="set_connections">Connections</string>
+    <string name="set_telegram">Telegram bot</string>
+    <string name="set_connected">Connected</string>
+    <string name="set_connect">Connect</string>
+    <string name="set_lan">Wi‑Fi setup</string>
+    <string name="set_automation">Tasker and MacroDroid</string>
+    <string name="set_automation_sub">Only for apps you trust.</string>
+    <string name="automation_title">Let outside apps start tasks?</string>
+    <string name="automation_body">Apps like Tasker could start tasks. Turn on only if you control them.</string>
+    <string name="automation_on">Outside apps can start tasks</string>
+    <string name="automation_off">Outside apps turned off</string>
+    <string name="set_labs">Labs</string>
+    <string name="labs_ask">Ask before sending</string>
+    <string name="labs_ask_sub">Every message, call and file.</string>
+    <string name="labs_autopilot">Autopilot</string>
+    <string name="labs_autopilot_sub">Adds \"Don\'t ask again\" for a chat.</string>
+    <string name="labs_undo">5-second undo</string>
+    <string name="labs_undo_sub">A short pause before auto-replies.</string>
+    <string name="set_more">More</string>
+    <string name="set_invite">Invite a friend</string>
+    <string name="set_invite_sub">You both get extra AI.</string>
+    <string name="set_help">Help and website</string>
+    <string name="set_help_fail">Couldn\'t open the site. Visit %1$s.</string>
+    <string name="set_signout">Sign out</string>
+    <string name="set_signout_title">Sign out?</string>
+    <string name="set_signout_body">Your chats stay safe in this account.</string>
+    <string name="set_signed_out">Signed out</string>
+    <string name="set_not_signed_in">Not signed in</string>
+    <string name="usage_today">Today\'s AI use</string>
+    <string name="set_plans">Plans and usage</string>
+    <string name="set_version">Bhavishya %1$s</string>
+
+    <!-- Notch -->
+    <string name="notch_idle">Talk to %1$s</string>
+    <string name="notch_working">Working on it</string>
+    <string name="notch_on_it">On it · %1$s</string>
+    <string name="notch_got_it">Got it · %1$s</string>
+    <string name="notch_done">Done</string>
+    <string name="notch_error">Something went wrong.</string>
+    <string name="notch_stopped">Stopped</string>
+    <string name="notch_stopped_new">Stopped. Tap mic for more.</string>
+    <string name="notch_stopping">Stopping…</string>
+    <string name="notch_listen_task">Listening… say a task</string>
+    <string name="notch_listen_answer">Listening… say your answer</string>
+    <string name="notch_mic_answer">Tap the mic to answer</string>
+    <string name="notch_mic_reply">Tap the mic to reply</string>
+    <string name="notch_continuing">Continuing</string>
+    <string name="notch_prefix_ask">Question ·</string>
+    <string name="notch_prefix_pay">Payment ·</string>
+    <string name="notch_prefix_done">Done ·</string>
+    <string name="notch_pay_title">Payment page is open</string>
+    <string name="notch_pay_sub">Tap Pay yourself.</string>
+    <string name="notch_pay_safety">%1$s never taps Pay or sees your PIN.</string>
+    <string name="notch_pay_yes">OK, I\'ll pay</string>
+    <string name="notch_open_chat">Open chat</string>
+    <string name="notch_on_toast">Notch on. Shows outside the app.</string>
+    <string name="notch_need_overlay">Allow \"Show over apps\" first.</string>
+    <string name="notch_access_off">Screen access is off</string>
+    <string name="notch_access_off_body">Paused for a payment app. Turn on again?</string>
+    <string name="notch_speak">Speak a task</string>
+    <string name="notch_busy">A task is running</string>
+    <string name="notch_busy_body">Stop it first, then try again.</string>
+    <string name="notch_mic_fail">Couldn\'t open the mic.</string>
+    <string name="notch_not_heard">Didn\'t catch that. Tap mic again.</string>
+    <string name="notch_mic_off">Microphone is off</string>
+    <string name="notch_mic_off_body">Allow it once to speak tasks here.</string>
+    <string name="notch_mic_allow">Allow microphone</string>
+    <string name="notch_already">Task already running. Stop it first.</string>
+    <string name="notch_start_fail">Couldn\'t start the task.</string>
+    <string name="notch_access_needed">Turn on screen access</string>
+    <string name="notch_access_needed_body">I\'ll start \"%1$s\" once it\'s on.</string>
+    <string name="notch_access_still_off">Screen access is still off.</string>
+    <string name="notch_stop_fail">Couldn\'t stop. Tap ■ again.</string>
+
+    <!-- Labs card -->
+    <string name="labs_confirm_msg">Send to %1$s? \"%2$s\"</string>
+    <string name="labs_confirm_call">Call %1$s?</string>
+    <string name="labs_confirm_file">Send this file? %1$s</string>
+    <string name="labs_yes">Yes</string>
+    <string name="labs_yes_always">Yes, always</string>
+    <string name="labs_no">Don\'t</string>
+    <string name="labs_undo_toast">Sending to %1$s: \"%2$s\"</string>
+
+    <!-- Premium -->
+    <string name="plans_title">Premium</string>
+    <string name="plans_hero">Bhavishya Premium</string>
+    <string name="plans_hero_sub">More tasks, longer replies, new features first.</string>
+    <string name="plans_trust">Secure payment by Razorpay · Cancel anytime · Full refund within 7 days</string>
+    <string name="plans_loading">Loading plans…</string>
+    <string name="plans_sign_in">Sign in to manage your plan.</string>
+    <string name="plans_load_fail">Couldn\'t load plans</string>
+    <string name="plans_sign_in_buy">Sign in to finish your purchase.</string>
+    <string name="plans_confirming">Confirming your payment…</string>
+    <string name="plans_paid">Payment received</string>
+    <string name="plans_paid_body">Activating your plan. It updates here in a minute. Don\'t pay again.</string>
+    <string name="plans_not_done">Payment not completed</string>
+    <string name="plans_not_done_body">No money was taken. You can try again.</string>
+    <string name="plans_checkout_cancelled">Checkout cancelled</string>
+    <string name="plans_upgraded">Upgraded to %1$s</string>
+    <string name="plans_upgraded_body">%1$s is active now. Unused days of your old plan are refunded to your original payment method.</string>
+    <string name="plans_welcome">Welcome to %1$s</string>
+    <string name="plans_welcome_body">Active until %1$s.</string>
+    <string name="plans_upgrade_q">Upgrade to %1$s?</string>
+    <string name="plans_upgrade_body">You pay %1$s%2$s now and %3$s starts right away. Unused days of %4$s are refunded automatically.</string>
+    <string name="plans_continue_pay">Continue to payment</string>
+    <string name="plans_on_plan">You\'re on %1$s</string>
+    <string name="plans_switch_after">To switch to %1$s, turn off auto-renew and choose it after %2$s.</string>
+    <string name="plans_preparing">Preparing checkout…</string>
+    <string name="plans_no_browser">No browser found</string>
+    <string name="plans_no_browser_body">Install or turn on a browser to pay.</string>
+    <string name="plans_checkout_fail">Couldn\'t start checkout</string>
+    <string name="plans_retry_refund_q">Retry refund?</string>
+    <string name="plans_retry_refund_body">Your plan was cancelled, but the refund failed. Try again now?</string>
+    <string name="plans_retry_refund">Retry refund</string>
+    <string name="plans_cancel_refund_opt">Cancel now and refund %1$s (access ends now)</string>
+    <string name="plans_cancel_end_opt">Cancel at period end (access until %1$s)</string>
+    <string name="plans_cancel_q">Cancel %1$s?</string>
+    <string name="plans_keep">Keep my plan</string>
+    <string name="plans_cancel_body">Your plan won\'t renew. Access continues until %1$s.</string>
+    <string name="plans_cancel_sub">Cancel subscription</string>
+    <string name="plans_cancelling_refund">Cancelling and refunding…</string>
+    <string name="plans_cancelling">Cancelling…</string>
+    <string name="plans_cancelled">Subscription cancelled</string>
+    <string name="plans_refund_started">Refund started. It usually arrives in 5–7 working days.</string>
+    <string name="plans_access_until">Premium access until %1$s.</string>
+    <string name="plans_wont_renew">Your plan won\'t renew.</string>
+    <string name="plans_cancel_fail">Couldn\'t cancel</string>
+    <string name="plans_trial_starting">Starting your free trial…</string>
+    <string name="plans_trial_started">Free trial started</string>
+    <string name="plans_trial_until">Premium until %1$s.</string>
+    <string name="plans_trial_fail">Couldn\'t start the free trial</string>
+    <string name="plans_top">You\'re on the top plan. Thank you!</string>
+    <string name="plans_choose">Choose a plan</string>
+    <string name="plans_more">Want more?</string>
+    <string name="plans_trial_ends">Trial ends %1$s</string>
+    <string name="plans_retrying">Payment retrying · access until %1$s</string>
+    <string name="plans_no_renew">Won\'t renew · access until %1$s</string>
+    <string name="plans_renews">Renews on %1$s</string>
+    <string name="plans_none">No active plan</string>
+    <string name="plans_refund_avail">Full refund of %1$s available until %2$s</string>
+    <string name="plans_refund_pending">Your refund hasn\'t gone through yet.</string>
+    <string name="plans_cancel_with_refund">Cancel now with refund</string>
+    <string name="plans_reset_in">Resets at midnight (in %1$s)</string>
+    <string name="plans_reset">Resets at midnight</string>
+    <string name="plans_limit_hit">Today\'s limit reached · %1$s</string>
+    <string name="plans_bigger">Get a bigger plan for more.</string>
+    <string name="plans_badge_yours">YOUR PLAN</string>
+    <string name="plans_badge_popular">MOST POPULAR</string>
+    <string name="plans_per">per %1$s</string>
+    <string name="plans_current">Your current plan</string>
+    <string name="plans_after_end">Available after your plan ends</string>
+    <string name="plans_get">Get %1$s</string>
+    <string name="plans_switch">Switch to %1$s</string>
+    <string name="plans_monthly_eq">≈ %1$s/month</string>
+    <string name="plans_try_free">Try Premium free</string>
+    <string name="plans_trial_active">Trial active</string>
+    <string name="plans_trial_used">Free trial already used</string>
+    <string name="plans_start_trial">Start free trial</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_title">Hey Bhavishya</string>
+    <string name="hb_head">Wake with your voice</string>
+    <string name="hb_sub">Say \"Hey Bhavishya\" and the mic opens.</string>
+    <string name="hb_needs_mic">Needs microphone permission.</string>
+    <string name="hb_sensitivity">Sensitivity</string>
+    <string name="hb_strict">Strict · fewer false wakes</string>
+    <string name="hb_balanced">Balanced (recommended)</string>
+    <string name="hb_sensitive">Sensitive · may wake in noise</string>
+    <string name="hb_try">Try it</string>
+    <string name="hb_try_sub">Tap Start, then say \"Hey Bhavishya\".</string>
+    <string name="hb_start">Start test</string>
+    <string name="hb_stop">Stop test</string>
+    <string name="hb_privacy_1">Works offline. Audio is never recorded or sent.</string>
+    <string name="hb_privacy_2">Listens only when unlocked. Pauses in calls and tasks.</string>
+    <string name="hb_privacy_3">After a restart, open Bhavishya once.</string>
+
+    <!-- Momo · kaam -->
+    <string name="momo_ask_up">Quick question up top</string>
+    <string name="momo_pay_you">Tap Pay yourself</string>
+    <string name="momo_listening">Listening</string>
+    <string name="momo_done_2">All done!</string>
+    <string name="momo_error_1">Oops, that didn\'t work</string>
+    <string name="momo_error_2">Got stuck, sorry</string>
+    <string name="momo_stopped">Okay, stopped</string>
+
+    <!-- Momo · touch -->
+    <string name="momo_hint_tap">Tap me, I\'ll come closer</string>
+    <string name="momo_tap_near_1">Hi! Still working</string>
+    <string name="momo_tap_near_2">Yes? Almost there</string>
+    <string name="momo_moved">Comfy here</string>
+
+    <!-- Momo · masti -->
+    <string name="momo_masti_5">Hands off, I\'m driving</string>
+
+    <!-- Notch -->
+    <string name="notch_hint_mic">Tap mic for the next task</string>
+
+    <!-- Tum sheet -->
+    <string name="tum_you">You</string>
+
+    <!-- Momo · idea -->
+    <string name="fill_unread">Read %1$s\'s messages on %2$s and reply</string>
+    <string name="fill_news">Give me today\'s top news in 5 short points</string>
+    <string name="fill_weather">What\'s the weather today and tomorrow?</string>
+    <string name="fill_food">Show top-rated restaurants open near me</string>
+    <string name="fill_missed">Summarize my important notifications</string>
+
+    <!-- Notch -->
+    <string name="notch_voice_offline">No internet for voice</string>
+    <string name="notch_mic_busy">Mic is busy. Try again.</string>
+    <string name="notch_voice_failed">Voice didn\'t work. Tap mic again.</string>
+    <string name="notch_voice_na">Voice isn\'t available on this phone</string>
+
+    <!-- Premium -->
+    <string name="plans_chip_trial">TRIAL</string>
+    <string name="plans_chip_active">ACTIVE</string>
+    <string name="plans_your_plan">your plan</string>
+    <string name="plans_period_end">the end of this period</string>
+
+    <!-- Hey Bhavishya -->
+    <string name="hb_heard">Heard %1$s×</string>
+
+    <!-- Baat -->
+    <string name="task_need_access">Turn on screen access to run tasks</string>
+    <string name="task_access_not_connected">Screen access isn\'t connected. Turn it off and on.</string>
+    <string name="task_access_no_connect">Screen access didn\'t connect</string>
+    <string name="task_access_dropped">Screen access stopped. Turn it on again.</string>
+
+    <!-- Shake -->
+    <string name="shake_intro">Flick the phone to turn the mic on, flick again to stop. Never works while the screen is off or locked.</string>
+    <string name="shake_no_sensor">This phone has no motion sensor, so shake to talk can\'t work.</string>
+    <string name="shake_enable">Turn on shake to talk</string>
+    <string name="shake_on_toast">Shake to talk is on</string>
+    <string name="shake_off_toast">Shake to talk is off</string>
+    <string name="shake_background">Also on home screen and other apps</string>
+    <string name="shake_background_sub">Shows a small notification while it listens.</string>
+    <string name="shake_vibrate">Vibrate on shake</string>
+    <string name="shake_sensitivity">Sensitivity · %1$s of %2$s (right = lighter flick)</string>
+    <string name="shake_test">Test shake</string>
+    <string name="shake_allow_overlay">Allow showing over apps</string>
+    <string name="shake_battery">Keep it running (battery)</string>
+    <string name="shake_testing">Shake now… (10 sec, mic stays off)</string>
+    <string name="shake_detected">Shake detected ✓ (%1$s)</string>
+    <string name="shake_test_done">Test done: %1$s shakes detected.</string>
+    <string name="shake_test_none">No shake detected. Move the slider right and try again.</string>
+    <string name="shake_mic_listening">Mic: listening</string>
+    <string name="shake_mic_off">Mic: off</string>
+    <string name="shake_perm_mic_ok">Microphone: allowed</string>
+    <string name="shake_perm_mic_no">Microphone: not allowed (needed to hear you)</string>
+    <string name="shake_perm_ov_ok">Show over apps: allowed</string>
+    <string name="shake_perm_ov_no">Show over apps: not allowed (needed for the notch mic)</string>
+
+    <!-- Voice -->
+    <string name="vs_head">Natural voice replies (optional)</string>
+    <string name="vs_body">Add your own Gemini (Google AI Studio) or ElevenLabs key and Bhavishya speaks with it while it works. Your key stays encrypted on this phone and goes only to that provider; usage counts on your account. Without a key, the phone\'s voice is used.</string>
+    <string name="vs_test_phone">Test phone voice</string>
+    <string name="vs_on">%1$s voice is on ✓</string>
+    <string name="vs_key_line">Key %1$s · %2$s voice</string>
+    <string name="vs_play">Play sample</string>
+    <string name="vs_remove_key">Remove key</string>
+    <string name="vs_other_key">Use a different key</string>
+    <string name="vs_other_key_sub">Saving a new key replaces the current one.</string>
+    <string name="vs_checking">Checking key with %1$s…</string>
+    <string name="vs_check_hint">The key is checked as soon as you paste it.</string>
+    <string name="vs_test_save">Test &amp; save</string>
+    <string name="vs_dh_title">DhVaani voice (optional, experimental)</string>
+    <string name="vs_dh_in_use">In use. If it fails, the phone\'s voice is used.</string>
+    <string name="vs_dh_about">Runs on this phone. Needs about 177 MB and a short recording of your voice.</string>
+    <string name="vs_dh_downloading">Downloading…</string>
+    <string name="vs_dh_download">Download (about 177 MB)</string>
+    <string name="vs_dh_stop_rec">Stop recording</string>
+    <string name="vs_dh_rec_again">Record my voice again</string>
+    <string name="vs_dh_rec">Record my voice</string>
+    <string name="vs_dh_use_phone">Use phone voice instead</string>
+    <string name="vs_dh_use">Use DhVaani</string>
+    <string name="vs_dh_delete">Delete DhVaani files</string>
+    <string name="vs_dh_starting">Starting download… keep this screen open.</string>
+    <string name="vs_dh_downloaded">Downloaded. Now record your voice.</string>
+    <string name="vs_dh_need_mic">Allow the microphone, then tap Record again.</string>
+    <string name="vs_dh_recording">Recording… read the sentence above, then tap Stop.</string>
+    <string name="vs_dh_rec_fail">Couldn\'t record (%1$s).</string>
+    <string name="vs_dh_saved">Voice saved.</string>
+    <string name="vs_paste_first">Paste your key first.</string>
+    <string name="vs_key_ok">%1$s key works and is saved. You should hear Bhavishya now.</string>
+    <string name="vs_key_bad">%1$s The key was not saved.</string>
+    <string name="vs_remove_q">Remove voice key?</string>
+    <string name="vs_remove_body">Your key is deleted from this phone and replies use the phone\'s voice.</string>
+    <string name="vs_keep">Keep</string>
+    <string name="vs_removed">Key removed.</string>
+
+    <!-- Referral -->
+    <string name="ref_title_welcome">Welcome to Bhavishya</string>
+    <string name="ref_head">Invite friends, both get more AI</string>
+    <string name="ref_body">When a friend signs up with your code, you both get about %1$s extra tasks a day (%2$s tokens) for %3$s days. Each friend adds %3$s more days.</string>
+    <string name="ref_your_code">Your code</string>
+    <string name="ref_code_cd">Your referral code %1$s</string>
+    <string name="ref_joined_0">No friends have joined yet.</string>
+    <string name="ref_joined_1">1 friend joined with your code.</string>
+    <string name="ref_joined_n">%1$s friends joined with your code.</string>
+    <string name="ref_bonus">Bonus until %1$s: +%2$s tokens a day.</string>
+    <string name="ref_no_bonus">No bonus right now.</string>
+    <string name="ref_have_code">Got a friend\'s code?</string>
+    <string name="ref_enter_by">Enter it by %1$s. You can use one code.</string>
+    <string name="ref_hint">e.g. ABC2345</string>
+    <string name="ref_apply">Apply code</string>
+    <string name="ref_joined_self">You joined with a friend\'s code. ✓</string>
+    <string name="ref_enter">Enter your friend\'s code.</string>
+    <string name="ref_own">That\'s your own code. Enter a friend\'s.</string>
+    <string name="ref_applied_body">You and your friend both get +%1$s tokens a day until %2$s.</string>
+    <string name="ref_applied">Code applied</string>
+    <string name="ref_apply_fail">Couldn\'t apply code</string>
+    <string name="ref_share_msg">I use Bhavishya to get things done on my phone just by asking. Install it, sign in and enter my code %1$s in Refer &amp; earn — we both get extra AI every day for %2$s days.</string>
+    <string name="ref_share_title">Share your code</string>
+    <string name="ref_soon">soon</string>
+    <string name="ref_w_body">Enter it now and you both get extra AI every day for a week. No code? Skip — you can add one later in Settings (within 7 days).</string>
+    <string name="ref_w_hint">Friend\'s code, e.g. ABC2345</string>
+    <string name="ref_skip">Skip</string>
+
+    <!-- Notification -->
+    <string name="fg_listener_reconnecting">Message access reconnecting…</string>
+    <string name="fg_listener_off">Message access disconnected</string>
+    <string name="fg_access_reconnecting">Screen access reconnecting…</string>
+    <string name="fg_access_off">Screen access disconnected</string>
+    <string name="fg_monitoring">Watching chats in background</string>
+    <string name="fg_monitoring_one">Auto-reply on for %1$s</string>
+    <string name="sn_scheduled">Task scheduled</string>
+    <string name="sn_running">Scheduled task running</string>
+    <string name="sn_channel">Scheduled tasks</string>
+    <string name="fg_title">Bhavishya · Auto-reply</string>
+    <string name="fg_title_paused">Bhavishya · Auto-reply paused</string>
+    <string name="sn_missed">Scheduled task missed</string>
+    <string name="sn_unlock">Unlock the phone to run the task</string>
+    <string name="sn_not_started">Task didn\'t start: check screen access and sign-in</string>
+    <string name="sn_done">Scheduled task done</string>
+    <string name="sn_failed">Scheduled task failed</string>
+    <string name="sn_stopped">Scheduled task stopped</string>
+    <string name="sn_stuck">Scheduled task stuck</string>
+
+    <!-- Kaam -->
+    <string name="kaam_log">Recently done</string>
+    <string name="kaam_log_reply">Replied to %1$s</string>
+</resources>

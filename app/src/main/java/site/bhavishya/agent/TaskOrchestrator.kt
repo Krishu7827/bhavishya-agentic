@@ -135,6 +135,14 @@ class TaskOrchestrator(
             }
         }
 
+        // Simple phone commands run directly, without the model. They finish in moments, so no
+        // task notification is started for them.
+        val quick = if (isFallback) null else site.bhavishya.agent.agent.QuickCommand.parse(task)
+        if (quick != null) {
+            runQuickCommand(quick, channel, messageID)
+            return
+        }
+
         ForegroundService.updateTaskStatus(BhavishyaApplication.instance, "Preparing task...")
 
         // Tier 1: Deterministic routing
@@ -254,9 +262,13 @@ class TaskOrchestrator(
         }
 
         var floatingShown = false
+        site.bhavishya.agent.voice.TaskNarrator.reset(task) { FloatingCircleManager.showStatus(it, aloud = true) }
 
         val agentPrompt = agentPromptOverride?.takeIf { it.isNotBlank() } ?: task
         agentService.executeTask(agentPrompt, object : AgentCallback {
+            /** Model text waiting for its tool call; becomes the short status line. */
+            private var pendingThought: String? = null
+
             override fun onLoopStart(round: Int) {
                 flushRoundBuffer()
                 XLog.d(TAG, "onLoopStart: round=$round")
@@ -286,6 +298,7 @@ class TaskOrchestrator(
             override fun onContent(round: Int, content: String) {
                 if (content.isNotEmpty()) {
                     roundBuffer.append(content)
+                    pendingThought = content
                     taskEventCallback?.invoke(TaskEvent.Thinking(content))
                 }
             }
@@ -303,9 +316,18 @@ class TaskOrchestrator(
                 if (toolName.isNotEmpty()) {
                     val displayName = site.bhavishya.agent.tool.ToolRegistry.getInstance().getDisplayName(toolName)
                     taskEventCallback?.invoke(TaskEvent.ToolAction(displayName))
-                    ForegroundService.updateTaskStatus(BhavishyaApplication.instance, "$displayName...")
-                    // Update floating UI with current action
-                    FloatingCircleManager.updateRunningAction(displayName)
+                    val status = if (isFinish) null else pendingThought?.let { site.bhavishya.agent.utils.StatusSummary.from(it) }
+                    XLog.i(TAG, "status line: round=$round tool=$toolId modelTextChars=${pendingThought?.length ?: 0} status=$status")
+                    // The narrator picks what is spoken; other steps only show the model's short line.
+                    val milestone = site.bhavishya.agent.voice.TaskNarrator.lineFor(toolId, parameters, pendingThought)
+                    pendingThought = null
+                    val shown = milestone ?: status
+                    if (shown != null) {
+                        // Same text, same moment: chat, notification, notch and (milestones) voice.
+                        taskEventCallback?.invoke(TaskEvent.Progress(round, shown))
+                        ForegroundService.updateTaskStatus(BhavishyaApplication.instance, shown)
+                        FloatingCircleManager.showStatus(shown, aloud = milestone != null)
+                    }
                 }
             }
 
@@ -314,10 +336,25 @@ class TaskOrchestrator(
                 val success = result.isSuccess
                 var data = if (success) result.data else result.error
                 if (data != null && data.length > 300) data = data.substring(0, 300) + "..."
-                if (!success) XLog.e(TAG, "Tool failed: $toolName $data")
+                if (!success) {
+                    XLog.e(TAG, "Tool failed: $toolName $data")
+                    site.bhavishya.agent.voice.TaskNarrator.failureLine(toolId, result.error)?.let {
+                        taskEventCallback?.invoke(TaskEvent.Progress(round, it))
+                        FloatingCircleManager.showStatus(it, aloud = true)
+                    }
+                }
 
                 val displayName = site.bhavishya.agent.tool.ToolRegistry.getInstance().getDisplayName(toolName)
                 taskEventCallback?.invoke(TaskEvent.ToolResult(displayName, success, data ?: ""))
+
+                // Research stays visible: what was read, while the model writes the answer.
+                if (success && toolId == "web_search") {
+                    val seen = result.data.orEmpty().lineSequence().drop(1)
+                        .firstOrNull { it.length in 35..140 && !it.startsWith("http") }
+                    val line = (if (seen == null) "Page padh liya" else "Padha: $seen") + " — jawab bana raha hoon"
+                    taskEventCallback?.invoke(TaskEvent.Progress(round, line))
+                    FloatingCircleManager.showStatus(line, aloud = false)
+                }
 
                 if (toolId == "finish" && result.data?.isNotEmpty() == true) {
                     flushRoundBuffer()
@@ -430,5 +467,32 @@ class TaskOrchestrator(
                 onTaskFinished()
             }
         })
+    }
+
+    private fun runQuickCommand(
+        command: site.bhavishya.agent.agent.QuickCommand.Command, channel: Channel, messageID: String
+    ) {
+        XLog.i(TAG, "Quick command: ${command.toolName} ${command.params["action"]}")
+        Thread({
+            // Nothing here may escape: an uncaught error on this thread would close the app.
+            try {
+                val result = try {
+                    pipelineRouter.executeTool(command.toolName, command.params)
+                } catch (e: Exception) {
+                    XLog.e(TAG, "Quick command crashed: ${command.toolName}", e)
+                    site.bhavishya.agent.tool.ToolResult.error(e.message ?: "Unknown error")
+                }
+                val ok = result.isSuccess
+                val answer = if (ok) command.done(result.data.orEmpty()) else "Nahi ho paya: ${result.error ?: "unknown error"}"
+                taskEventCallback?.invoke(if (ok) TaskEvent.Completed(answer) else TaskEvent.Failed(answer))
+                ChannelManager.sendMessage(channel, answer, messageID)
+                if (ok) FloatingCircleManager.setSuccessState(answer) else FloatingCircleManager.setErrorState(answer)
+            } catch (e: Exception) {
+                XLog.e(TAG, "Quick command reply failed", e)
+            } finally {
+                releaseTask()
+                onTaskFinished()
+            }
+        }, "quick-command").start()
     }
 }

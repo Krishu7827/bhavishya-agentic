@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Momo's lines that are picked at random. Items point at strings_momo.xml, so every language follows. -->
+<resources>
+    <string-array name="momo_ov_ask"><item>@string/momo_ask_up</item></string-array>
+    <string-array name="momo_ov_pay"><item>@string/momo_pay_you</item></string-array>
+    <string-array name="momo_ov_listening"><item>@string/momo_listening</item></string-array>
+    <string-array name="momo_ov_done"><item>@string/momo_done</item><item>@string/momo_done_2</item></string-array>
+    <string-array name="momo_ov_error"><item>@string/momo_error_1</item><item>@string/momo_error_2</item></string-array>
+    <string-array name="momo_ov_stopped"><item>@string/momo_stopped</item></string-array>
+    <string-array name="momo_ov_warm"><item>@string/momo_slow_1</item><item>@string/momo_slow_2</item></string-array>
+    <string-array name="momo_ov_hot"><item>@string/momo_hot_1</item><item>@string/momo_hot_2</item></string-array>
+    <string-array name="momo_ov_fun"><item>@string/momo_masti_1</item><item>@string/momo_masti_3</item><item>@string/momo_masti_4</item><item>@string/momo_masti_5</item></string-array>
+    <string-array name="momo_ov_fun_more"><item>@string/momo_masti_2</item></string-array>
+    <string-array name="momo_ov_hint"><item>@string/momo_hint_tap</item></string-array>
+    <string-array name="momo_ov_pet"><item>@string/momo_pet_1</item><item>@string/momo_pet_2</item><item>@string/momo_pet_3</item></string-array>
+    <string-array name="momo_ov_tickle"><item>@string/momo_tickle_1</item><item>@string/momo_tickle_2</item><item>@string/momo_tickle_3</item></string-array>
+    <string-array name="momo_ov_tap"><item>@string/momo_tap_near_1</item><item>@string/momo_tap_near_2</item></string-array>
+    <string-array name="momo_ov_dizzy"><item>@string/momo_dizzy_1</item><item>@string/momo_dizzy_2</item></string-array>
+    <string-array name="momo_ov_moved"><item>@string/momo_moved</item></string-array>
+    <string-array name="momo_angry"><item>@string/momo_angry_1</item><item>@string/momo_angry_2</item><item>@string/momo_angry_3</item></string-array>
+    <string-array name="momo_wake"><item>@string/momo_wake_1</item><item>@string/momo_wake_2</item></string-array>
+</resources>

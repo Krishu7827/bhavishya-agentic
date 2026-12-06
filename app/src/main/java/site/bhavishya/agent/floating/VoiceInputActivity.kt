@@ -2,6 +2,7 @@
 
 package site.bhavishya.agent.floating
 
+import site.bhavishya.agent.R
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -30,6 +31,8 @@ class VoiceInputActivity : Activity() {
         private const val TAG = "VoiceInput"
         private const val REQ_MIC = 4101
         private var current: WeakReference<VoiceInputActivity>? = null
+
+        fun isOpen(): Boolean = current?.get()?.let { !it.isFinishing && !it.isDestroyed } == true
 
         /** User tapped the mic again: stop listening and use what was heard so far. */
         fun finishSpeaking() {
@@ -68,14 +71,14 @@ class VoiceInputActivity : Activity() {
             startListening()
         } else {
             // The island shows an "Allow microphone" button (opens the app's permission page).
-            deliverError("Allow the microphone to speak tasks.")
+            deliverError(FloatingCircleManager.VOICE_ERROR_NO_MIC)
             finish()
         }
     }
 
     private fun startListening() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            deliverError("Voice input isn't available on this phone.")
+            deliverError(t(R.string.notch_voice_na))
             finish()
             return
         }
@@ -101,7 +104,7 @@ class VoiceInputActivity : Activity() {
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ?.takeIf { it.isNotBlank() } ?: lastPartial
                 if (text.isBlank()) {
-                    deliverError("Didn't catch that. Tap the mic to try again.")
+                    deliverError(t(R.string.notch_not_heard))
                 } else {
                     delivered = true
                     FloatingCircleManager.onVoiceResult(text)
@@ -124,7 +127,8 @@ class VoiceInputActivity : Activity() {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            // Hindi speakers get the Hindi recogniser; English and Hinglish work best with en-IN.
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (site.bhavishya.agent.ui.momo.MomoLocale.saved() == "hi") "hi-IN" else "en-IN")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
@@ -133,19 +137,20 @@ class VoiceInputActivity : Activity() {
             sr.startListening(intent)
         } catch (e: Exception) {
             XLog.e(TAG, "startListening failed", e)
-            deliverError("Couldn't open the mic.")
+            deliverError(t(R.string.notch_mic_fail))
             finish()
         }
     }
 
     private fun messageFor(error: Int): String = when (error) {
-        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-            "Didn't catch that. Tap the mic to try again."
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Allow the microphone to speak tasks."
-        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "No internet for voice. Try again."
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Mic is busy. Try again in a moment."
-        else -> "Voice input failed. Tap the mic to retry."
+        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> t(R.string.notch_not_heard)
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> FloatingCircleManager.VOICE_ERROR_NO_MIC
+        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> t(R.string.notch_voice_offline)
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> t(R.string.notch_mic_busy)
+        else -> t(R.string.notch_voice_failed)
     }
+
+    private fun t(id: Int): String = site.bhavishya.agent.ui.momo.MomoLocale.text(this, id)
 
     private fun deliverError(message: String) {
         if (delivered) return

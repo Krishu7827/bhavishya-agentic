@@ -158,10 +158,8 @@ class ConfirmDialog private constructor(context: Context) : Dialog(context, R.st
         val btnSpacer = findViewById<View>(R.id.btnSpacer)
 
         btnAction.text = actionTitle
-        if (isWarm) {
-            btnAction.setBgColor(context.getColor(R.color.colorErrorPrimary))
-            btnAction.setBorderColor(context.getColor(R.color.colorErrorPrimary))
-        }
+        // Warm (important) actions use the same brand gold as every primary button.
+        btnAction.setGold()
         btnAction.setOnClickListener {
             dismiss()
             onAction?.invoke(isChecked)
@@ -174,7 +172,7 @@ class ConfirmDialog private constructor(context: Context) : Dialog(context, R.st
             btnCancel.text = cancelTitle
             btnCancel.setBgColor(context.getColor(R.color.colorContainerBase))
             btnCancel.setTextColor(context.getColor(R.color.colorTextSecondary))
-            btnCancel.setBorderColor(context.getColor(R.color.colorBorderBase))
+            btnCancel.setBorderColor(context.getColor(R.color.colorBorderHigh))
             btnCancel.setOnClickListener {
                 dismiss()
                 onCancel?.invoke()

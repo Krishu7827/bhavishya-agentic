@@ -30,13 +30,17 @@ class ThemeActivity : BaseActivity() {
         val accent: Int
     )
 
-    // Only expose ember (brand color). Other themes kept in ThemeManager for future use.
+    // Momo redesign (v0.8): three light themes + Noir. Colours mirror ThemeManager.
     private val themes = listOf(
-        ThemeConfig("ember_dark", "Noir", true, Color.parseColor("#0B0906"), Color.parseColor("#D4B254"), Color.parseColor("#1A150D"), Color.parseColor("#D4B254"), Color.parseColor("#14100A"), Color.parseColor("#D4B254")),
-        ThemeConfig("ember_light", "Ivory", false, Color.parseColor("#F7F3E8"), Color.parseColor("#1A150D"), Color.parseColor("#FFFDF6"), Color.parseColor("#9C7A2E"), Color.parseColor("#EFE7D3"), Color.parseColor("#9C7A2E")),
+        ThemeConfig("ember_dark", "Noir", true, Color.parseColor("#0B0906"), Color.parseColor("#E2AD5E"), Color.parseColor("#1A150D"), Color.parseColor("#E2AD5E"), Color.parseColor("#14100A"), Color.parseColor("#E2AD5E")),
+        ThemeConfig("sunrise_light", "Sunrise", false, Color.parseColor("#FFF8F2"), Color.parseColor("#FFE3D7"), Color.parseColor("#FFFFFF"), Color.parseColor("#D4502F"), Color.parseColor("#F2E1D6"), Color.parseColor("#D4502F")),
+        ThemeConfig("sage_light", "Sage + Terracotta", false, Color.parseColor("#F6F3EC"), Color.parseColor("#E1EBDC"), Color.parseColor("#FFFFFF"), Color.parseColor("#B4532F"), Color.parseColor("#DDE2D3"), Color.parseColor("#B4532F")),
+        ThemeConfig("lavender_light", "Lavender + Butter", false, Color.parseColor("#FBFAFF"), Color.parseColor("#ECE8FF"), Color.parseColor("#FFFFFF"), Color.parseColor("#6550DD"), Color.parseColor("#E5E2F4"), Color.parseColor("#6550DD")),
     )
 
-    private var selectedThemeId = "ember_dark"
+    private var selectedThemeId = site.bhavishya.agent.ui.chat.ThemeManager.DEFAULT_THEME
+
+    private val themeSlots = listOf(R.id.themeEmberDark, R.id.themeEmberLight, R.id.themeAbyssLight, R.id.themeMossLight)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,12 +63,11 @@ class ThemeActivity : BaseActivity() {
         }
         findViewById<TextView>(R.id.tvCurrentTheme)?.setTextColor(tc.aiText)
 
-        selectedThemeId = if (KVUtils.getString("THEME_ID", "ember_dark").endsWith("_light")) "ember_light" else "ember_dark"
+        selectedThemeId = site.bhavishya.agent.ui.chat.ThemeManager.themeId()
 
-        val viewIds = listOf(R.id.themeEmberDark, R.id.themeEmberLight)
-        // Hide other theme previews
-        listOf(R.id.themeAbyssDark, R.id.themeMossDark, R.id.themeOnyxDark,
-               R.id.themeAbyssLight, R.id.themeMossLight, R.id.themeOnyxLight).forEach {
+        // Slots in activity_theme.xml: one under "Dark Themes", three under "Light Themes".
+        val viewIds = themeSlots
+        listOf(R.id.themeAbyssDark, R.id.themeMossDark, R.id.themeOnyxDark, R.id.themeOnyxLight).forEach {
             findViewById<View>(it)?.visibility = View.GONE
         }
 
@@ -115,15 +118,10 @@ class ThemeActivity : BaseActivity() {
             selectedThemeId = theme.id
             KVUtils.putString("THEME_ID", theme.id)
 
-            // Use system uimode command (works on MIUI where AppCompatDelegate doesn't)
-            try {
-                val mode = if (theme.isDark) "yes" else "no"
-                Runtime.getRuntime().exec(arrayOf("cmd", "uimode", "night", mode))
-            } catch (_: Exception) {
-                // Fallback to AppCompatDelegate
-                val newMode = if (theme.isDark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-                AppCompatDelegate.setDefaultNightMode(newMode)
-            }
+            // App-level dark/light only. (The old `cmd uimode` call tried to flip the whole
+            // phone, silently failed without shell permission, and left XML colours on the
+            // phone's mode — the cause of inverted/invisible text.)
+            site.bhavishya.agent.ui.chat.ThemeManager.applyNightMode()
 
             // Restart app to apply theme everywhere
             val intent = packageManager.getLaunchIntentForPackage(packageName)
@@ -134,7 +132,7 @@ class ThemeActivity : BaseActivity() {
     }
 
     private fun updateSelection() {
-        val allViews = listOf(R.id.themeEmberDark, R.id.themeEmberLight)
+        val allViews = themeSlots
 
         themes.forEachIndexed { index, theme ->
             val view = findViewById<View>(allViews[index])

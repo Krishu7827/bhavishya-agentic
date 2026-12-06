@@ -125,6 +125,7 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         KVUtils.INSTANCE.noteAccessibilityConnected();
         KVUtils.INSTANCE.noteAccessibilityHeartbeat();
         XLog.i(TAG, "Accessibility service connected");
+        KeyboardSuppressor.INSTANCE.onServiceConnected(this);
         ForegroundService.Companion.syncToBackgroundState(this);
         maybeReturnToAppAfterPermissionFlow();
         if (paymentAppGuard != null) paymentAppGuard.stop();
@@ -166,12 +167,14 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         if (paymentAppGuard != null) paymentAppGuard.stop();
+        TapHighlight.release(this);
         return super.onUnbind(intent);
     }
 
     @Override
     public void onDestroy() {
         if (paymentAppGuard != null) paymentAppGuard.stop();
+        TapHighlight.release(this);
         super.onDestroy();
         instance = null;
         KVUtils.INSTANCE.noteAccessibilityDisconnected();
@@ -204,10 +207,8 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
                 return;
             }
             try {
-                Intent intent = new Intent(this, site.bhavishya.agent.ui.chat.ComposeChatActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                // Back to the screen that asked (chat or settings).
+                Intent intent = site.bhavishya.agent.AppCapabilityCoordinator.returnIntent(this);
                 XLog.i(TAG, "Accessibility chat return: requesting existing chat foreground");
                 startActivity(intent);
             } catch (Exception e) {
@@ -229,6 +230,10 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     }
 
     public boolean performTap(int x, int y, long durationMs) {
+        if (!highlightedTap) {
+            Rect known = knownBoundsAt(x, y);
+            if (known != null) TapHighlight.show(this, known); else TapHighlight.showPoint(this, x, y);
+        }
         Path path = new Path();
         path.moveTo(x, y);
         GestureDescription.StrokeDescription stroke =
@@ -438,6 +443,7 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         if (node == null) return false;
         PermissionDialog.validateNodeAction(this, node);
         boolean permission = PermissionDialog.isController(this, String.valueOf(node.getPackageName()));
+        if (isKeyboardTrigger(node, action)) KeyboardSuppressor.INSTANCE.onInjecting();
         try {
             return node.performAction(action, args);
         } finally {
@@ -445,11 +451,36 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         }
     }
 
+    /** Focusing / clicking / filling a text field in another app would open the keyboard; we inject instead. */
+    private boolean isKeyboardTrigger(AccessibilityNodeInfo node, int action) {
+        if (action != AccessibilityNodeInfo.ACTION_SET_TEXT && action != AccessibilityNodeInfo.ACTION_PASTE
+                && action != AccessibilityNodeInfo.ACTION_FOCUS && action != AccessibilityNodeInfo.ACTION_CLICK
+                && action != AccessibilityNodeInfo.ACTION_SET_SELECTION) return false;
+        if (!node.isEditable()) return false;
+        CharSequence pkg = node.getPackageName();
+        return pkg == null || !getPackageName().contentEquals(pkg);
+    }
+
     public boolean clickNode(AccessibilityNodeInfo node) {
         requireOrdinaryScreen();
         if (node == null) {
             return false;
         }
+        Rect target = new Rect();
+        node.getBoundsInScreen(target);
+        TapHighlight.show(this, target);
+        highlightedTap = true;
+        try {
+            return clickNodeHighlighted(node);
+        } finally {
+            highlightedTap = false;
+        }
+    }
+
+    /** Set while clickNode runs, so its fallback tap does not draw a second outline. */
+    private volatile boolean highlightedTap = false;
+
+    private boolean clickNodeHighlighted(AccessibilityNodeInfo node) {
         boolean nodeActionOnly = PermissionDialog.requiresNodeAction(this, node);
         if (node.isClickable()) {
             boolean clicked = performNodeAction(node, AccessibilityNodeInfo.ACTION_CLICK, null);
@@ -497,6 +528,23 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     }
 
     /**
+     * Types through the keyboard connection of whatever field has the cursor. Some apps draw fields
+     * that refuse ACTION_SET_TEXT; this reaches them. Android 13 and later only.
+     */
+    public boolean typeIntoFocusedField(String text, boolean replace) {
+        requireOrdinaryScreen();
+        if (android.os.Build.VERSION.SDK_INT < 33) return false;
+        android.accessibilityservice.InputMethod method = getInputMethod();
+        android.accessibilityservice.InputMethod.AccessibilityInputConnection connection =
+                method == null ? null : method.getCurrentInputConnection();
+        if (connection == null) return false;
+        KeyboardSuppressor.INSTANCE.onInjecting();
+        if (replace) connection.deleteSurroundingText(200, 200);
+        connection.commitText(text, 1, null);
+        return true;
+    }
+
+    /**
      * Collects a tree representation of the current screen for AI analysis.
      */
     /** Node ID → center coordinates mapping for tap_node tool */
@@ -519,6 +567,21 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     }
 
     /** Get center coordinates for a node ID (e.g. "n3"). Returns null if not found. */
+    /** The smallest element from the last screen read that contains the point; no screen walk. */
+    private Rect knownBoundsAt(int x, int y) {
+        Rect best = null;
+        long bestArea = Long.MAX_VALUE;
+        for (int[] v : nodeIdMap.values()) {
+            if (v.length < 6 || x < v[2] || x > v[4] || y < v[3] || y > v[5]) continue;
+            long area = (long) (v[4] - v[2]) * (v[5] - v[3]);
+            if (area > 0 && area < bestArea) {
+                bestArea = area;
+                best = new Rect(v[2], v[3], v[4], v[5]);
+            }
+        }
+        return best;
+    }
+
     public int[] getNodeCoordinates(String nodeId) {
         return nodeIdMap.get(nodeId);
     }
@@ -579,7 +642,8 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
 
             // Assign node ID for tap_node tool
             String nodeId = "n" + nodeCounter.incrementAndGet();
-            nodeIdMap.put(nodeId, new int[]{cx, cy});
+            // Center first (what callers tap), then the bounds for the tap outline.
+            nodeIdMap.put(nodeId, new int[]{cx, cy, bounds.left, bounds.top, bounds.right, bounds.bottom});
 
             // Format: [n1] "text" tap edit (cx,cy)
             StringBuilder line = new StringBuilder();

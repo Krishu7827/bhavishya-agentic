@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hindi (हिंदी). Strings not listed here fall back to English (values/strings.xml). -->
+<resources>
+    <string name="app_name">Bhavishya</string>
+    <string name="accessibility_chat_return_failed">Accessibility चालू हो गया। अपनी chat पर लौटने के लिए Bhavishya खोलें।</string>
+    <string name="accessibility_welcome_badge">ACCESSIBILITY बंद है</string>
+    <string name="accessibility_welcome_title">Bhavishya को आपकी मदद करने दें</string>
+    <string name="accessibility_welcome_body">Accessibility चालू करें ताकि Bhavishya स्क्रीन पढ़ सके और आपके कहे काम के लिए टैप या स्वाइप कर सके। आप इसे कभी भी Android Settings में बंद कर सकते हैं।</string>
+    <string name="accessibility_welcome_steps">1. नीचे Allow accessibility दबाएँ।\n2. Android Settings में ज़रूरत हो तो Bhavishya चुनें और Use Bhavishya चालू करें।\n3. सिस्टम का संदेश देखकर अनुमति दें। जुड़ते ही Bhavishya आपकी chat पर लौट आएगा।</string>
+    <string name="accessibility_welcome_allow">Accessibility की अनुमति दें</string>
+    <string name="accessibility_welcome_later">अभी नहीं</string>
+    <string name="accessibility_welcome_settings_failed">Accessibility Settings नहीं खुल पाई। Android Settings → Accessibility → Bhavishya खोलकर चालू करें।</string>
+    <string name="payment_safety_channel">Bhavishya भुगतान सुरक्षा</string>
+    <string name="payment_accessibility_off_title">Bhavishya · Accessibility बंद</string>
+    <string name="payment_accessibility_off_text">पेमेंट या बैंकिंग ऐप खुलने पर बंद कर दिया। काम पूरा होने पर Accessibility Settings खोलकर Bhavishya फिर से चालू करें।</string>
+    <string name="payment_accessibility_off_notifications_blocked">Bhavishya accessibility बंद है। काम पूरा होने पर Accessibility Settings में फिर चालू करें। बंद होने की सूचना पाने के लिए Android Settings में Bhavishya notifications चालू करें।</string>
+    <string name="payment_accessibility_disable_failed">Accessibility बंद होने की पुष्टि नहीं हो पाई। पेमेंट ऐप दोबारा खोलने से पहले Android Accessibility Settings में Bhavishya बंद करें।</string>
+
+    <string name="auth_error_network">इंटरनेट नहीं है। कनेक्शन जाँचकर फिर कोशिश करें।</string>
+    <string name="auth_error_no_account">कोई Google account नहीं मिला। फ़ोन में account जोड़कर फिर कोशिश करें।</string>
+    <string name="auth_error_generic">Sign-in नहीं हो पाया। फिर कोशिश करें।</string>
+
+    <string name="common_confirm">ठीक है</string>
+    <string name="common_agree">सहमत</string>
+    <string name="common_bound">जुड़ा हुआ</string>
+    <string name="common_unbound">जुड़ा नहीं</string>
+    <string name="common_unconfigured">सेट नहीं है</string>
+    <string name="common_unbound_success">डिस्कनेक्ट हो गया</string>
+    <string name="common_load_failed">लोड नहीं हो पाया: %s</string>
+    <string name="app_slogan">आपके फ़ोन पर आपके काम करने वाला साथी</string>
+
+    <string name="guide_page_title">अनुमतियाँ</string>
+    <string name="guide_page_subtitle">ऐप ठीक से चले, इसके लिए ये अनुमतियाँ चालू करें</string>
+    <string name="guide_skip">छोड़ें</string>
+    <string name="guide_start">शुरू करें</string>
+    <string name="guide_title_accessibility">Accessibility सेवा</string>
+    <string name="guide_desc_accessibility">Bhavishya स्क्रीन पढ़कर आपके लिए बटन दबा सके। चालू करने के लिए टैप करें।</string>
+    <string name="guide_title_notification">काम की सूचनाएँ</string>
+    <string name="guide_desc_notification">काम या निगरानी चलते समय प्रगति दिखाने के लिए। चालू करने के लिए टैप करें।</string>
+    <string name="guide_title_overlay">दूसरे ऐप्स के ऊपर दिखना</string>
+    <string name="guide_desc_overlay">काम चलते समय छोटा तैरता पैनल दिखाने के लिए। चालू करने के लिए टैप करें।</string>
+    <string name="guide_title_battery">बैटरी छूट</string>
+    <string name="guide_desc_battery">सिस्टम Bhavishya को बंद न करे, इसके लिए। अनुमति देने के लिए टैप करें।</string>
+    <string name="guide_title_storage">फ़ाइलें</string>
+    <string name="guide_desc_storage">फ़ोन की फ़ाइलें पढ़ने और लिखने के लिए। चालू करने के लिए टैप करें।</string>
+
+    <string name="home_need_notification_permission">सूचनाओं की अनुमति चाहिए</string>
+    <string name="home_enable_accessibility">कृपया Bhavishya Accessibility सेवा चालू करें</string>
+    <string name="home_accessibility_enabled">Accessibility सेवा चालू है</string>
+    <string name="home_notification_enabled">काम की सूचनाएँ चालू हैं</string>
+    <string name="home_overlay_enabled">ऊपर दिखने की अनुमति चालू है</string>
+    <string name="home_battery_ignored">बैटरी छूट मिल गई</string>
+    <string name="home_permission_enabled">चालू</string>
+    <string name="home_card_accessibility_title">Accessibility सेवा</string>
+    <string name="home_card_accessibility_subtitle">फ़ोन अपने-आप चलाने के लिए</string>
+    <string name="home_card_notification_title">काम की सूचनाएँ</string>
+    <string name="home_card_notification_subtitle">सिर्फ़ काम या निगरानी चलते समय</string>
+    <string name="home_card_system_window_title">तैरता पैनल</string>
+    <string name="home_card_system_window_subtitle">दूसरे ऐप्स के ऊपर</string>
+    <string name="home_card_battery_title">बैटरी छूट</string>
+    <string name="home_card_battery_subtitle">पीछे से बंद होने से रोकें</string>
+    <string name="home_card_storage_title">फ़ाइलें</string>
+    <string name="home_card_storage_subtitle">फ़ोन की फ़ाइलें पढ़ें और लिखें</string>
+    <string name="home_storage_enabled">फ़ाइलों की अनुमति मिल गई</string>
+    <string name="home_enable_storage">कृपया सभी फ़ाइलों की अनुमति दें</string>
+    <string name="home_cancel_task">चल रहा काम रोकें</string>
+    <string name="home_cancel_task_success">काम रोक दिया</string>
+    <string name="home_no_task_running">कोई काम नहीं चल रहा</string>
+    <string name="settings_title">सेटिंग्स</string>
+
+    <string name="protocol_agree_title">गोपनीयता दिशानिर्देश</string>
+    <string name="protocol_alert_title">शर्तें और गोपनीयता</string>
+    <string name="protocol_disagree">असहमत</string>
+    <string name="protocol_agree_continue">सहमत होकर आगे बढ़ें</string>
+
+    <string name="floating_task_received">मिला: \"%s\"</string>
+    <string name="notification_channel_name">Bhavishya स्थिति</string>
+    <string name="notification_channel_description">Bhavishya के चलने की स्थिति दिखाता है</string>
+    <string name="notification_content_title">Bhavishya · काम चल रहा है</string>
+    <string name="notification_content_text">काम चल रहा है…</string>
+
+    <string name="channel_msg_task_cancelled">काम हाथ से रद्द किया गया</string>
+    <string name="channel_msg_service_not_ready">सेवा तैयार नहीं है, थोड़ी देर बाद कोशिश करें</string>
+    <string name="channel_msg_task_error">गड़बड़ी: %s</string>
+    <string name="channel_msg_no_accessibility">Accessibility अनुमति नहीं है, काम नहीं हो सकता</string>
+    <string name="channel_msg_task_in_progress">एक काम पहले से चल रहा है, थोड़ा रुकें</string>
+    <string name="agent_accessibility_not_enabled">Accessibility सेवा चालू नहीं है</string>
+    <string name="agent_task_cancelled">काम रद्द हुआ</string>
+    <string name="agent_task_completed">काम पूरा हुआ</string>
+    <string name="agent_task_cancel">काम रद्द हुआ</string>
+    <string name="agent_api_call_failed">AI सेवा से जवाब नहीं आया: %s</string>
+
+    <string name="voice_input_button_cd">बोलकर लिखें</string>
+    <string name="voice_input_prompt">अब बोलिए…</string>
+    <string name="voice_input_unavailable">इस फ़ोन पर आवाज़ पहचान उपलब्ध नहीं है</string>
+    <string name="voice_input_error">आवाज़ नहीं पकड़ पाया। फिर कोशिश करें।</string>
+    <string name="notch_cd_mic">अगला काम बोलें</string>
+    <string name="notch_cd_stop">काम रोकें</string>
+    <string name="notch_cd_close">छिपाएँ</string>
+    <string name="shortcut_speak_task_short">काम बोलें</string>
+    <string name="shortcut_speak_task_long">काम बोलें (नई chat)</string>
+    <string name="shortcut_hey_bhavishya_short">Hey Bhavishya</string>
+    <string name="shortcut_hey_bhavishya_long">Hey Bhavishya — आवाज़ से जगाएँ</string>
+</resources>

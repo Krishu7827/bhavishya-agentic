@@ -2,6 +2,8 @@
 
 package site.bhavishya.agent.ui.chat
 
+import site.bhavishya.agent.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,22 +34,20 @@ import site.bhavishya.agent.AppRequirement
 /** One row in the setup checklist. */
 data class PermissionRow(val requirement: AppRequirement, val granted: Boolean)
 
-private data class PermissionCopy(val title: String, val why: String, val icon: ImageVector)
+private data class PermissionCopy(
+    @androidx.annotation.StringRes val title: Int,
+    @androidx.annotation.StringRes val why: Int,
+    val icon: ImageVector,
+)
 
 private fun copyFor(req: AppRequirement): PermissionCopy = when (req) {
-    AppRequirement.ACCESSIBILITY -> PermissionCopy("Accessibility",
-        "Lets Bhavishya read the screen and tap for you. Turns itself off in payment apps.", Icons.Default.AccessibilityNew)
-    AppRequirement.NOTIFICATION_PERMISSION -> PermissionCopy("Notifications",
-        "Task progress, payment and plan updates.", Icons.Default.Notifications)
-    AppRequirement.NOTIFICATION_ACCESS -> PermissionCopy("Notification access",
-        "Read incoming messages for auto-reply and monitoring.", Icons.Default.NotificationsActive)
-    AppRequirement.OVERLAY -> PermissionCopy("Display over other apps",
-        "Shows the floating assistant while you use other apps.", Icons.Default.Layers)
-    AppRequirement.BATTERY_OPTIMIZATION -> PermissionCopy("Run in background",
-        "Keeps tasks running when the screen is off.", Icons.Default.BatteryChargingFull)
-    AppRequirement.STORAGE -> PermissionCopy("Files", "Send files you ask for.", Icons.Default.Layers)
-    AppRequirement.MICROPHONE -> PermissionCopy("Microphone",
-        "Speak your next task from the notch. Only used while you talk.", Icons.Default.Mic)
+    AppRequirement.ACCESSIBILITY -> PermissionCopy(R.string.perm_access, R.string.perm_access_desc, Icons.Default.AccessibilityNew)
+    AppRequirement.NOTIFICATION_PERMISSION -> PermissionCopy(R.string.perm_notif, R.string.perm_notif_desc, Icons.Default.Notifications)
+    AppRequirement.NOTIFICATION_ACCESS -> PermissionCopy(R.string.perm_listener, R.string.perm_listener_desc, Icons.Default.NotificationsActive)
+    AppRequirement.OVERLAY -> PermissionCopy(R.string.perm_overlay, R.string.perm_overlay_desc, Icons.Default.Layers)
+    AppRequirement.BATTERY_OPTIMIZATION -> PermissionCopy(R.string.perm_bg, R.string.perm_bg_desc, Icons.Default.BatteryChargingFull)
+    AppRequirement.STORAGE -> PermissionCopy(R.string.perm_files, R.string.perm_files_desc, Icons.Default.Layers)
+    AppRequirement.MICROPHONE -> PermissionCopy(R.string.perm_mic, R.string.perm_mic_desc, Icons.Default.Mic)
 }
 
 /**
@@ -76,9 +76,19 @@ fun PermissionsSetupDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Text("Set up Bhavishya", color = colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    site.bhavishya.agent.ui.momo.Momo(mood = site.bhavishya.agent.ui.momo.MomoMood.Asking, size = 56.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.perm_title),
+                        color = colors.textPrimary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = site.bhavishya.agent.ui.momo.MomoType.Display,
+                    )
+                }
                 Text(
-                    "Allow these once so Bhavishya can work on your phone. Tap Allow, switch it on, then come back.",
+                    stringResource(R.string.perm_body),
                     color = colors.textSecondary, fontSize = 14.sp,
                 )
                 LinearProgressIndicator(
@@ -87,7 +97,7 @@ fun PermissionsSetupDialog(
                     color = colors.accent,
                     trackColor = colors.textTertiary.copy(alpha = 0.2f),
                 )
-                Text("$done of ${rows.size} allowed", color = colors.textTertiary, fontSize = 12.sp)
+                Text(stringResource(R.string.perm_count, done, rows.size), color = colors.textTertiary, fontSize = 12.sp)
 
                 rows.forEach { row ->
                     val copy = copyFor(row.requirement)
@@ -104,20 +114,21 @@ fun PermissionsSetupDialog(
                             }
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(copy.title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(copy.why, color = colors.textSecondary, fontSize = 12.sp)
+                                Text(stringResource(copy.title), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(copy.why, site.bhavishya.agent.ui.momo.MomoType.mascotName()), color = colors.textSecondary, fontSize = 12.sp)
                             }
                             Spacer(Modifier.width(8.dp))
                             if (row.granted) {
-                                Icon(Icons.Default.CheckCircle, contentDescription = "Allowed",
+                                Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.common_allowed),
                                     tint = colors.accent, modifier = Modifier.size(26.dp))
                             } else {
-                                Button(
+                                site.bhavishya.agent.ui.theme.LuxeGoldButton(
                                     onClick = { onAllow(row.requirement) },
                                     shape = RoundedCornerShape(12.dp),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = colors.userBubble, contentColor = colors.userText),
-                                ) { Text("Allow", fontSize = 13.sp) }
+                                    sheen = false,
+                                    modifier = Modifier.heightIn(min = 36.dp),
+                                ) { Text(stringResource(R.string.common_allow), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                             }
                         }
                     }
@@ -125,15 +136,14 @@ fun PermissionsSetupDialog(
 
                 val next = rows.firstOrNull { !it.granted }
                 if (next != null) {
-                    Button(
+                    site.bhavishya.agent.ui.theme.LuxeGoldButton(
                         onClick = { onAllow(next.requirement) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.background),
-                    ) { Text("Allow ${copyFor(next.requirement).title}", fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+                    ) { Text(stringResource(R.string.perm_allow_next, stringResource(copyFor(next.requirement).title)), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
                 }
                 TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (next == null) "Done" else "Not now", color = colors.textSecondary)
+                    Text(stringResource(if (next == null) R.string.common_done else R.string.common_not_now), color = colors.textSecondary)
                 }
             }
         }

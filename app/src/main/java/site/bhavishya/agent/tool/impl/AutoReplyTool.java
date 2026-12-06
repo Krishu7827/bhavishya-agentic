@@ -52,7 +52,8 @@ public class AutoReplyTool extends BaseTool {
                 new ToolParameter("action", "string",
                         "Either 'on' to enable or 'off' to disable auto-reply", true),
                 new ToolParameter("contact", "string",
-                        "The contact name to monitor (required when action='on')", false),
+                        "Contact name to monitor, or 'Unknown numbers' for unsaved senders (required when action='on'). Call once per contact.", false),
+                new ToolParameter("tone", "string", "Reply tone: Casual (default), Formal or Funny", false),
                 new ToolParameter("app", "string",
                         "Messaging app name to monitor (default: WhatsApp)", false)
         );
@@ -79,7 +80,8 @@ public class AutoReplyTool extends BaseTool {
             if (contact.isEmpty()) {
                 return ToolResult.error("Contact name is required when enabling auto-reply.");
             }
-            manager.addTarget(contact, app);
+            String tone = params.containsKey("tone") ? String.valueOf(params.get("tone")).trim() : "Casual";
+            manager.addTarget(contact, app, tone);
             manager.setEnabled(true);
             ForegroundService.Companion.showMonitorStatus(BhavishyaApplication.Companion.getInstance());
             return ToolResult.success("Auto-reply enabled for " + contact + " on " + app +

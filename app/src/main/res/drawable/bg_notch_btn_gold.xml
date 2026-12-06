@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Brand gold (website CTA): #9C642D → #E2AD5E → #F4DAA0 → #C47A36, champagne hairline. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55FFFFFF">
     <item>
-        <shape android:shape="oval">
-            <gradient android:angle="315" android:startColor="#FFF3DE9A" android:centerColor="#FFD4B254" android:endColor="#FF7A6229" />
-            <stroke android:width="1dp" android:color="#66FFF2C8" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <gradient android:type="linear" android:angle="0" android:startColor="#FF9C642D" android:centerColor="#FFE2AD5E" android:centerX="0.32" android:endColor="#FFC47A36" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="oval">
+                    <gradient android:type="linear" android:angle="0" android:startColor="#00F4DAA0" android:centerColor="#E6F4DAA0" android:centerX="0.52" android:endColor="#00F4DAA0" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="oval">
+                    <stroke android:width="1dp" android:color="#6BFFF3CA" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>

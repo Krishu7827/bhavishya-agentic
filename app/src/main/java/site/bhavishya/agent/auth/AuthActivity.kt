@@ -59,11 +59,19 @@ class AuthActivity : ComponentActivity() {
     // Prevent double-tap on sign-in button
     private var isSigningIn = mutableStateOf(false)
 
+    // XML colours and dialogs here follow the app theme, not the phone's dark mode.
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(site.bhavishya.agent.ui.momo.MomoLocale.wrap(site.bhavishya.agent.ui.chat.ThemeManager.themedContext(newBase)))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
         XLog.d(TAG, "onCreate")
-        
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            .isAppearanceLightStatusBars = !site.bhavishya.agent.ui.chat.ThemeManager.isDark()
+
         setContent {
             val authSession = remember { AuthSession.getInstance(applicationContext) }
             val state by authSession.state.collectAsState()
@@ -126,6 +134,12 @@ class AuthActivity : ComponentActivity() {
     }
     
     private fun navigateToSplash() {
+        // Brand-new account: first ask for a friend's referral code (skippable), then continue.
+        if (AuthSession.getInstance(applicationContext).consumeJustSignedUp()) {
+            startActivity(site.bhavishya.agent.subscription.ReferralActivity.welcomeIntent(this, intent?.extras))
+            finish()
+            return
+        }
         val intent = Intent(this, SplashActivity::class.java)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         // Forward any extras
@@ -153,215 +167,136 @@ private fun AuthScreen(
     onSignInClick: () -> Unit,
     onRetryClick: () -> Unit
 ) {
-    // Dark theme matching bhavishya.site
-    // Bhavishya brand (from the logo): warm black + champagne gold.
-    val darkBg = Color(0xFF0B0906)
-    val purpleAccent = Color(0xFFD4B254)
-
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = purpleAccent,
-            onPrimary = Color(0xFF15110A),
-            background = darkBg,
-            surface = Color(0xFF1A150D),
-            onBackground = Color.White,
-            onSurface = Color.White.copy(alpha = 0.8f)
-        )
+    // Momo redesign: the first screen a new person sees — Momo says hi, in the app's theme.
+    val c = remember { with(site.bhavishya.agent.ui.chat.ThemeManager) { getColors().toComposeColors() } }
+    val busy = state is AuthSession.State.Restoring || state is AuthSession.State.SigningIn ||
+        state is AuthSession.State.LogoutPending || isSigningIn
+    val mood = when {
+        busy -> site.bhavishya.agent.ui.momo.MomoMood.Thinking
+        errorMessage != null || state is AuthSession.State.Unavailable -> site.bhavishya.agent.ui.momo.MomoMood.Error
+        state is AuthSession.State.Available -> site.bhavishya.agent.ui.momo.MomoMood.Done
+        else -> site.bhavishya.agent.ui.momo.MomoMood.Waving
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(c.headerTop, c.background)))
+            .systemBarsPadding()
+            .padding(horizontal = 28.dp, vertical = 24.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(darkBg)
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.Center),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(32.dp)
-            ) {
-                // Logo from PNG
-                Image(
-                    painter = painterResource(id = R.mipmap.ic_launcher),
-                    contentDescription = "Bhavishya Logo",
-                    modifier = Modifier.size(120.dp)
-                )
+            site.bhavishya.agent.ui.momo.Momo(mood = mood, size = 168.dp)
+            Spacer(Modifier.height(18.dp))
+            Text(
+                stringResource(R.string.intro_hello, site.bhavishya.agent.ui.momo.MomoType.mascotName()),
+                fontFamily = site.bhavishya.agent.ui.momo.MomoType.Display,
+                fontWeight = FontWeight.Bold,
+                fontSize = 30.sp,
+                lineHeight = 34.sp,
+                color = c.textPrimary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.auth_body),
+                fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body,
+                fontSize = 16.sp,
+                lineHeight = 23.sp,
+                color = c.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
 
-                // Title
-                Text(
-                    text = "Bhavishya",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontSize = 36.sp
-                )
-                
-                // Subtitle
-                Text(
-                    text = "Your AI Agent Assistant",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.6f)
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Status text
-                when (state) {
-                    is AuthSession.State.SignedOut -> {
-                        Text(
-                            text = "Sign in with Google to continue",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.6f)
-                        )
-                    }
-                    is AuthSession.State.Restoring -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = purpleAccent
-                            )
-                            Text(
-                                text = "Restoring session...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                    is AuthSession.State.SigningIn -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = purpleAccent
-                            )
-                            Text(
-                                text = "Signing in...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                    is AuthSession.State.Available -> {
-                        Text(
-                            text = "Welcome, ${state.user.name}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = purpleAccent
-                        )
-                    }
-                    is AuthSession.State.Unavailable -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = state.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFE0675F)
-                            )
-                            Button(
-                                onClick = onRetryClick,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = purpleAccent,
-                                    contentColor = Color(0xFF15110A)
-                                )
-                            ) {
-                                Text("Retry")
-                            }
-                        }
-                    }
-                    is AuthSession.State.LogoutPending -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = purpleAccent
-                            )
-                            Text(
-                                text = "Signing out...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                }
-
-                // Error message
-                errorMessage?.let { error ->
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = Color.Red.copy(alpha = 0.1f)
-                        )
-                    ) {
-                        Text(
-                            text = error,
-                            modifier = Modifier.padding(16.dp),
-                            color = Color(0xFFE0675F),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-
-                // Sign in button (only when SignedOut or Unavailable)
-                if (state is AuthSession.State.SignedOut ||
-                    (state is AuthSession.State.Unavailable && errorMessage != null)) {
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    GoogleSignInButton(
-                        onClick = onSignInClick,
-                        enabled = !isSigningIn
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        ) {
+            val line: String? = when (state) {
+                is AuthSession.State.Restoring -> stringResource(R.string.auth_checking)
+                is AuthSession.State.SigningIn -> stringResource(R.string.auth_signing_in)
+                is AuthSession.State.LogoutPending -> stringResource(R.string.auth_signing_out)
+                is AuthSession.State.Available -> stringResource(R.string.auth_welcome, state.user.name.substringBefore(' '))
+                is AuthSession.State.Unavailable -> state.message
+                is AuthSession.State.SignedOut -> null
+            }
+            val shown = errorMessage ?: line
+            if (shown != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = c.accent)
+                    Text(
+                        shown,
+                        fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body,
+                        fontSize = 14.sp,
+                        color = if (errorMessage != null || state is AuthSession.State.Unavailable) Color(0xFFD4483B) else c.textSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                 }
             }
+            if (state is AuthSession.State.Unavailable && errorMessage == null) {
+                Surface(
+                    onClick = onRetryClick,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = c.surface2,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 14.dp)) {
+                        Text(stringResource(R.string.common_retry), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = c.textPrimary)
+                    }
+                }
+            }
+            if (state is AuthSession.State.SignedOut ||
+                (state is AuthSession.State.Unavailable && errorMessage != null)) {
+                GoogleSignInButton(onClick = onSignInClick, enabled = !isSigningIn, colors = c)
+            }
+            Text(
+                stringResource(R.string.auth_terms),
+                fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body,
+                fontSize = 12.sp,
+                color = c.textTertiary,
+            )
         }
     }
 }
+
+/** Standard light Google button (white, hairline, coloured G) — familiar and trusted. */
 @Composable
 private fun GoogleSignInButton(
     onClick: () -> Unit,
-    enabled: Boolean
+    enabled: Boolean,
+    colors: site.bhavishya.agent.ui.chat.BhavishyaColors,
 ) {
-    // Gold button on warm black, matching the Bhavishya logo.
-    val purpleAccent = Color(0xFFD4B254)
-    val ink = Color(0xFF15110A)
-
-    Button(
+    Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(50.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = purpleAccent,
-            contentColor = ink,
-            disabledContainerColor = purpleAccent.copy(alpha = 0.5f),
-            disabledContentColor = ink.copy(alpha = 0.5f)
-        ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        color = Color.White,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDADCE0)),
+        shadowElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(vertical = 14.dp),
         ) {
-            // Google "G" logo
             Text(
-                text = "G",
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color(0xFF4285F4))) { append("G") }
+                },
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = ink
             )
+            Spacer(Modifier.width(12.dp))
             Text(
-                text = "Sign in with Google",
+                stringResource(if (enabled) R.string.auth_google else R.string.auth_wait),
+                fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF1F1F1F),
             )
         }
     }

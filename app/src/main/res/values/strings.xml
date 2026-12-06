@@ -22,9 +22,6 @@
 
     <!-- Common -->
     <string name="common_confirm">OK</string>
-    <string name="common_cancel">Cancel</string>
-    <string name="common_close">Close</string>
-    <string name="common_save">Save</string>
     <string name="common_agree">Agree</string>
     <string name="common_bound">Connected</string>
     <string name="common_unbound">Not connected</string>
@@ -255,8 +252,8 @@
     <string name="notch_cd_mic">Speak your next task</string>
     <string name="notch_cd_stop">Stop task</string>
     <string name="notch_cd_close">Hide</string>
-    <string name="notch_open_chat">Open chat</string>
-    <string name="notch_hint_mic">Tap mic for next task</string>
     <string name="shortcut_speak_task_short">Speak a task</string>
     <string name="shortcut_speak_task_long">Speak a task (new chat)</string>
+    <string name="shortcut_hey_bhavishya_short">Hey Bhavishya</string>
+    <string name="shortcut_hey_bhavishya_long">Hey Bhavishya — wake by voice</string>
 </resources>

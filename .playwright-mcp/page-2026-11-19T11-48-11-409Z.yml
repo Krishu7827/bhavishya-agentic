@@ -1,0 +1,449 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e4]: Private intelligence, on your terms.
+    - main [ref=e6]:
+      - generic [ref=e7]:
+        - generic [aria-hidden]: S
+        - generic [aria-hidden] [ref=e9]: PRIVATE INTELLIGENCE / 01
+        - generic [ref=e11]:
+          - link "SmartyAI" [ref=e12]:
+            - /url: /
+          - navigation "Main navigation" [ref=e13]:
+            - link "Product" [ref=e14]:
+              - /url: /features
+            - link "Response Studio" [ref=e15]:
+              - /url: /features#response-studio
+            - link "Pricing" [ref=e16]:
+              - /url: /pricing
+            - link "Security" [ref=e17]:
+              - /url: /security
+            - link "Support" [ref=e18]:
+              - /url: /macos
+            - link "Downloads" [ref=e19]:
+              - /url: /downloads
+          - generic [ref=e20]:
+            - generic [ref=e21]:
+              - generic [ref=e26]: Translate website
+              - combobox "Translate website" [ref=e27] [cursor=pointer]:
+                - option "EN" [selected]
+                - option "हिन्दी"
+                - option "中文"
+                - option "ES"
+              - text: ⌄
+            - generic [ref=e29]:
+              - link "Log in" [ref=e30]:
+                - /url: /login
+              - link "Create account" [ref=e31]:
+                - /url: /register
+        - generic [ref=e32]:
+          - generic [ref=e33]:
+            - paragraph [ref=e34]: Private conversation intelligence
+            - heading "SmartyAI.Own the moment." [level=1] [ref=e38]
+          - button "EN" [ref=e48]
+          - button "Start recording session" [ref=e49]
+          - button "Toggle conversation history" [ref=e50]
+          - button "Start microphone" [ref=e51]
+          - button "Start system audio" [ref=e52]
+          - button "Capture screen" [ref=e53]
+          - button "Send clipboard text" [ref=e54]
+          - button "Regenerate last answer" [ref=e55]
+          - button "Use horizontal toolbar" [ref=e56]
+          - button "Move overlay left" [ref=e57]
+          - button "Move overlay right" [ref=e58]
+          - button "Show controls only" [ref=e59]
+          - button "Keyboard shortcuts" [ref=e60]
+          - button "Update profile context" [ref=e61]
+          - button "Open settings" [ref=e62]
+          - button "Clear conversation" [ref=e63]
+          - button "Hide preview" [ref=e64]
+          - button "Tell me about yourself" [ref=e65]
+          - button "Testing strategy" [ref=e66]
+          - button "Difficult stakeholder" [ref=e67]
+      - generic [ref=e72]:
+        - generic [ref=e73]:
+          - generic [ref=e74]:
+            - paragraph [ref=e75]: One continuous workflow
+            - heading "From the brief to the live answer." [level=2] [ref=e76]
+          - paragraph [ref=e85]: SmartyAI is built around the moments before, during, and after a consequential conversation. Each input is explicit, each answer stays visible in one compact workspace, and every capture can be stopped by the user.
+        - generic [ref=e87]:
+          - article [ref=e88]:
+            - generic [ref=e89]: "01"
+            - heading "Bring the brief" [level=3] [ref=e94]
+            - paragraph [ref=e97]: Add your resume and the role description so answers stay relevant to your actual experience.
+          - article [ref=e98]:
+            - generic [ref=e99]: "02"
+            - heading "Listen deliberately" [level=3] [ref=e102]
+            - paragraph [ref=e105]: Start microphone or supported system-audio capture only when you choose. Recording state remains visible.
+          - article [ref=e106]:
+            - generic [ref=e107]: "03"
+            - heading "Add visual context" [level=3] [ref=e111]
+            - paragraph [ref=e114]: Trigger a screenshot when a prompt, diagram, or shared document needs more context.
+          - article [ref=e115]:
+            - generic [ref=e116]: "04"
+            - heading "Watch the answer arrive" [level=3] [ref=e121]
+            - paragraph [ref=e124]: Responses stream into a compact overlay with measured first-token and completion timing.
+          - article [ref=e125]:
+            - generic [ref=e126]: "05"
+            - heading "Read code cleanly" [level=3] [ref=e132]
+            - paragraph [ref=e135]: Fenced code gets a dedicated viewer, language label, copy control, and horizontal scrolling.
+          - article [ref=e136]:
+            - generic [ref=e137]: "06"
+            - heading "Keep improving" [level=3] [ref=e143]
+            - paragraph [ref=e146]: Move from the live conversation into ATS-aware resume refinement without inventing experience.
+      - generic [ref=e152]:
+        - generic [ref=e153]:
+          - generic [ref=e154]: javascript
+          - generic [ref=e155]: Copy
+        - code [ref=e157]: "async function answer(context, question) { const evidence = selectRelevantExperience(context); return streamGroundedResponse({ question, evidence }); }"
+      - generic [ref=e160]:
+        - generic [ref=e161]:
+          - generic [ref=e162]:
+            - paragraph [ref=e163]:
+              - text: A sourced product comparison
+              - generic [ref=e164]: Checked October 6, 2026
+            - heading "Compare the product. Not the hype." [level=2] [ref=e165]: Compare the product.Not the hype.
+            - paragraph [ref=e166]: Choose a product and a decision area. Each detail links to the official page it came from; claims and measurements are labeled separately.
+          - generic [ref=e167]:
+            - generic [ref=e168]:
+              - generic [ref=e169]: YOUR LIVE PREVIEW
+              - text: CONNECTED TEST
+            - generic [ref=e171]:
+              - generic [ref=e172]:
+                - generic [ref=e173]: FIRST TOKEN
+                - strong [ref=e174]: Measured
+                - generic [ref=e175]: Your connection
+              - generic [ref=e176]:
+                - generic [ref=e177]: FULL RESPONSE
+                - strong [ref=e178]: Measured
+                - generic [ref=e179]: Your model + prompt
+            - paragraph [ref=e180]: Run the preview above to see real timings. They are not presented as a standardized competitor benchmark.
+            - link "Measure a response" [ref=e181]:
+              - /url: "#live-demo"
+        - generic [ref=e184]:
+          - generic [ref=e185]:
+            - generic [ref=e186]:
+              - paragraph [ref=e187]: 01 / SELECT A PRODUCT
+              - heading "Who are you comparing?" [level=3] [ref=e188]
+            - generic [ref=e189]: 5 alternatives · one side-by-side view
+          - tablist "Choose a product to compare with SmartyAI" [ref=e190]:
+            - tab "Interview copilot Final Round AI Prepare · perform · review" [selected] [ref=e191]:
+              - generic [ref=e192]: Interview copilot
+              - strong [ref=e193]: Final Round AI
+              - generic [ref=e194]: Prepare · perform · review
+            - tab "Interview copilot InterviewLift Jarvis · coaching · career tools" [ref=e195]:
+              - generic [ref=e196]: Interview copilot
+              - strong [ref=e197]: InterviewLift
+              - generic [ref=e198]: Jarvis · coaching · career tools
+            - tab "Interview assistant Chiku AI Live answers · resume tools" [ref=e199]:
+              - generic [ref=e200]: Interview assistant
+              - strong [ref=e201]: Chiku AI
+              - generic [ref=e202]: Live answers · resume tools
+            - tab "Call assistant ParakeetAI Live answers · notes · prep tools" [ref=e203]:
+              - generic [ref=e204]: Call assistant
+              - strong [ref=e205]: ParakeetAI
+              - generic [ref=e206]: Live answers · notes · prep tools
+            - tab "Meeting assistant Cluely Answers · meeting notes" [ref=e207]:
+              - generic [ref=e208]: Meeting assistant
+              - strong [ref=e209]: Cluely
+              - generic [ref=e210]: Answers · meeting notes
+          - generic [ref=e211]:
+            - generic [ref=e212]:
+              - generic [ref=e213]: YOUR BASELINE
+              - strong [ref=e214]: SmartyAI
+              - generic [ref=e215]: Desktop conversation workspace
+            - generic [ref=e216]: VS
+            - generic [ref=e217]:
+              - generic [ref=e218]: SELECTED PRODUCT
+              - strong [ref=e219]: Final Round AI
+              - generic [ref=e220]: Prepare · perform · review
+            - link "Official product page" [ref=e221]:
+              - /url: https://www.finalroundai.com/live-interview
+          - generic [ref=e225]:
+            - generic [ref=e226]:
+              - paragraph [ref=e227]: 02 / CHOOSE A DECISION AREA
+              - heading "What matters to you?" [level=3] [ref=e228]
+            - paragraph [ref=e229]: 8 details
+          - tablist "Filter comparison by category" [ref=e230]:
+            - tab "Full picture" [selected] [ref=e231]
+            - tab "Live workflow" [ref=e234]
+            - tab "Context" [ref=e236]
+            - tab "Platforms" [ref=e238]
+            - tab "Timing" [ref=e241]
+            - tab "Pricing" [ref=e244]
+            - tab "Capture claims" [ref=e248]
+          - generic [aria-hidden] [ref=e252]:
+            - generic [ref=e253]: DECISION AREA
+            - generic [ref=e254]: SmartyAI
+            - generic [ref=e255]: Final Round AI
+          - generic [ref=e256]:
+            - article [ref=e257]:
+              - heading "01 How live help arrives" [level=4] [ref=e258]:
+                - generic [ref=e259]: "01"
+                - text: How live help arrives
+              - generic [ref=e260]:
+                - generic [ref=e261]: Current product
+                - paragraph [ref=e262]: AI answers stream into the desktop overlay. The live preview reports first-token and full-response timing; approved library answers can be opened directly without a generation request.
+                - link "Open SmartyAI source for SmartyAI" [ref=e263]:
+                  - /url: /#live-demo
+                  - generic [ref=e264]: Product details
+              - generic [ref=e268]:
+                - generic [ref=e269]: Product page
+                - paragraph [ref=e270]: Copilot listens during a live call and streams answer prompts shaped by the active Goal and materials.
+                - link "Open official Final Round AI source" [ref=e271]:
+                  - /url: https://www.finalroundai.com/live-interview
+                  - generic [ref=e272]: Official source
+            - article [ref=e276]:
+              - heading "02 Prepared context" [level=4] [ref=e277]:
+                - generic [ref=e278]: "02"
+                - text: Prepared context
+              - generic [ref=e279]:
+                - generic [ref=e280]: Response Studio
+                - paragraph [ref=e281]: Resume, job description, profile preferences, and user-approved examples. Saved answers remain editable and user-controlled.
+                - link "Open SmartyAI source for SmartyAI" [ref=e282]:
+                  - /url: /dashboard/response-studio
+                  - generic [ref=e283]: Product details
+              - generic [ref=e287]:
+                - generic [ref=e288]: Product page
+                - paragraph [ref=e289]: A Goal can include the role, resume, job description, and preparation materials.
+                - link "Open official Final Round AI source" [ref=e290]:
+                  - /url: https://www.finalroundai.com/live-interview
+                  - generic [ref=e291]: Official source
+            - article [ref=e295]:
+              - heading "03 Beyond the live moment" [level=4] [ref=e296]:
+                - generic [ref=e297]: "03"
+                - text: Beyond the live moment
+              - generic [ref=e298]:
+                - generic [ref=e299]: Current product
+                - paragraph [ref=e300]: Response Studio for answer preferences and examples, plus resume tools. Scope depends on the selected plan.
+                - link "Open SmartyAI source for SmartyAI" [ref=e301]:
+                  - /url: /features
+                  - generic [ref=e302]: Product details
+              - generic [ref=e306]:
+                - generic [ref=e307]: Product page
+                - paragraph [ref=e308]: The homepage presents practice interviews and post-session debriefs alongside live Copilot.
+                - link "Open official Final Round AI source" [ref=e309]:
+                  - /url: https://www.finalroundai.com/
+                  - generic [ref=e310]: Official source
+            - article [ref=e314]:
+              - heading "04 Published platform support" [level=4] [ref=e315]:
+                - generic [ref=e316]: "04"
+                - text: Published platform support
+              - generic [ref=e317]:
+                - generic [ref=e318]: Current support notes
+                - paragraph [ref=e319]: macOS 13+ and Windows 10/11 x64, with different capture capabilities by OS. See the platform notes before installing.
+                - link "Open SmartyAI source for SmartyAI" [ref=e320]:
+                  - /url: /macos
+                  - generic [ref=e321]: Product details
+              - generic [ref=e325]:
+                - generic [ref=e326]: Product page
+                - paragraph [ref=e327]: The live-interview page lists macOS and Windows. Its product page names Zoom, Meet, Teams, Webex, HackerRank, and CoderPad, among others.
+                - link "Open official Final Round AI source" [ref=e328]:
+                  - /url: https://www.finalroundai.com/live-interview
+                  - generic [ref=e329]: Official source
+            - article [ref=e333]:
+              - heading "05 Published language support" [level=4] [ref=e334]:
+                - generic [ref=e335]: "05"
+                - text: Published language support
+              - generic [ref=e336]:
+                - generic [ref=e337]: Current product
+                - paragraph [ref=e338]: The web preview currently offers English, Hindi, and Spanish. Desktop transcription options depend on platform and provider.
+                - link "Open SmartyAI source for SmartyAI" [ref=e339]:
+                  - /url: /features
+                  - generic [ref=e340]: Product details
+              - generic [ref=e344]:
+                - generic [ref=e345]: Vendor-published
+                - paragraph [ref=e346]: The homepage advertises support for 143 languages and accents.
+                - link "Open official Final Round AI source" [ref=e347]:
+                  - /url: https://www.finalroundai.com/
+                  - generic [ref=e348]: Official source
+            - article [ref=e352]:
+              - heading "06 Published timing language" [level=4] [ref=e353]:
+                - generic [ref=e354]: "06"
+                - text: Published timing language
+              - generic [ref=e355]:
+                - generic [ref=e356]: Measured in preview
+                - paragraph [ref=e357]: The live preview measures first-token and completed-response time on your connection. It is not a standardized vendor benchmark.
+                - link "Open SmartyAI source for SmartyAI" [ref=e358]:
+                  - /url: /#live-demo
+                  - generic [ref=e359]: Product details
+              - generic [ref=e363]:
+                - generic [ref=e364]: Vendor wording
+                - paragraph [ref=e365]: The live page says prompts appear seconds after a question; a precise method or test setup is not published there.
+                - link "Open official Final Round AI source" [ref=e366]:
+                  - /url: https://www.finalroundai.com/live-interview
+                  - generic [ref=e367]: Official source
+            - article [ref=e371]:
+              - heading "07 Public entry pricing" [level=4] [ref=e372]:
+                - generic [ref=e373]: "07"
+                - text: Public entry pricing
+              - generic [ref=e374]:
+                - generic [ref=e375]: Current plans
+                - paragraph [ref=e376]: Current SmartyAI plans and included usage are listed below; checkout is one-time, without automatic renewal.
+                - link "Open SmartyAI source for SmartyAI" [ref=e377]:
+                  - /url: "#pricing"
+                  - generic [ref=e378]: Product details
+              - generic [ref=e382]:
+                - generic [ref=e383]: Pricing page
+                - paragraph [ref=e384]: Free plan listed; Pro starts at $25+/month for live Copilot.
+                - link "Open official Final Round AI source" [ref=e385]:
+                  - /url: https://www.finalroundai.com/subscription-simple
+                  - generic [ref=e386]: Official source
+            - article [ref=e390]:
+              - heading "08 Screen-share statement" [level=4] [ref=e391]:
+                - generic [ref=e392]: "08"
+                - text: Screen-share statement
+              - generic [ref=e393]:
+                - generic [ref=e394]: Product limitation
+                - paragraph [ref=e395]: Capture exclusion is best effort and varies by operating system and capture app. We do not promise invisibility; verify your setup.
+                - link "Open SmartyAI source for SmartyAI" [ref=e396]:
+                  - /url: /security
+                  - generic [ref=e397]: Product details
+              - generic [ref=e401]:
+                - generic [ref=e402]: Vendor claim
+                - paragraph [ref=e403]: Stealth Mode is described as hiding the app from supported screen shares and recordings. This is the vendor's claim, not an independent test.
+                - link "Open official Final Round AI source" [ref=e404]:
+                  - /url: https://www.finalroundai.com/
+                  - generic [ref=e405]: Official source
+          - paragraph [ref=e413]: Vendor statements are attributed, not independently verified. Timing definitions can differ, and prices remain in the currency shown by each vendor. Check the linked pages for current details.
+      - generic [ref=e415]:
+        - generic [ref=e416]:
+          - article [ref=e417]:
+            - generic [ref=e418]:
+              - paragraph [ref=e419]: Free Trial
+              - paragraph [ref=e420]: 20 AI requests · no card required
+              - paragraph [ref=e421]: Free
+              - paragraph [ref=e422]: Try SmartyAI with 20 AI answers. Choose a paid access plan when your trial requests are used.
+            - generic [ref=e423]:
+              - paragraph [ref=e424]: Available now
+              - generic [ref=e428]:
+                - strong [ref=e429]: 20 free AI answers
+                - generic [ref=e430]: One-time trial allowance. No payment card required.
+              - generic [ref=e434]:
+                - strong [ref=e435]: Complete answers
+                - generic [ref=e436]: Answers follow your Response Studio preferences.
+              - generic [ref=e440]:
+                - strong [ref=e441]: Desktop interview workspace
+                - generic [ref=e442]: Try the overlay and supported capture controls.
+            - link "Start free trial" [ref=e443]:
+              - /url: /register?plan=trial
+          - article [ref=e446]:
+            - generic [ref=e447]:
+              - paragraph [ref=e448]: Weekly
+              - paragraph [ref=e449]: 7 days access
+              - paragraph [ref=e450]: ₹199
+              - paragraph [ref=e451]:
+                - strong [ref=e452]: "200"
+                - text: token credits per day
+              - paragraph [ref=e453]: Focused preparation and live support for interview week.
+            - generic [ref=e454]:
+              - paragraph [ref=e455]: Available now
+              - generic [ref=e459]:
+                - strong [ref=e460]: 200 token credits per day
+                - generic [ref=e461]: AI responses billed by actual prompt + response tokens (100 tokens per credit) · Screenshot 4 · Mic 2 · System audio 2
+              - generic [ref=e465]:
+                - strong [ref=e466]: Capture-protected overlay
+                - generic [ref=e467]: Requests OS capture exclusion; results vary by platform and sharing app
+              - generic [ref=e471]:
+                - strong [ref=e472]: Custom AI behavior
+                - generic [ref=e473]: Tune behavioral, technical, and response preferences
+              - generic [ref=e477]:
+                - strong [ref=e478]: 1 ATS improvement
+                - generic [ref=e479]: Optimize against a target job description
+            - link "Choose Weekly" [ref=e480]:
+              - /url: /register?plan=weekly
+          - article [ref=e483]:
+            - generic [ref=e484]: Most popular
+            - generic [ref=e485]:
+              - paragraph [ref=e486]: Monthly
+              - paragraph [ref=e487]: 30 days access
+              - paragraph [ref=e488]: ₹699
+              - paragraph [ref=e489]:
+                - strong [ref=e490]: "500"
+                - text: token credits per day
+              - paragraph [ref=e491]: Daily practice and interview support for one month.
+            - generic [ref=e492]:
+              - paragraph [ref=e493]: Available now
+              - generic [ref=e497]:
+                - strong [ref=e498]: 500 token credits per day
+                - generic [ref=e499]: AI responses billed by actual prompt + response tokens (100 tokens per credit) · Screenshot 4 · Mic 2 · System audio 2
+              - generic [ref=e503]:
+                - strong [ref=e504]: Capture-protected overlay
+                - generic [ref=e505]: Requests OS capture exclusion; results vary by platform and sharing app
+              - generic [ref=e509]:
+                - strong [ref=e510]: Custom AI behavior
+                - generic [ref=e511]: Tune behavioral, technical, and response preferences
+              - generic [ref=e515]:
+                - strong [ref=e516]: 10 ATS improvements
+                - generic [ref=e517]: Optimize against a target job description
+            - link "Choose Monthly" [ref=e518]:
+              - /url: /register?plan=monthly
+          - article [ref=e521]:
+            - generic [ref=e522]:
+              - paragraph [ref=e523]: 3 Months
+              - paragraph [ref=e524]: 90 days access
+              - paragraph [ref=e525]: ₹1,499
+              - paragraph [ref=e526]:
+                - strong [ref=e527]: 10,000
+                - text: token credits per day
+              - paragraph [ref=e528]: Interview preparation and live support for three months.
+            - generic [ref=e529]:
+              - paragraph [ref=e530]: Available now
+              - generic [ref=e534]:
+                - strong [ref=e535]: 10,000 token credits per day
+                - generic [ref=e536]: AI responses billed by actual prompt + response tokens (100 tokens per credit) · Screenshot 4 · Mic 2 · System audio 2
+              - generic [ref=e540]:
+                - strong [ref=e541]: Capture-protected overlay
+                - generic [ref=e542]: Requests OS capture exclusion; results vary by platform and sharing app
+              - generic [ref=e546]:
+                - strong [ref=e547]: Custom AI behavior
+                - generic [ref=e548]: Tune behavioral, technical, and response preferences
+              - generic [ref=e552]:
+                - strong [ref=e553]: 50 ATS improvements
+                - generic [ref=e554]: Optimize against a target job description
+            - link "Choose 3 Months" [ref=e555]:
+              - /url: /register?plan=quarterly
+        - paragraph [ref=e558]: The 20-answer trial is free and does not require checkout. Paid access is a one-time payment with no automatic renewal.
+      - generic [ref=e561]:
+        - generic [ref=e562]:
+          - generic [ref=e563]:
+            - link "SmartyAI" [ref=e564]:
+              - /url: /
+            - paragraph [ref=e565]: Real-time interview assistance in a focused desktop workspace, with controls for your context and capture tools.
+          - generic [ref=e566]:
+            - generic [ref=e567]:
+              - paragraph [ref=e568]: Product
+              - generic [ref=e569]:
+                - link "Features" [ref=e570]:
+                  - /url: /features
+                - link "Response Studio" [ref=e571]:
+                  - /url: /features#response-studio
+                - link "Pricing" [ref=e572]:
+                  - /url: /pricing
+                - link "Downloads" [ref=e573]:
+                  - /url: /downloads
+                - link "Security" [ref=e574]:
+                  - /url: /security
+            - generic [ref=e575]:
+              - paragraph [ref=e576]: Platforms
+              - generic [ref=e577]:
+                - link "macOS" [ref=e578]:
+                  - /url: /macos
+                - link "Windows" [ref=e579]:
+                  - /url: /windows
+                - link "Interview use case" [ref=e580]:
+                  - /url: /use-cases/interviews
+            - generic [ref=e581]:
+              - paragraph [ref=e582]: Company
+              - generic [ref=e583]:
+                - link "FAQ" [ref=e584]:
+                  - /url: /faq
+                - link "Contact" [ref=e585]:
+                  - /url: /contact
+                - link "Privacy" [ref=e586]:
+                  - /url: /privacy
+                - link "Terms" [ref=e587]:
+                  - /url: /terms
+        - generic [ref=e588]:
+          - paragraph [ref=e589]: © 2026 SmartyAI.
+          - paragraph [ref=e590]: Use capture only with permission. Capture exclusion is not guaranteed.
+  - alert [ref=e591]

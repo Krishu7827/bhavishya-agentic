@@ -13,4 +13,16 @@
             android:targetPackage="site.bhavishya.agent"
             android:targetClass="site.bhavishya.agent.floating.VoiceShortcutActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="hey_bhavishya"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_mic"
+        android:shortcutShortLabel="@string/shortcut_hey_bhavishya_short"
+        android:shortcutLongLabel="@string/shortcut_hey_bhavishya_long"
+        android:shortcutDisabledMessage="@string/shortcut_hey_bhavishya_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="site.bhavishya.agent"
+            android:targetClass="site.bhavishya.agent.wakeword.HeyBhavishyaActivity" />
+    </shortcut>
 </shortcuts>

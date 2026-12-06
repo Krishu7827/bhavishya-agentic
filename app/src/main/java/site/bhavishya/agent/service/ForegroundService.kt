@@ -34,8 +34,6 @@ class ForegroundService : Service() {
         private const val EXTRA_TEXT = "extra_text"
         private const val DEFAULT_TASK_TITLE = "Bhavishya · Task in progress"
         private const val DEFAULT_TASK_TEXT = "Running task..."
-        private const val DEFAULT_MONITOR_TITLE = "Bhavishya · Monitoring"
-        private const val DEGRADED_MONITOR_TITLE = "Bhavishya · Monitoring paused"
 
         private enum class ForegroundMode {
             IDLE,
@@ -48,6 +46,11 @@ class ForegroundService : Service() {
 
         @Volatile
         private var _mode = ForegroundMode.IDLE
+
+        // Starts Android has accepted but not yet delivered. Stopping the service in that gap
+        // closes the whole app ("did not then call Service.startForeground()").
+        private var pendingStarts = 0
+        private var stopRequested = false
 
         /**
          * Check whether the foreground service is running
@@ -99,32 +102,32 @@ class ForegroundService : Service() {
             if (capabilities.notificationAccessState != ServiceBindingState.READY) {
                 return showNotification(
                     context,
-                    DEGRADED_MONITOR_TITLE,
-                    if (capabilities.notificationAccessState == ServiceBindingState.CONNECTING) {
-                        "Notification Access reconnecting…"
-                    } else {
-                        "Notification Access disconnected"
-                    }
+                    site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.fg_title_paused),
+                    site.bhavishya.agent.ui.momo.MomoLocale.text(
+                        context,
+                        if (capabilities.notificationAccessState == ServiceBindingState.CONNECTING) site.bhavishya.agent.R.string.fg_listener_reconnecting
+                        else site.bhavishya.agent.R.string.fg_listener_off,
+                    )
                 )
             }
             if (capabilities.accessibilityState != ServiceBindingState.READY) {
                 return showNotification(
                     context,
-                    DEGRADED_MONITOR_TITLE,
-                    if (capabilities.accessibilityState == ServiceBindingState.CONNECTING) {
-                        "Accessibility reconnecting…"
-                    } else {
-                        "Accessibility disconnected"
-                    }
+                    site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.fg_title_paused),
+                    site.bhavishya.agent.ui.momo.MomoLocale.text(
+                        context,
+                        if (capabilities.accessibilityState == ServiceBindingState.CONNECTING) site.bhavishya.agent.R.string.fg_access_reconnecting
+                        else site.bhavishya.agent.R.string.fg_access_off,
+                    )
                 )
             }
             val contacts = manager.monitoredContacts.toList()
             val text = when (contacts.size) {
-                0 -> "Monitoring in background"
-                1 -> "Monitoring ${contacts.first()}"
-                else -> "Monitoring ${contacts.size} chats"
+                0 -> site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.fg_monitoring)
+                1 -> site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.fg_monitoring_one, contacts.first())
+                else -> site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.status_autoreply, contacts.size)
             }
-            return showNotification(context, DEFAULT_MONITOR_TITLE, text)
+            return showNotification(context, site.bhavishya.agent.ui.momo.MomoLocale.text(context, site.bhavishya.agent.R.string.fg_title), text)
         }
 
         fun syncToBackgroundState(context: Context): Boolean {
@@ -172,6 +175,10 @@ class ForegroundService : Service() {
                 return false
             }
 
+            synchronized(this) {
+                pendingStarts++
+                stopRequested = false
+            }
             return try {
                 val intent = Intent(context, ForegroundService::class.java).apply {
                     putExtra(EXTRA_TITLE, title)
@@ -184,6 +191,7 @@ class ForegroundService : Service() {
                 }
                 true
             } catch (e: Exception) {
+                synchronized(this) { pendingStarts-- }
                 XLog.w(TAG, "Foreground service start blocked or failed", e)
                 false
             }
@@ -197,6 +205,13 @@ class ForegroundService : Service() {
 
         fun stop(context: Context) {
             _mode = ForegroundMode.IDLE
+            synchronized(this) {
+                if (pendingStarts > 0) {
+                    // onStartCommand stops it once the service has gone foreground.
+                    stopRequested = true
+                    return
+                }
+            }
             val intent = Intent(context, ForegroundService::class.java)
             context.stopService(intent)
             runCatching {
@@ -217,7 +232,7 @@ class ForegroundService : Service() {
             return NotificationCompat.Builder(context, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setSmallIcon(R.drawable.ic_bhavishya)
+                .setSmallIcon(R.drawable.ic_momo_mask)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -266,6 +281,16 @@ class ForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = createNotification(intent)
         startForeground(NOTIFICATION_ID, notification)
+        val stopNow = synchronized(ForegroundService) {
+            if (pendingStarts > 0) pendingStarts--
+            stopRequested && pendingStarts == 0
+        }
+        if (stopNow) {
+            stopRequested = false
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+            stopSelf(startId)
+        }
         return START_NOT_STICKY
     }
 

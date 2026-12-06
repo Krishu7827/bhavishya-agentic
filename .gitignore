@@ -26,3 +26,6 @@ thoughts/
 # Excluded from the public source snapshot
 /.env.enc
 /.vscode/
+
+# local copy of third-party DhVaani reference files
+dhvaani/

@@ -69,6 +69,8 @@ class CommonToolbar @JvmOverloads constructor(
      */
     fun setTitleColor(color: Int) {
         tvTitle.setTextColor(color)
+        // The back arrow always matches the title, so it never disappears on Noir/Ivory.
+        ivBack.setColorFilter(color)
     }
 
     /**
