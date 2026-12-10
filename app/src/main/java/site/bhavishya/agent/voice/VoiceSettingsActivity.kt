@@ -110,6 +110,7 @@ class VoiceSettingsActivity : BaseActivity() {
         addLanguageCard()
         addPiperCard()
         if (BuildConfig.DHVAANI_ENABLED) addDhVaaniCard()
+        addChirpCard()
         if (BuildConfig.DEBUG) addPiperBench()
 
         val saved = VoiceTts.settings()
@@ -358,6 +359,94 @@ class VoiceSettingsActivity : BaseActivity() {
 
     // ------------------------------------------------------------------ Q239: voice language + Piper voices
 
+    private var chirpVoices: List<ChirpTts.Voice>? = null
+    private var chirpLoading = false
+    private var chirpError: String? = null
+
+    private fun addChirpCard() {
+        val colors = ThemeManager.getColors()
+        val active = ChirpTts.selected()
+        val c = card(selected = active != null)
+        c.addView(text("Chirp 3 HD · Google Cloud", 16f, colors.textPrimary, bold = true))
+        c.addView(spacer(4))
+        c.addView(text(active?.let { "Selected: ${it.name} (${it.languageCode})" }
+            ?: "Cloud voices for signed-in users. Usage follows your plan; Android voice is the fallback.",
+            13f, colors.textSecondary))
+        c.addView(spacer(8))
+        when {
+            chirpLoading -> c.addView(text("Loading available voices…", 13f, colors.accent))
+            chirpVoices == null -> c.addView(outlineButton("Load Chirp voices") { loadChirpVoices() },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+            else -> c.addView(outlineButton("Choose language and voice (${chirpVoices!!.size} available)") { pickChirpLanguage() },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }
+        chirpError?.let { c.addView(text(it, 13f, 0xFFE5484D.toInt())) }
+        if (active != null) {
+            c.addView(spacer(8))
+            c.addView(outlineButton("Play sample") {
+                VoiceTts.speak(if (active.languageCode == "hi-IN") "नमस्ते! मैं भविष्य हूँ।" else VoiceTts.TEST_PHRASE)
+            },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+            c.addView(outlineButton("Use phone / saved key instead") {
+                VoiceTts.stop()
+                ChirpTts.clear()
+                render()
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }
+        content.addView(c)
+        content.addView(spacer(16))
+    }
+
+    private fun loadChirpVoices() {
+        if (chirpLoading) return
+        chirpLoading = true
+        chirpError = null
+        render()
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { ChirpTts.voices() } }
+            chirpLoading = false
+            result.onSuccess {
+                chirpVoices = it
+                if (it.isEmpty()) chirpError = "No Chirp voices are available on this backend."
+            }.onFailure {
+                XLog.e("ChirpTts", "Failed to load voice catalog", it)
+                chirpError = "Could not load Chirp voices: ${it.message ?: "Check your connection and sign-in."}"
+            }
+            render()
+        }
+    }
+
+    private fun pickChirpLanguage() {
+        val voices = chirpVoices ?: return
+        val languages = voices.flatMap { it.languageCodes }.distinct().sorted()
+        if (languages.isEmpty()) return
+        val labels = languages.map { code ->
+            val display = java.util.Locale.forLanguageTag(code).getDisplayName(java.util.Locale.getDefault())
+            "$display ($code)"
+        }
+        AlertDialog.Builder(this).setTitle("Chirp languages")
+            .setItems(labels.toTypedArray()) { _, index -> pickChirpVoice(languages[index], voices) }
+            .setNegativeButton(android.R.string.cancel, null).show()
+    }
+
+    private fun pickChirpVoice(language: String, voices: List<ChirpTts.Voice>) {
+        val available = voices.filter { language in it.languageCodes }.sortedBy { it.name }
+        val names = available.map { voice -> "${voice.name.substringAfterLast("Chirp3-HD-")} · ${voice.gender}" }
+        AlertDialog.Builder(this).setTitle("Chirp voices · $language")
+            .setItems(names.toTypedArray()) { _, index ->
+                try {
+                    VoiceTts.stop()
+                    ChirpTts.select(available[index], language)
+                    render()
+                    VoiceTts.speak(if (language == "hi-IN") "नमस्ते! मैं भविष्य हूँ।" else VoiceTts.TEST_PHRASE)
+                } catch (e: Exception) {
+                    XLog.e("ChirpTts", "Could not select voice", e)
+                    chirpError = "Could not save Chirp voice: ${e.message}"
+                    render()
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     private var piperVoices: List<PiperTts.Voice>? = null
     private var piperBusy: String? = null
     private var piperError: String? = null
@@ -369,7 +458,7 @@ class VoiceSettingsActivity : BaseActivity() {
         setPadding(dp(14), dp(14), dp(14), dp(14))
     }
 
-    /** One language for listening (Google speech recognition), speaking and answering. */
+    /** Output voice language; microphone recognition is independent. */
     private fun addLanguageCard() {
         val colors = ThemeManager.getColors()
         val lang = VoiceLang.current()

@@ -77,7 +77,7 @@ object VoiceTts {
     /** "George", a premade voice available on every plan. */
     private const val ELEVEN_VOICE = "JBFqnCBsd6RMkjVDRZzb"
 
-    /** Long replies cost the user's quota and take long to speak; read only the start. */
+    /** Per-request and per-utterance bound; never a limit on the whole reply. */
     private const val MAX_CHARS = 600
     const val TEST_PHRASE = "Namaste! Main Bhavishya hoon. Meri awaaz ab taiyaar hai."
 
@@ -120,10 +120,16 @@ object VoiceTts {
         return cached
     }
 
-    fun isEnabled(): Boolean = settings() != null
+    fun isEnabled(): Boolean = settings() != null || ChirpTts.selected() != null
 
     /** "Gemini" / "ElevenLabs" for the Settings row, or null when off. */
-    fun activeLabel(): String? = when {
+    fun activeLabel(): String? = when (val chirp = ChirpTts.selected()) {
+        null -> localActiveLabel()
+        else -> if (runCatching { PiperTts.isActive() }.getOrDefault(false) || DhVaani.isSelected())
+            localActiveLabel() else "Chirp 3 HD · ${chirp.languageCode}"
+    }
+
+    private fun localActiveLabel(): String? = when {
         runCatching { PiperTts.isActive() }.getOrDefault(false) -> "Piper · " + (PiperTts.selected()?.name ?: "")
         DhVaani.isSelected() -> "DhVaani"
         else -> settings()?.provider?.label
@@ -175,6 +181,7 @@ object VoiceTts {
         clearProviderBlock()
         DhVaani.select(false) // the newest choice wins
         runCatching { PiperTts.select(null) }
+        ChirpTts.clear()
         cached = s
         loaded = true
     }
@@ -231,22 +238,20 @@ object VoiceTts {
 
     // ---- step lines wait their turn; only the newest waiting one is kept
     private const val STEP_STALE_MS = 6_000L
-    private const val BUSY_LIMIT_MS = 10_000L
     private val turn = Any()
     private var busyGen = -1
-    private var busySince = 0L
     private var nextStep: Pair<String, Long>? = null
 
     /** Bhavishya's own voice is speaking right now (it plays as media audio). */
     fun isSpeaking(): Boolean = synchronized(turn) {
-        busyGen == generation.get() && SystemClock.elapsedRealtime() - busySince < BUSY_LIMIT_MS
+        busyGen == generation.get()
     }
 
     /** A progress line: never cuts off the line being spoken. */
     fun speakStep(text: String) {
         synchronized(turn) {
             val now = SystemClock.elapsedRealtime()
-            if (busyGen == generation.get() && now - busySince < BUSY_LIMIT_MS) {
+            if (busyGen == generation.get()) {
                 nextStep = text to now
                 return
             }
@@ -282,7 +287,7 @@ object VoiceTts {
             return
         }
         val gen = generation.incrementAndGet()
-        synchronized(turn) { busyGen = gen; busySince = SystemClock.elapsedRealtime() }
+        synchronized(turn) { busyGen = gen }
         stopPlayback()
         // Q239: the on-phone Piper voice of the chosen language, when the text is in its script.
         if (runCatching { PiperTts.canSpeak(clean) }.getOrDefault(false)) {
@@ -291,6 +296,61 @@ object VoiceTts {
         }
         if (DhVaani.isSelected()) {
             speakWithDhVaani(clean, gen)
+            return
+        }
+        val chirp = ChirpTts.selected()
+        if (chirp != null) {
+            val cues = Regex("😊|🙂|😄|😁|😀|😃|🥰|😍|❤(?:️)?|🎉|😢|😭|😔|😞|💔|(?i::smile:|:blush:)")
+            val moods = cues.findAll(clean).map { match ->
+                when (match.value) {
+                    "😢", "😭", "😔", "😞", "💔" -> "gentle"
+                    else -> "cheerful"
+                }
+            }.toSet()
+            val tone = moods.singleOrNull()
+            val spoken = clean.replace(cues, " ").replace(Regex("\\s+"), " ").trim()
+            if (spoken.isBlank()) {
+                XLog.i(TAG, "Chirp: no spoken words after removing emoji cues")
+                finished(gen)
+                return
+            }
+            XLog.i(TAG, "Chirp: locale=${chirp.languageCode}, tone=${tone ?: "neutral"}, cues=${moods.size}")
+            if (blockedKey == chirp.name && SystemClock.elapsedRealtime() < blockedUntil) {
+                XLog.i(TAG, "Chirp cooling down; using phone voice")
+                speakWithAndroid(spoken, gen)
+                return
+            }
+            worker.execute {
+                if (gen != generation.get()) return@execute
+                val chunks = cloudChunks(spoken)
+                for ((index, chunk) in chunks.withIndex()) {
+                    if (gen != generation.get()) return@execute
+                    XLog.i(TAG, "Chirp chunk ${index + 1}/${chunks.size}, chars=${chunk.length}")
+                    val result = runCatching { ChirpTts.synthesize(chunk, chirp, tone) }
+                    val error = result.exceptionOrNull()
+                    val played = result.getOrNull()?.let { gen == generation.get() && playNow(it, gen) } == true
+                    if (gen != generation.get()) return@execute
+                    if (played) {
+                        clearProviderBlock()
+                        continue
+                    }
+                    if (error != null) XLog.e(TAG, "Chirp failed at chunk ${index + 1}/${chunks.size} for ${chirp.name}", error)
+                    else XLog.e(TAG, "Chirp playback failed at chunk ${index + 1}/${chunks.size} for ${chirp.name}")
+                    blockedKey = chirp.name
+                    blockedUntil = SystemClock.elapsedRealtime() + 60_000L
+                    val message = when (error) {
+                        is site.bhavishya.agent.auth.AuthApiException -> "Sign in again to use Chirp."
+                        else -> error?.message?.take(180) ?: "Chirp voice is unavailable."
+                    }
+                    if (message != toldProblem) {
+                        toldProblem = message
+                        showProblem("$message Using the phone voice.")
+                    }
+                    speakWithAndroid(chunks.drop(index).joinToString(" "), gen)
+                    return@execute
+                }
+                finished(gen)
+            }
             return
         }
         val s = settings()
@@ -304,33 +364,37 @@ object VoiceTts {
         }
         worker.execute {
             if (gen != generation.get()) return@execute
-            val r = runCatching {
-                when (s.provider) {
-                    Provider.GEMINI -> gemini(s.apiKey, s.model, s.voice, clean, speakClient)
-                    Provider.ELEVENLABS -> elevenLabs(s.apiKey, s.model, s.voice, clean, speakClient)
-                }
-            }.getOrElse {
-                XLog.e(TAG, "speak crashed (${s.provider.id})", it)
-                Synth.Fail("${s.provider.id} voice failed: ${it.javaClass.simpleName}.")
-            }
-            when (r) {
-                is Synth.Ok -> {
-                    clearProviderBlock()
-                    if (gen == generation.get()) playNow(r.audio, gen)
-                    finished(gen)
-                }
-                is Synth.Fail -> {
-                    XLog.w(TAG, "speak failed (${s.provider.id}), using phone voice: ${r.message}")
-                    blockedKey = s.apiKey
-                    blockedUntil = SystemClock.elapsedRealtime() + r.cooldownMs
-                    if (r.message != toldProblem) {
-                        toldProblem = r.message
-                        showProblem("${r.message} Using the phone voice.")
+            val chunks = cloudChunks(clean)
+            for ((index, chunk) in chunks.withIndex()) {
+                if (gen != generation.get()) return@execute
+                XLog.i(TAG, "${s.provider.id} chunk ${index + 1}/${chunks.size}, chars=${chunk.length}")
+                val r = runCatching {
+                    when (s.provider) {
+                        Provider.GEMINI -> gemini(s.apiKey, s.model, s.voice, chunk, speakClient)
+                        Provider.ELEVENLABS -> elevenLabs(s.apiKey, s.model, s.voice, chunk, speakClient)
                     }
-                    // The Android engine reports finished() itself.
-                    if (gen == generation.get()) speakWithAndroid(clean, gen)
+                }.getOrElse {
+                    XLog.e(TAG, "speak crashed (${s.provider.id}) at chunk ${index + 1}/${chunks.size}", it)
+                    Synth.Fail("${s.provider.id} voice failed: ${it.javaClass.simpleName}.")
                 }
+                if (gen != generation.get()) return@execute
+                if (r is Synth.Ok && playNow(r.audio, gen)) {
+                    clearProviderBlock()
+                    continue
+                }
+                if (gen != generation.get()) return@execute
+                val failure = r as? Synth.Fail ?: Synth.Fail("${s.provider.id} voice playback failed.")
+                XLog.w(TAG, "speak failed (${s.provider.id}) at chunk ${index + 1}/${chunks.size}; using phone voice: ${failure.message}")
+                blockedKey = s.apiKey
+                blockedUntil = SystemClock.elapsedRealtime() + failure.cooldownMs
+                if (failure.message != toldProblem) {
+                    toldProblem = failure.message
+                    showProblem("${failure.message} Using the phone voice.")
+                }
+                speakWithAndroid(chunks.drop(index).joinToString(" "), gen)
+                return@execute
             }
+            finished(gen)
         }
     }
 
@@ -366,14 +430,15 @@ object VoiceTts {
     /** Sentence by sentence; any failure hands the rest to the phone voice. */
     private fun speakWithPiper(text: String, gen: Int) {
         worker.execute {
-            val parts = text.split(Regex("(?<=[.!?।॥])\\s+")).filter { it.isNotBlank() }
+            val parts = speechChunks(text)
             for ((index, part) in parts.withIndex()) {
                 if (gen != generation.get()) return@execute
                 try {
-                    val pcm = PiperTts.synthesize(part)
-                    if (pcm != null && gen == generation.get()) playPcm(pcm.bytes, gen, pcm.sampleRate)
+                    val pcm = PiperTts.synthesize(part) ?: error("Piper returned no audio")
+                    if (gen == generation.get() && !playPcm(pcm.bytes, gen, pcm.sampleRate)) error("Piper playback failed")
                     if (index == parts.lastIndex) finished(gen)
                 } catch (e: Throwable) {
+                    if (gen != generation.get()) return@execute
                     XLog.e(TAG, "piper failed; using android voice", e)
                     showProblem("Phone voice (Piper) failed: ${e.javaClass.simpleName}")
                     if (gen == generation.get()) speakWithAndroid(parts.drop(index).joinToString(" "), gen)
@@ -421,16 +486,18 @@ object VoiceTts {
             }
         }, DHVAANI_FIRST_SOUND_MS)
         worker.execute {
-            val parts = text.split(Regex("(?<=[.!?।])\\s+")).filter { it.isNotBlank() }
+            val parts = speechChunks(text)
             for ((index, part) in parts.withIndex()) {
                 if (gen != generation.get() || gaveUp.get()) return@execute
                 try {
-                    val pcm = DhVaani.synthesize(part) { gen != generation.get() || gaveUp.get() } ?: return@execute
+                    val pcm = DhVaani.synthesize(part) { gen != generation.get() || gaveUp.get() }
+                        ?: if (gen != generation.get() || gaveUp.get()) return@execute else error("DhVaani returned no audio")
                     if (index == 0 && !firstSound.compareAndSet(false, true)) return@execute
                     if (index == 0 && gaveUp.get()) return@execute
-                    if (gen == generation.get()) playPcm(pcm, gen)
+                    if (gen == generation.get() && !playPcm(pcm, gen)) error("DhVaani playback failed")
                     if (index == parts.lastIndex) finished(gen)
                 } catch (e: Throwable) { // includes OutOfMemoryError and native load errors
+                    if (gen != generation.get() || gaveUp.get()) return@execute
                     XLog.e(TAG, "dhvaani failed; using android voice", e)
                     showProblem("DhVaani failed: ${e.javaClass.simpleName}: ${e.message.orEmpty().take(160)}")
                     if (gen == generation.get() && gaveUp.compareAndSet(false, true)) speakWithAndroid(parts.drop(index).joinToString(" "), gen)
@@ -495,8 +562,10 @@ object VoiceTts {
                     flushAndroid()
                 } else {
                     XLog.e(TAG, "android tts: engine unavailable, status=$status")
+                    val failedGen = waiting?.gen
                     resetAndroid()
                     waiting = null
+                    if (failedGen != null) finished(failedGen)
                     showProblem("Phone voice couldn't start (status $status). Check Text-to-speech in phone settings.")
                 }
             }
@@ -519,7 +588,7 @@ object VoiceTts {
         warnIfMuted()
         speaking = attempt
         // One utterance per sentence, so sound starts without waiting for the whole reply.
-        val parts = attempt.text.split(Regex("(?<=[.!?।])\\s+")).filter { it.isNotBlank() }
+        val parts = speechChunks(attempt.text)
         attempt.lastPart = "${attempt.id}-${parts.lastIndex}"
         var result = TextToSpeech.SUCCESS
         for ((index, part) in parts.withIndex()) {
@@ -725,12 +794,17 @@ object VoiceTts {
             .build()
     }
 
-    private fun playNow(audio: Audio, gen: Int) {
-        if (audio.bytes.isEmpty()) return
-        if (audio.isMp3) playMp3(audio.bytes, gen) else playPcm(audio.bytes, gen)
+    private fun playNow(audio: Audio, gen: Int): Boolean {
+        if (audio.bytes.isEmpty()) return false
+        return try {
+            if (audio.isMp3) playMp3(audio.bytes, gen) else playPcm(audio.bytes, gen)
+        } catch (e: Exception) {
+            XLog.e(TAG, "voice playback could not start", e)
+            false
+        }
     }
 
-    private fun playPcm(pcm: ByteArray, gen: Int, sampleRate: Int = PCM_SAMPLE_RATE) {
+    private fun playPcm(pcm: ByteArray, gen: Int, sampleRate: Int = PCM_SAMPLE_RATE): Boolean {
         val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = AudioTrack.Builder()
             .setAudioAttributes(speechAttributes)
@@ -748,7 +822,7 @@ object VoiceTts {
             var offset = 0
             while (offset < pcm.size && gen == generation.get()) {
                 val n = t.write(pcm, offset, minOf(4096, pcm.size - offset))
-                if (n <= 0) break
+                if (n <= 0) return false
                 offset += n
             }
             if (gen == generation.get()) {
@@ -759,8 +833,10 @@ object VoiceTts {
                     Thread.sleep(50)
                 }
             }
+            return gen == generation.get() && t.playbackHeadPosition >= pcm.size / 2
         } catch (e: Exception) {
             XLog.w(TAG, "pcm playback failed: ${e.javaClass.simpleName}")
+            return false
         } finally {
             runCatching { t.stop() }
             t.release()
@@ -768,18 +844,19 @@ object VoiceTts {
         }
     }
 
-    private fun playMp3(mp3: ByteArray, gen: Int) {
+    private fun playMp3(mp3: ByteArray, gen: Int): Boolean {
         val file = File(BhavishyaApplication.instance.cacheDir, "voice-reply.mp3")
         val done = CountDownLatch(1)
+        val completed = java.util.concurrent.atomic.AtomicBoolean(false)
         var mp: MediaPlayer? = null
         try {
             file.writeBytes(mp3)
-            if (gen != generation.get()) return
+            if (gen != generation.get()) return false
             val created = MediaPlayer()
             mp = created
             created.setAudioAttributes(speechAttributes)
             created.setDataSource(file.absolutePath)
-            created.setOnCompletionListener { done.countDown() }
+            created.setOnCompletionListener { completed.set(true); done.countDown() }
             created.setOnErrorListener { _, _, _ -> done.countDown(); true }
             created.prepare()
             player = created
@@ -788,8 +865,10 @@ object VoiceTts {
             while (!done.await(100, TimeUnit.MILLISECONDS)) {
                 if (gen != generation.get()) break
             }
+            return gen == generation.get() && completed.get()
         } catch (e: Exception) {
             XLog.w(TAG, "mp3 playback failed: ${e.javaClass.simpleName}")
+            return false
         } finally {
             mp?.let { runCatching { it.stop() }; it.release() }
             if (player === mp) player = null
@@ -805,18 +884,45 @@ object VoiceTts {
 
     /** Drops markdown/links/emoji noise so the voice reads only words. */
     private fun cleanForSpeech(text: String): String {
-        var t = text
-            .replace(Regex("```[\\s\\S]*?```"), " ")
+        return text
+            .replace("```", " ")
             .replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
-            .replace(Regex("https?://\\S+"), "")
             .replace(Regex("[*_#`>|]"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
-        if (t.length > MAX_CHARS) {
-            val cut = t.lastIndexOfAny(charArrayOf('.', '!', '?', '।'), MAX_CHARS)
-            t = if (cut > MAX_CHARS / 2) t.substring(0, cut + 1) else t.take(MAX_CHARS)
+    }
+
+    private fun speechChunks(text: String): List<String> = text
+        .split(Regex("(?<=[.!?।॥])\\s+"))
+        .filter { it.isNotBlank() }
+        .flatMap { sentence ->
+            val chunks = mutableListOf<String>()
+            var start = 0
+            while (start < sentence.length) {
+                var end = (start + MAX_CHARS).coerceAtMost(sentence.length)
+                if (end < sentence.length) {
+                    val wordEnd = sentence.lastIndexOf(' ', end - 1)
+                    if (wordEnd > start) end = wordEnd + 1
+                    else if (Character.isHighSurrogate(sentence[end - 1])) end--
+                }
+                chunks.add(sentence.substring(start, end).trim())
+                start = end
+            }
+            chunks.filter { it.isNotEmpty() }
         }
-        return t
+
+    private fun cloudChunks(text: String): List<String> {
+        val chunks = mutableListOf<String>()
+        var current = ""
+        for (part in speechChunks(text)) {
+            if (current.isNotEmpty() && current.length + 1 + part.length > MAX_CHARS) {
+                chunks.add(current)
+                current = ""
+            }
+            current = if (current.isEmpty()) part else "$current $part"
+        }
+        if (current.isNotEmpty()) chunks.add(current)
+        return chunks
     }
 
     /** AES-GCM file with a non-exportable Android Keystore key (same scheme as the auth session). */

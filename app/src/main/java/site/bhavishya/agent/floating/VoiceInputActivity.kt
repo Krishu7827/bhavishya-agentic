@@ -218,9 +218,7 @@ class VoiceInputActivity : Activity() {
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            // Hindi speakers get the Hindi recogniser; English and Hinglish work best with en-IN.
-            // Q239: the voice language chosen in Settings → Voice (same as the spoken replies).
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, site.bhavishya.agent.voice.VoiceLang.sttTag())
+            site.bhavishya.agent.voice.VoiceLang.configureRecognition(this)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)

@@ -1148,7 +1148,7 @@ Reply:
     <string name="vs_voice_id_ok">आवाज़ सेव हो गई। अब Bhavishya इसी में बोलेगा।</string>
     <string name="vs_voice_id_bad">यह आवाज़ नहीं चली: %1$s</string>
     <string name="vs_lang_title">आवाज़ की भाषा</string>
-    <string name="vs_lang_sub">आप इसी में बोलेंगे, Momo इसी में सुनेगा और जवाब बोलेगा।</string>
+    <string name="vs_lang_sub">Momo इसी भाषा में जवाब बोलेगा। फ़ोन जहाँ समर्थित हो, माइक्रोफ़ोन आपकी बोली की भाषा अपने-आप पहचानने की कोशिश करेगा।</string>
     <string name="vs_lang_change">भाषा बदलें</string>
     <string name="vs_piper_title">फ़ोन की आवाज़ (Piper, बिना इंटरनेट)</string>
     <string name="vs_piper_sub">%1$s की आवाज़ें जो इसी फ़ोन पर चलती हैं।</string>

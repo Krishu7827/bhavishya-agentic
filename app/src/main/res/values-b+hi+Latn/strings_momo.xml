@@ -1148,7 +1148,7 @@ Kya galat hua: </string>
     <string name="vs_voice_id_ok">Awaaz save ho gayi. Ab Bhavishya isi me bolega.</string>
     <string name="vs_voice_id_bad">Yeh awaaz nahi chali: %1$s</string>
     <string name="vs_lang_title">Awaaz ki bhasha</string>
-    <string name="vs_lang_sub">Aap isi me bologe, Momo isi me sunega aur jawab bolega.</string>
+    <string name="vs_lang_sub">Momo is bhasha me jawab bolega. Phone support kare to mic aapki boli ki bhasha auto detect karne ki koshish karega.</string>
     <string name="vs_lang_change">Bhasha badlo</string>
     <string name="vs_piper_title">Phone ki awaaz (Piper, bina internet)</string>
     <string name="vs_piper_sub">%1$s ki awaazein jo isi phone par chalti hain.</string>

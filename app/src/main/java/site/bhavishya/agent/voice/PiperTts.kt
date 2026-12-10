@@ -106,7 +106,10 @@ object PiperTts {
     fun select(v: Voice?) {
         KVUtils.putString(KEY_VOICE, v?.key ?: "")
         release()
-        if (v != null) DhVaani.select(false)
+        if (v != null) {
+            DhVaani.select(false)
+            ChirpTts.clear()
+        }
     }
 
     fun selected(): Voice? {

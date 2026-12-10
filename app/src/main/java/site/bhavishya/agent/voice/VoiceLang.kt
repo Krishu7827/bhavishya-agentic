@@ -2,20 +2,22 @@
 
 package site.bhavishya.agent.voice
 
+import android.content.Intent
+import android.os.Build
+import android.speech.RecognizerIntent
 import site.bhavishya.agent.utils.KVUtils
+import site.bhavishya.agent.utils.XLog
 import java.util.Locale
 
 /**
- * Q239: ONE language for the voice. What the user picks here is the language Google's speech recognition listens
- * in (STT), the language the reply is spoken in (TTS: Piper on the phone when a voice is downloaded, else the
- * phone's voice), and — for spoken requests — the language and script Momo answers in.
- * "Auto" keeps the old behaviour (Hindi recogniser for the Hindi app language, otherwise en-IN; voice by script).
+ * Output voice language and script. Speech recognition uses the phone's recognizer independently.
+ * "Auto" chooses the phone voice by script unless a specific Chirp voice is selected.
  */
 object VoiceLang {
     private const val KEY = "voice_lang"
 
     /**
-     * [tag] = BCP-47 for Google STT/TTS; [piper] = Piper's language code (voices.json "language.family");
+     * [tag] = BCP-47 for output voice; [piper] = Piper's language code (voices.json "language.family");
      * [scriptStart] = first code point of the Unicode block its script uses (0 = Latin).
      */
     data class Lang(val tag: String, val english: String, val native: String, val piper: String, val scriptStart: Int) {
@@ -46,11 +48,14 @@ object VoiceLang {
 
     fun set(lang: Lang) { KVUtils.putString(KEY, lang.tag) }
 
-    /** What Google's recogniser should listen in. */
-    fun sttTag(): String {
-        val l = current()
-        if (l != AUTO) return l.tag
-        return if (site.bhavishya.agent.ui.momo.MomoLocale.saved() == "hi") "hi-IN" else "en-IN"
+    /** Request multilingual input where the installed recognizer supports it; never tie STT to output TTS. */
+    fun configureRecognition(intent: Intent) {
+        val deviceLanguage = Locale.getDefault().toLanguageTag()
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, deviceLanguage)
+        if (Build.VERSION.SDK_INT >= 34) {
+            intent.putExtra(RecognizerIntent.EXTRA_ENABLE_LANGUAGE_SWITCH, RecognizerIntent.LANGUAGE_SWITCH_BALANCED)
+        }
+        XLog.i("VoiceLang", "recognition: device=$deviceLanguage, languageSwitchRequested=${Build.VERSION.SDK_INT >= 34}")
     }
 
     /** The phone voice's language for [text]: the chosen language when the text is in its script. */
@@ -62,16 +67,20 @@ object VoiceLang {
         return Locale(if (hindi) "hi" else "en", "IN")
     }
 
-    /**
-     * For the system prompt when the request was spoken: answer in the voice language, in its own script, so the
-     * on-phone voice can read it (Piper reads e.g. Marathi only in Devanagari).
-     */
+    /** Output guidance for both chat and task replies; the input language is independent. */
     fun promptSection(): String {
-        val l = current()
-        if (l == AUTO || l.tag == "en-IN") return ""
-        return "\n\n## Voice language\nThe user chose ${l.english} (${l.native}) as their voice language: they speak to you " +
-            "in it and replies are read aloud in it. Reply in ${l.english}, written in its own script" +
-            (if (l.isIndicScript) " (not in Roman letters)" else "") +
-            "; write English words and names in that script too as they are pronounced. Keep replies short and easy to say aloud.\n"
+        val chirpLanguage = ChirpTts.selected()?.languageCode
+        val piperLanguage = if (chirpLanguage == null && PiperTts.isActive()) PiperTts.selected()?.family else null
+        val l = chirpLanguage?.let { tag -> ALL.firstOrNull { it.tag == tag } }
+            ?: piperLanguage?.let { family -> ALL.firstOrNull { it.piper == family } }
+            ?: current()
+        val tag = chirpLanguage ?: l.tag
+        if (tag == AUTO.tag) return ""
+        val language = if (l.tag != tag) Locale.forLanguageTag(tag).getDisplayLanguage(Locale.ENGLISH) else l.english
+        XLog.d("VoiceLang", "prompt: output=$tag, source=${when { chirpLanguage != null -> "Chirp"; piperLanguage != null -> "Piper"; else -> "voice language" }}")
+        return "\n\n## Spoken output language\nThe selected text-to-speech voice uses $language ($tag). " +
+            "Speech recognition can accept a different input language. Unless the user explicitly asks for another " +
+            "reply language, answer in $language${if (l.tag == tag && l.isIndicScript) " in its own script (not Roman letters)" else ""} " +
+            "so the selected voice can read the reply. Do not shorten or omit the answer for speech.\n"
     }
 }

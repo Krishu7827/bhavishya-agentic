@@ -521,7 +521,7 @@ object FloatingCircleManager {
         ThreadUtils.runOnUiThread {
             resultText = answer.trim().ifEmpty { t(R.string.notch_done) }
             site.bhavishya.agent.voice.TaskNarrator.end()
-            speakIfVoiceTask(site.bhavishya.agent.utils.SpokenBrief.of(resultText), endOfTask = true)
+            speakIfVoiceTask(resultText, endOfTask = true)
             finish(State.SUCCESS)
         }
     }
@@ -530,7 +530,7 @@ object FloatingCircleManager {
         ThreadUtils.runOnUiThread {
             resultText = message.trim().ifEmpty { t(R.string.notch_error) }
             site.bhavishya.agent.voice.TaskNarrator.end()
-            speakIfVoiceTask(site.bhavishya.agent.utils.SpokenBrief.of(resultText), endOfTask = true)
+            speakIfVoiceTask(resultText, endOfTask = true)
             finish(State.ERROR)
         }
     }

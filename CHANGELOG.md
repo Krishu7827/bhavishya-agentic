@@ -8,7 +8,11 @@ Versions (Q197): small fixes → x.y.(z+1); new features → x.(y+1).0; `version
 
 ## Unreleased
 
-- Voice language: one setting for listening, speaking and answering (Hindi, Marathi, Bengali, Tamil, Telugu … 13 + Auto); Piper phone voices (offline, ~3× faster than speech) with a list of every Piper language; DhVaani hidden.
+- Voice input now requests automatic language switching where Android's speech recognizer supports it, independently of the output voice. Chat and task replies use the chosen speaking language, including selected Chirp or active Piper voices, unless the user requests a different reply language. Older/unsupported speech recognizers still follow the phone's input language; device listening tests are pending.
+- Chirp 3 HD can gently vary speaking pace when a spoken answer contains a clear happy or sad emoji; it keeps the reply's words, skips the emoji name, and stays neutral for mixed signals. The preview SSML control is available for synchronous Chirp voices across their offered languages, but a specific emotional tone is not guaranteed; device listening tests are pending.
+- Momo's voice-task answers and chat Read aloud now speak the whole reply in order, even when it is long. Short on-screen cards remain short; device listening tests are still pending.
+- Optional Chirp 3 HD cloud voices: browse the backend's available languages and voices, including Hindi and Indian English, with Android voice fallback when the service cannot speak. Requires backend and Google Cloud setup; not yet released.
+- Voice language: one setting for speaking and answering (Hindi, Marathi, Bengali, Tamil, Telugu … 13 + Auto); Piper phone voices (offline, ~3× faster than speech) with a list of every Piper language; DhVaani hidden.
 - Voice: ElevenLabs voice can be changed by voice ID (your own cloned voice too); DhVaani never leaves you in silence (phone voice after 12 s) and is measured for speed.
 
 - Spotify: misheard or Hindi-script song names still match (by sound); songs that played are learned so the mic hears them right next time.

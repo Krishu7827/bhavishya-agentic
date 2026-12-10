@@ -953,7 +953,7 @@ private fun MomoBubble(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 2.dp, top = 2.dp)) {
                     CopyActionButton(text = { copyableText(msg.content) }, colors = colors)
                     PhAction(R.drawable.ph_speaker_high, stringResource(R.string.msg_read_aloud), colors) {
-                        site.bhavishya.agent.voice.VoiceTts.speak(site.bhavishya.agent.utils.SpokenBrief.of(copyableText(msg.content)))
+                        site.bhavishya.agent.voice.VoiceTts.speak(copyableText(msg.content))
                     }
                     PhAction(R.drawable.ph_share_network, stringResource(R.string.common_share), colors) { shareText(context, copyableText(msg.content)) }
                     PhAction(R.drawable.ph_arrow_clockwise, stringResource(R.string.msg_retry), colors, onRetry)
@@ -1239,8 +1239,7 @@ internal fun MoComposer(
     fun listen() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            // Q239: the voice language chosen in Settings → Voice (same as the spoken replies).
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, site.bhavishya.agent.voice.VoiceLang.sttTag())
+            site.bhavishya.agent.voice.VoiceLang.configureRecognition(this)
             putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.voice_input_prompt))
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             site.bhavishya.agent.voice.VoiceWords.addHints(this)

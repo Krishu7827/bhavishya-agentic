@@ -13,6 +13,7 @@ import dev.langchain4j.data.message.UserMessage
 import site.bhavishya.agent.agent.llm.BackendLlm
 import site.bhavishya.agent.agent.llm.LlmClient
 import site.bhavishya.agent.agent.llm.LlmSessionManager
+import site.bhavishya.agent.voice.VoiceLang
 import site.bhavishya.agent.utils.XLog
 import java.util.concurrent.ExecutorService
 
@@ -92,6 +93,7 @@ class ChatSessionController(
         executor.submit {
             try {
                 if (history.isEmpty()) rebuildHistoryFromVisibleMessages(excludeLastUser = true)
+                history[0] = SystemMessage.from(systemPrompt())
                 history.add(UserMessage.from(text))
                 val response = chatClient.chat(history, emptyList())
                 val responseText = response.text ?: "(no response)"
@@ -150,7 +152,8 @@ class ChatSessionController(
     // ------------------------------------------------------------------ helpers
 
     private fun systemPrompt(): String =
-        site.bhavishya.agent.agent.PromptUtils.applyGlobalPrompt(restoredSystemPrompt ?: BASE_SYSTEM_PROMPT)
+        site.bhavishya.agent.agent.PromptUtils.applyGlobalPrompt(restoredSystemPrompt ?: BASE_SYSTEM_PROMPT) +
+            VoiceLang.promptSection()
 
     private fun buildRestoredSystemPrompt(conversationId: String?, visibleMessages: List<ChatMessage>): String? {
         val meaningful = visibleMessages.filter { it.role == ChatMessage.Role.USER || it.role == ChatMessage.Role.ASSISTANT }

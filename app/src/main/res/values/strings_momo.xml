@@ -1148,7 +1148,7 @@ What went wrong: </string>
     <string name="vs_voice_id_ok">Voice saved. Bhavishya speaks in it now.</string>
     <string name="vs_voice_id_bad">This voice did not work: %1$s</string>
     <string name="vs_lang_title">Voice language</string>
-    <string name="vs_lang_sub">You speak in it, Momo listens in it and answers aloud in it.</string>
+    <string name="vs_lang_sub">Momo answers aloud in this language. The microphone tries to detect your spoken language automatically where supported.</string>
     <string name="vs_lang_change">Change language</string>
     <string name="vs_piper_title">Phone voice (Piper, works without internet)</string>
     <string name="vs_piper_sub">%1$s voices that run on this phone.</string>

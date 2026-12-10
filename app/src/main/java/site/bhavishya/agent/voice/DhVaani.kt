@@ -58,7 +58,7 @@ object DhVaani {
     fun select(on: Boolean) {
         XLog.i(TAG, "selected=$on")
         KVUtils.putBoolean(KEY_SELECTED, on)
-        if (on) { KVUtils.putInt(KEY_SLOWNESS, 0); warmUp() }   // measure again on this choice
+        if (on) { ChirpTts.clear(); KVUtils.putInt(KEY_SLOWNESS, 0); warmUp() }   // measure again on this choice
     }
 
     /** Measured on this phone: e.g. 9 Dec, HMD Vibe2: 1.2 s of audio took 66 s (55× slower than real time). */
