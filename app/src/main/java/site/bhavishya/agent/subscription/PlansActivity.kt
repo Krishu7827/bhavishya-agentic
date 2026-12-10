@@ -4,9 +4,13 @@
 
 package site.bhavishya.agent.subscription
 
+import site.bhavishya.agent.BuildConfig
 import site.bhavishya.agent.R
 import android.content.ActivityNotFoundException
 import android.content.Context
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -23,7 +27,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Job
 import site.bhavishya.agent.auth.AuthSession
 import site.bhavishya.agent.base.BaseActivity
 import site.bhavishya.agent.ui.chat.ThemeManager
@@ -40,9 +43,11 @@ import java.util.Locale
  * Plans + manage subscription. Every action asks the server and then re-renders from the
  * server's answer, so the screen can never disagree with the backend.
  *
- * Payment runs in the browser (hosted Razorpay checkout). The backend's result page sends the
- * user back here via bhavishya://subscription/result?status=…&subscriptionId=…; the link only
- * triggers a server check — success is shown once the server confirms it.
+ * Play Store build (IN_APP_PURCHASES = false): plans are bought on bhavishya.site, so this
+ * screen only shows the current plan, today's usage, the free trial and cancel/refund — no
+ * prices, buy buttons or links to outside payment (Google Play payments policy).
+ * With IN_APP_PURCHASES = true it sells through Google Play Billing; the server checks every
+ * purchase token with Google and activates the plan.
  */
 class PlansActivity : BaseActivity() {
 
@@ -60,15 +65,15 @@ class PlansActivity : BaseActivity() {
     private var plans: List<Plan> = emptyList()
     private var status: SubscriptionStatus? = null
     private var busy = false
-    /** Keeps asking the server about a checkout it hasn't confirmed yet. */
-    private var confirmationWatch: Job? = null
-    /** A deep link is being handled; skip the generic on-resume check. */
-    private var handlingReturn = false
+    /** Google Play's details (price, offer) per Play product id. */
+    private var productDetails: Map<String, ProductDetails> = emptyMap()
+    /** new | upgrade — for the success message after Google Play returns. */
+    private var pendingKind = "new"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val colors = ThemeManager.getColors()
-        window.statusBarColor = colors.toolbarBg
+        window.statusBarColor = colors.bg
         window.decorView.setBackgroundColor(colors.bg)
 
         val root = LinearLayout(this).apply {
@@ -81,7 +86,7 @@ class PlansActivity : BaseActivity() {
             setTitleColor(colors.textPrimary)
             showBackButton(true) { finish() }
         }
-        root.addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        root.addView(toolbar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
 
         progressBar = ProgressBar(this).apply { visibility = View.GONE }
         root.addView(progressBar, LinearLayout.LayoutParams(
@@ -101,31 +106,41 @@ class PlansActivity : BaseActivity() {
         }
         scroll.addView(plansContainer)
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
+        // Momo as a guide (Q101): one help line the first time Plans opens.
+        if (site.bhavishya.agent.ui.chat.ScreenGuide.firstTime("plans")) {
+            root.addView(TextView(this).apply {
+                text = site.bhavishya.agent.ui.momo.MomoLocale.text(this@PlansActivity, R.string.guide_plans)
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 13.5f
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(0xF21E1A17.toInt())
+                    setStroke(dp(1), 0x8CFF8A1F.toInt())
+                }
+                setOnClickListener { visibility = View.GONE }
+            }, 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                setMargins(dp(16), dp(8), dp(16), 0)
+            })
+        }
         setContentView(root)
 
-        if (!handleReturn(intent)) load()
+        if (BuildConfig.IN_APP_PURCHASES) lifecycleScope.launch { PlayBilling.updates.collect { onBillingUpdate(it) } }
+        load()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleReturn(intent)
+        if (!busy) load()
     }
 
     override fun onResume() {
         super.onResume()
-        // Came back from the browser without a result link (closed the tab, link blocked…):
-        // ask the server whether that checkout went through.
-        val pending = PremiumManager.getPendingCheckout() ?: return
-        if (handlingReturn || busy) return
+        // A purchase paid but never confirmed (app killed, network drop): finish it now.
+        if (busy || !BuildConfig.IN_APP_PURCHASES) return
         lifecycleScope.launch {
-            val fresh = PremiumManager.refresh(this@PlansActivity) ?: return@launch
-            if (PremiumManager.isConfirmed(fresh, pending.subscriptionId)) {
-                PremiumManager.clearPendingCheckout()
-                announceSuccess(fresh, pending.kind)
-            } else {
-                watchConfirmation(pending.subscriptionId, pending.kind)
-            }
+            val fresh = PlayBilling.confirmUnacknowledged(this@PlansActivity) ?: return@launch
             status = fresh
             if (plans.isNotEmpty()) render()
         }
@@ -145,6 +160,11 @@ class PlansActivity : BaseActivity() {
                 status = PremiumManager.authed(this@PlansActivity) { api, token -> api.getStatus(token) }
                     .also(PremiumManager::cache)
                 render()
+                // Play's own prices load in the background; the page doesn't wait for the Play Store.
+                if (BuildConfig.IN_APP_PURCHASES) lifecycleScope.launch {
+                    val details = PlayBilling.productDetails(this@PlansActivity, plans.mapNotNull { it.playProductId })
+                    if (details.isNotEmpty()) { productDetails = details; render() }
+                }
             } catch (e: Exception) {
                 XLog.e(TAG, "load failed", e)
                 showError(getString(R.string.plans_load_fail), e)
@@ -163,78 +183,55 @@ class PlansActivity : BaseActivity() {
         return settled is AuthSession.State.Available
     }
 
-    // ------------------------------------------------------- return from checkout
+    // ------------------------------------------------------------ Google Play
 
-    /** @return true if the intent was a checkout result link (and is being handled). */
-    private fun handleReturn(intent: Intent?): Boolean {
-        if (intent == null) return false
-        val data: Uri = intent.data ?: return false
-        if (data.scheme != "bhavishya" || data.host != "subscription") return false
-        intent.data = null // don't handle twice (rotation / recreate)
-
-        val result = data.getQueryParameter("status")
-        val pending = PremiumManager.getPendingCheckout()
-        val subscriptionId = data.getQueryParameter("subscriptionId") ?: pending?.subscriptionId
-        val kind = data.getQueryParameter("kind") ?: pending?.kind ?: "new"
-        handlingReturn = true
-
-        lifecycleScope.launch {
-            try {
-                if (!awaitSignedIn()) {
-                    toast(getString(R.string.plans_sign_in_buy))
-                    finish(); return@launch
-                }
-                if (plans.isEmpty()) {
-                    plans = runCatching { PremiumManager.authed(this@PlansActivity) { api, _ -> api.getPlans() } }.getOrDefault(emptyList())
-                }
-                when {
-                    result == "success" && subscriptionId != null -> {
-                        setBusy(true, getString(R.string.plans_confirming))
-                        val confirmed = PremiumManager.awaitConfirmation(this@PlansActivity, subscriptionId)
-                        setBusy(false)
-                        status = confirmed ?: PremiumManager.refresh(this@PlansActivity)
+    private fun onBillingUpdate(update: PlayBilling.Update) {
+        when (update) {
+            is PlayBilling.Update.Purchased -> confirmPurchases(update.purchases)
+            is PlayBilling.Update.Pending -> dialog(getString(R.string.plans_play_pending), getString(R.string.plans_play_pending_body))
+            PlayBilling.Update.Cancelled -> toast(getString(R.string.plans_checkout_cancelled))
+            is PlayBilling.Update.Failed -> {
+                if (update.code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                    // Paid earlier but not confirmed: confirm it instead of asking to pay again.
+                    lifecycleScope.launch {
+                        val fresh = PlayBilling.confirmUnacknowledged(this@PlansActivity)
+                            ?: PremiumManager.refresh(this@PlansActivity)
+                        status = fresh ?: status
                         render()
-                        if (confirmed != null) {
-                            PremiumManager.clearPendingCheckout()
-                            announceSuccess(confirmed, kind)
-                        } else {
-                            PremiumManager.setPendingCheckout(subscriptionId, kind)
-                            dialog(
-                                getString(R.string.plans_paid),
-                                getString(R.string.plans_paid_body)
-                            )
-                            watchConfirmation(subscriptionId, kind)
-                        }
                     }
-                    result == "failed" -> {
-                        PremiumManager.clearPendingCheckout()
-                        status = PremiumManager.refresh(this@PlansActivity); render()
-                        dialog(getString(R.string.plans_not_done), getString(R.string.plans_not_done_body))
-                    }
-                    else -> { // cancelled
-                        PremiumManager.clearPendingCheckout()
-                        status = PremiumManager.refresh(this@PlansActivity); render()
-                        toast(getString(R.string.plans_checkout_cancelled))
-                    }
+                } else {
+                    dialog(getString(R.string.plans_checkout_fail), update.message.ifBlank { getString(R.string.err_generic) })
                 }
-            } finally {
-                setBusy(false)
-                handlingReturn = false
             }
         }
-        return true
     }
 
-    /** Shows success by itself when the server confirms after the first wait. */
-    private fun watchConfirmation(subscriptionId: String, kind: String) {
-        if (confirmationWatch?.isActive == true) return
-        confirmationWatch = lifecycleScope.launch {
-            val confirmed = PremiumManager.awaitConfirmation(this@PlansActivity, subscriptionId, 180_000) ?: return@launch
-            if (PremiumManager.getPendingCheckout()?.subscriptionId != subscriptionId) return@launch
-            PremiumManager.clearPendingCheckout()
-            status = confirmed
-            render()
-            announceSuccess(confirmed, kind)
+    /** Google Play says paid: the server verifies with Google, acknowledges and activates. */
+    private fun confirmPurchases(purchases: List<Purchase>) {
+        lifecycleScope.launch {
+            setBusy(true, getString(R.string.plans_confirming))
+            try {
+                var fresh: SubscriptionStatus? = null
+                for (purchase in purchases) {
+                    val productId = purchase.products.firstOrNull() ?: continue
+                    fresh = PremiumManager.authed(this@PlansActivity) { api, token ->
+                        api.verifyPlayPurchase(token, purchase.purchaseToken, productId)
+                    }
+                }
+                if (fresh != null) {
+                    PremiumManager.cache(fresh)
+                    status = fresh
+                    render()
+                    announceSuccess(fresh, pendingKind)
+                }
+            } catch (e: Exception) {
+                XLog.e(TAG, "confirm failed", e)
+                dialog(getString(R.string.plans_play_confirm_fail), getString(R.string.plans_play_confirm_fail_body))
+                status = PremiumManager.refresh(this@PlansActivity) ?: status
+                render()
+            } finally {
+                setBusy(false)
+            }
         }
     }
 
@@ -261,12 +258,12 @@ class PlansActivity : BaseActivity() {
         val currentPaid = status?.currentPaid
         val currentPlan = plans.find { it.id == currentPaid?.planId }
         when {
-            currentPaid == null || currentPlan == null -> startCheckout(plan)
+            currentPaid == null || currentPlan == null -> buy(plan)
             plan.price > currentPlan.price -> confirm(
                 getString(R.string.plans_upgrade_q, plan.displayName),
                 getString(R.string.plans_upgrade_body, plan.priceDisplay, plan.periodDisplay, plan.displayName, currentPlan.displayName),
                 getString(R.string.plans_continue_pay)
-            ) { startCheckout(plan) }
+            ) { buy(plan) }
             // No downgrades: a lower plan can be bought once the current one ends.
             else -> dialog(
                 getString(R.string.plans_on_plan, currentPlan.displayName),
@@ -275,26 +272,43 @@ class PlansActivity : BaseActivity() {
         }
     }
 
-    private fun startCheckout(plan: Plan) {
+    /** Opens Google Play's purchase sheet for [plan] (an upgrade replaces the current Play plan). */
+    private fun buy(plan: Plan) {
         if (busy) return
         lifecycleScope.launch {
             setBusy(true, getString(R.string.plans_preparing))
             try {
-                val checkout = PremiumManager.authed(this@PlansActivity) { api, token -> api.startCheckout(token, plan.id) }
-                PremiumManager.setPendingCheckout(checkout.subscriptionId, checkout.kind)
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout.checkoutUrl)).addCategory(Intent.CATEGORY_BROWSABLE))
-                } catch (e: ActivityNotFoundException) {
-                    PremiumManager.clearPendingCheckout()
-                    dialog(getString(R.string.plans_no_browser), getString(R.string.plans_no_browser_body))
+                val productId = plan.playProductId
+                val details = productId?.let { id ->
+                    productDetails[id] ?: PlayBilling.productDetails(this@PlansActivity, listOf(id))[id]
+                        ?.also { productDetails = productDetails + (id to it) }
+                }
+                if (details == null) {
+                    dialog(getString(R.string.plans_play_unavailable), getString(R.string.plans_play_unavailable_body))
+                    return@launch
+                }
+                val s = status ?: PremiumManager.refresh(this@PlansActivity)
+                val oldToken = s?.currentPaid?.takeIf { it.provider == "play" }?.playPurchaseToken
+                pendingKind = if (oldToken != null) "upgrade" else "new"
+                val result = PlayBilling.launch(this@PlansActivity, details, s?.playAccountId, oldToken)
+                if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                    XLog.w(TAG, "launchBillingFlow: ${result.responseCode} ${result.debugMessage}")
+                    dialog(getString(R.string.plans_checkout_fail), result.debugMessage.ifBlank { getString(R.string.err_generic) })
                 }
             } catch (e: Exception) {
-                XLog.e(TAG, "checkout failed", e)
+                XLog.e(TAG, "buy failed", e)
                 showError(getString(R.string.plans_checkout_fail), e)
-                status = PremiumManager.refresh(this@PlansActivity); render()
             } finally {
                 setBusy(false)
             }
+        }
+    }
+
+    private fun openPlayManage(productId: String?) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PlayBilling.manageUrl(this, productId))))
+        } catch (e: ActivityNotFoundException) {
+            dialog(getString(R.string.plans_play_unavailable), getString(R.string.plans_play_unavailable_body))
         }
     }
 
@@ -402,9 +416,9 @@ class PlansActivity : BaseActivity() {
         val currentPlan = plans.find { it.id == currentPaid?.planId }
         // Your plan is already shown (with its features) in the status card above, and lower plans
         // can't be chosen until it ends — so only plans you can actually move to are listed.
-        val paidPlans = plans.filter { !it.isFree }
+        val paidPlans = if (!BuildConfig.IN_APP_PURCHASES) emptyList<Plan>() else plans.filter { !it.isFree }
             .filter { currentPlan == null || (it.id != currentPlan.id && it.price > currentPlan.price) }
-        if (currentPlan != null && paidPlans.isEmpty()) {
+        if (BuildConfig.IN_APP_PURCHASES && currentPlan != null && paidPlans.isEmpty()) {
             container.addView(spacer(6))
             container.addView(text(getString(R.string.plans_top), 14f, colors.textSecondary).apply {
                 gravity = Gravity.CENTER
@@ -516,6 +530,11 @@ class PlansActivity : BaseActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(44)
             ).apply { topMargin = dp(14) })
         }
+        // Google Play requires an easy way to manage the subscription in Play itself.
+        if (paid?.provider == "play") {
+            card.addView(outlineButton(getString(R.string.plans_manage_play)) { openPlayManage(paid.playProductId) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(10) })
+        }
         return card
     }
 
@@ -541,7 +560,7 @@ class PlansActivity : BaseActivity() {
         card.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10); bottomMargin = dp(8) })
         val reset = usage.resetsAt?.let { getString(R.string.plans_reset_in, untilText(it)) } ?: getString(R.string.plans_reset)
         card.addView(text(if (usage.exhausted) getString(R.string.plans_limit_hit, reset) else reset, 13f, if (usage.exhausted) danger else colors.textSecondary))
-        if (usage.exhausted && usage.tier != "diamond") {
+        if (BuildConfig.IN_APP_PURCHASES && usage.exhausted && usage.tier != "diamond") {
             card.addView(text(getString(R.string.plans_bigger), 13f, colors.accent, bold = true).apply { setPadding(0, dp(4), 0, 0) })
         }
         return card
@@ -592,7 +611,8 @@ class PlansActivity : BaseActivity() {
         top.addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val right = vertical().apply { gravity = Gravity.END }
-        right.addView(text(plan.priceDisplay, 26f, colors.textPrimary, bold = true).apply { gravity = Gravity.END })
+        val playPrice = PlayBilling.formattedPrice(plan.playProductId?.let { productDetails[it] })?.removeSuffix(".00")
+        right.addView(text(playPrice ?: plan.priceDisplay, 26f, colors.textPrimary, bold = true).apply { gravity = Gravity.END })
         right.addView(text(plan.periodDisplay.removePrefix("/").let { if (it.isEmpty()) "" else getString(R.string.plans_per, it) }, 12f, colors.textSecondary).apply { gravity = Gravity.END })
         perMonth(plan)?.let { right.addView(text(it, 12f, colors.accent, bold = true).apply { gravity = Gravity.END }) }
         top.addView(right, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(12) })
@@ -770,10 +790,17 @@ class PlansActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Same soft surfaces as the Compose screens (Q224): cards are a filled soft panel with no grey border,
+     * grey-outlined buttons become soft filled pills; an accent border still marks "selected / important".
+     */
     private fun rounded(fill: Int, stroke: Int?, strokeDp: Int, radiusDp: Int = 12) = GradientDrawable().apply {
-        setColor(fill)
-        cornerRadius = dp(radiusDp).toFloat()
-        if (stroke != null && strokeDp > 0) setStroke(dp(strokeDp), stroke)
+        val c = ThemeManager.getColors()
+        val greyLine = stroke != null && (stroke == c.textSecondary || stroke == c.divider)
+        val outlineButton = fill == android.graphics.Color.TRANSPARENT && greyLine
+        setColor(when { outlineButton -> c.surface2; fill == c.cardBg -> c.aiBubble; else -> fill })
+        cornerRadius = dp(if (outlineButton) 22 else if (fill == c.cardBg) maxOf(radiusDp, 16) else radiusDp).toFloat()
+        if (stroke != null && strokeDp > 0 && !greyLine) setStroke(dp(strokeDp), stroke)
     }
 
     private fun spacer(heightDp: Int) = View(this).apply {

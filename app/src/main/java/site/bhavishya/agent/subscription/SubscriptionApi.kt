@@ -54,17 +54,6 @@ class SubscriptionApi {
     fun activateFreeTrial(token: String): SubscriptionStatus =
         SubscriptionStatus.from(call("POST", "/subscription/free-trial", token, JSONObject()))
 
-    /** Starts a purchase or an upgrade (no downgrades). Open [CheckoutResult.checkoutUrl] in the browser. */
-    fun startCheckout(token: String, planId: String): CheckoutResult {
-        val json = call("POST", "/subscription/checkout", token, JSONObject().put("planId", planId))
-        return CheckoutResult(
-            subscriptionId = json.getString("subscriptionId"),
-            checkoutUrl = json.getString("checkoutUrl"),
-            kind = json.optString("kind", "new"),
-            effectiveAt = json.optStringOrNull("effectiveAt")?.let(::parseInstant)
-        )
-    }
-
     /**
      * After a Google Play purchase: the server checks the token with Google, acknowledges it and
      * activates the plan. Safe to repeat (also used for purchases left unconfirmed by a crash).
@@ -126,14 +115,6 @@ class SubscriptionApi {
         }
     }
 }
-
-data class CheckoutResult(
-    val subscriptionId: String,
-    val checkoutUrl: String,
-    /** new | upgrade */
-    val kind: String,
-    val effectiveAt: Long?
-)
 
 /** Server view of the user's subscription. The app never derives this on its own. */
 data class SubscriptionStatus(
