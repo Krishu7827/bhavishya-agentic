@@ -73,6 +73,14 @@ public class BhavishyaNotificationListener extends NotificationListenerService {
         String pkg = sbn.getPackageName();
         AutoReplyManager autoReply = AutoReplyManager.getInstance();
         // The phone's own SMS app differs by maker, so it is looked up, not listed.
+        // Q180/Q190: one-time codes from any app (SMS, Messages, the shop's own app) for the user's own logins.
+        try {
+            Notification n0 = sbn.getNotification();
+            if (n0 != null && n0.extras != null && !pkg.equals(getPackageName())) {
+                OtpWatch.INSTANCE.onNotification(pkg, String.valueOf(n0.extras.getCharSequence(Notification.EXTRA_TITLE, "")),
+                        String.valueOf(n0.extras.getCharSequence(Notification.EXTRA_TEXT, "")));
+            }
+        } catch (Exception ignored) { }
         if (!MESSAGING_APPS.contains(pkg) && !(autoReply.isEnabled() && pkg.equals(AutoReplyManager.smsPackage()))) return;
 
         Notification notification = sbn.getNotification();
@@ -90,9 +98,18 @@ public class BhavishyaNotificationListener extends NotificationListenerService {
         boolean summary = (notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
         boolean whatsApp = "com.whatsapp".equals(pkg);
         if (summary && !whatsApp) return;
-        if (!summary && !extras.getBoolean("android.isGroupConversation", false)) {
-            AutoReplyManager.noteSender(pkg, title);
+        // Q169: a group is a target like a contact, matched by the group's name. Its notification title is
+        // "Group: Sender" or "Group (3 messages): Sender"; the conversation title is the group's own name.
+        boolean groupChat = extras.getBoolean("android.isGroupConversation", false);
+        if (groupChat) {
+            CharSequence conv = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE);
+            String group = conv != null && conv.length() > 0 ? conv.toString()
+                    : (title.contains(": ") ? title.substring(0, title.indexOf(": ")) : title);
+            String sender = title.contains(": ") ? title.substring(title.indexOf(": ") + 2) : "";
+            title = AutoReplyManager.cleanTitle(group);
+            if (!sender.isEmpty() && !text.startsWith(sender + ":")) text = sender + ": " + text;
         }
+        if (!summary) AutoReplyManager.noteSender(pkg, title);
         NotificationReply reply = summary || !autoReply.isEnabled() ? null : NotificationReply.from(notification);
         if (reply != null && reply.newestIsOwn) return;
 

@@ -102,13 +102,24 @@ class PhoneActionTool : BaseTool() {
         return ToolResult.success(done)
     }
 
+    /**
+     * Q171: Bhavishya's own camera screen (CameraX) — the lens is chosen, never switched by taps; 3-2-1 and the shot.
+     * Session log: driving the camera app failed ("did not switch lens") and cost 6 AI rounds / 91k tokens.
+     */
     private fun takePhoto(lens: String): ToolResult {
         val front = lens != "back" && lens != "rear"
         val side = if (front) "front" else "back"
-        val path = CameraShot.take(front).path
-            ?: return ToolResult.success("Shutter tapped with the $side camera; the saved file could not be checked.")
+        val app = site.bhavishya.agent.BhavishyaApplication.instance
+        val shot = site.bhavishya.agent.ui.camera.PhotoActivity.capture({ ScriptedUi.start(it) }, app, front)
+        val path = shot.path ?: return ToolResult.error("No photo was taken: ${shot.error ?: "unknown reason"}.")
         RecentImage.made(path)
-        return ToolResult.success("Photo saved with the $side camera. path=$path")
+        val kept = site.bhavishya.agent.ui.chat.ChatFiles.keep(path, site.bhavishya.agent.ui.chat.ChatFiles.Source.Made,
+            app.getString(site.bhavishya.agent.R.string.files_note_camera))
+        // Also in the phone's gallery, like any camera photo.
+        runCatching { site.bhavishya.agent.ui.chat.ChatFiles.saveToGallery(app, listOfNotNull(kept ?: java.io.File(path))) }
+        val finalPath = kept?.absolutePath ?: path
+        return ToolResult.success("Photo taken with the $side camera. path=$finalPath — to describe it, look at this " +
+            "file (it is attached as an image), not a screenshot.")
     }
 
     private fun torchFor(value: String): ToolResult {

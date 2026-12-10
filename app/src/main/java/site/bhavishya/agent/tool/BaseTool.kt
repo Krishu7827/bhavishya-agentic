@@ -41,7 +41,7 @@ abstract class BaseTool {
     fun getParametersWithWaitAfter(): List<ToolParameter> {
         val params = getParameters().toMutableList()
         // Do not add wait_after to observation tools like wait / finish / get_screen_info
-        if (getName() !in listOf("wait", "finish", "ask_user", "get_screen_info", "take_screenshot", "get_installed_apps", "find_node_info", "scroll_to_find", "list_scheduled_tasks", "schedule_task", "cancel_scheduled_task", "phone_action", "play_media", "whatsapp_share", "maps", "web_search")) {
+        if (getName() !in listOf("wait", "finish", "ask_user", "get_screen_info", "take_screenshot", "get_installed_apps", "find_node_info", "scroll_to_find", "list_scheduled_tasks", "schedule_task", "cancel_scheduled_task", "phone_action", "play_media", "whatsapp_share", "maps", "web_search", "open_file", "whatsapp_read_images", "remember_rule", "save_my_detail", "read_otp")) {
             params.add(WAIT_AFTER_PARAM)
         }
         return params

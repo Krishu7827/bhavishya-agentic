@@ -81,6 +81,13 @@ internal fun AutoReplySheet(
     var query by remember { mutableStateOf("") }
     var selectedApp by remember { mutableStateOf("WhatsApp") }
     var selectedTone by remember { mutableStateOf("Casual") }
+    /** Kab tak: 0 Hamesha · 1 one hour · 2 until tonight. */
+    var until by remember { mutableIntStateOf(0) }
+    var activeTick by remember { mutableIntStateOf(0) }
+    val active = remember(activeTick) {
+        val arm = AutoReplyManager.getInstance()
+        if (arm.isEnabled) arm.monitoredTargets.toList() else emptyList()
+    }
     val tones = TONES.map { it.first }
     val unknown = AutoReplyManager.UNKNOWN_NUMBERS
     val recent: List<String> = remember(selectedApp) {
@@ -144,6 +151,29 @@ internal fun AutoReplySheet(
                 subtitle = stringResource(R.string.ar_sub, name),
                 colors = colors,
             )
+
+            GuideTip("autoreply_setup", stringResource(R.string.guide_ar_sheet, name))
+
+            // Who already gets auto-replies; tap one to stop it.
+            if (active.isNotEmpty()) {
+                SheetLabel(stringResource(R.string.ar_active), colors)
+                active.forEach { t ->
+                    val label = if (t.displayName == unknown) stringResource(R.string.ar_unknown) else t.displayName
+                    val end = AutoReplyManager.getInstance().untilFor(t)
+                    val sub = if (end > 0) {
+                        stringResource(R.string.ar_active_until, android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(end)))
+                    } else {
+                        stringResource(R.string.ar_until_always)
+                    }
+                    PersonRow(null, "$label · ${t.appName}", sub, false, colors) {
+                        val arm = AutoReplyManager.getInstance()
+                        arm.removeContact(t.displayName)
+                        if (arm.monitoredTargets.isEmpty()) arm.stopAll()
+                        activeTick++
+                    }
+                }
+                Text(stringResource(R.string.ar_active_tap), fontSize = 12.sp, color = colors.textTertiary)
+            }
 
             SheetLabel(stringResource(R.string.ar_app), colors)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -218,6 +248,13 @@ internal fun AutoReplySheet(
                 }
             }
 
+            SheetLabel(stringResource(R.string.ar_until), colors)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                ChoicePill(stringResource(R.string.ar_until_hour), until == 1, colors) { until = 1 }
+                ChoicePill(stringResource(R.string.ar_until_tonight), until == 2, colors) { until = 2 }
+                ChoicePill(stringResource(R.string.ar_until_always), until == 0, colors) { until = 0 }
+            }
+
             // A name typed but not tapped still counts when nothing else is chosen.
             val chosen = if (selected.isEmpty() && typed.isNotEmpty()) listOf(typed) else selected.toList()
             PrimaryAction(
@@ -234,6 +271,7 @@ internal fun AutoReplySheet(
                         tone = selectedTone,
                         others = chosen.drop(1),
                         tones = picked,
+                        untilMs = untilMillis(until),
                     )
                 )
             }
@@ -244,6 +282,20 @@ internal fun AutoReplySheet(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
+    }
+}
+
+/** Kab tak → wall-clock end: 1 = an hour from now, 2 = tonight 11:59 PM, else 0 (always). */
+private fun untilMillis(choice: Int): Long {
+    val now = System.currentTimeMillis()
+    return when (choice) {
+        1 -> now + 60 * 60_000L
+        2 -> java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 23)
+            set(java.util.Calendar.MINUTE, 59)
+            set(java.util.Calendar.SECOND, 0)
+        }.timeInMillis.let { if (it <= now) now + 60 * 60_000L else it }
+        else -> 0L
     }
 }
 

@@ -29,3 +29,6 @@ thoughts/
 
 # local copy of third-party DhVaani reference files
 dhvaani/
+
+# Claude drop-off: code bundles, test-session reports (survives gradle clean)
+/.claude-work/

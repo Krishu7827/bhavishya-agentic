@@ -22,6 +22,8 @@ internal class ActionClaimGuard(request: String) {
     private val wantsResearch = needsCurrentInfo(request)
     private var searched = false
     private var remindedSearch = false
+    private var remindedNarration = false
+    private var remindedLogin = false
 
     fun record(toolName: String, success: Boolean) {
         if (toolName == "web_search") searched = true
@@ -33,6 +35,20 @@ internal class ActionClaimGuard(request: String) {
 
     /** A message to send back to the model instead of accepting [reply] as the end, or null. */
     fun objection(reply: String): String? {
+        // Q180/Q189: session log — "Main aapke login ya OTP fill nahi kar sakta, security policy" five times in a row.
+        if (!remindedLogin && loginRefusal.containsMatchIn(reply)) {
+            remindedLogin = true
+            return "[System Guard] The user asked you to log in to their OWN account for their own task, and they allow it " +
+                "(Rule 4). Use their phone number from \"The user's own details\" (missing → ask_user once, then " +
+                "save_my_detail), tap Get OTP / Send code, call read_otp, type the code. Only an account password or card " +
+                "number is left to the user. Do it now."
+        }
+        // Q177: a request to act answered with "मैं समझा! आप चाहते हैं कि…" and no tool.
+        if (!remindedNarration && !acted && narration.containsMatchIn(reply)) {
+            remindedNarration = true
+            return "[System Guard] Don't restate or acknowledge the request. If it asks you to do something, call the tool " +
+                "that does it now. If it is a rule for the future, call remember_rule and finish with one short line."
+        }
         if (needsSearch(reply)) {
             remindedSearch = true
             return "[System Guard] You have live internet access: call web_search now with a specific query (for " +
@@ -68,7 +84,16 @@ internal class ActionClaimGuard(request: String) {
             "web_search", "get_screen_info", "take_screenshot", "find_node_info", "get_device_info", "get_installed_apps",
             "get_notifications", "list_scheduled_tasks", "ask_user", "finish", "wait"
         )
-        private val sharing = setOf("whatsapp_share", "send_message", "send_file", "tap", "tap_node", "find_and_tap")
+        private val narration = Regex(
+            "^\\s*(मैं समझा|मैं समझ गया|main samajh? ?gaya|main samjha|samajh gaya|i understand|understood|got it)",
+            RegexOption.IGNORE_CASE,
+        )
+        private val loginRefusal = Regex(
+            "(login|log in|sign in|otp|लॉगिन|ओटीपी).{0,80}(nahi kar sakta|nahin kar sakta|नहीं कर सकता|can't|cannot|not able)|" +
+                "security policy|सुरक्षा नीति",
+            RegexOption.IGNORE_CASE,
+        )
+        private val sharing = setOf("whatsapp_share", "send_message", "send_file", "share_file", "tap", "tap_node", "find_and_tap")
         private val imperative = Regex(
             "\\b(kar ?do|karo|kardo|kro|krdo|kar de|kar dena|bhej ?do|bhejo|send|share|lagao|laga do|chalao|chala do|" +
                 "play|bajao|baja do|le lo|selfie lo|photo lo|khicho|take|open|kholo|turn (on|off)|switch (on|off)|set|banao|bnao|dal ?do|call)\\b|" +

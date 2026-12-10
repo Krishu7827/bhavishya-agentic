@@ -38,6 +38,7 @@ class SubscriptionApi {
                 name = p.getString("name"),
                 displayName = p.getString("displayName"),
                 razorpayPlanId = p.optStringOrNull("razorpayPlanId"),
+                playProductId = p.optStringOrNull("playProductId"),
                 price = p.getInt("price"),
                 currency = p.getString("currency"),
                 period = p.getString("period"),
@@ -64,12 +65,37 @@ class SubscriptionApi {
         )
     }
 
+    /**
+     * After a Google Play purchase: the server checks the token with Google, acknowledges it and
+     * activates the plan. Safe to repeat (also used for purchases left unconfirmed by a crash).
+     */
+    fun verifyPlayPurchase(token: String, purchaseToken: String, productId: String): SubscriptionStatus =
+        SubscriptionStatus.from(call("POST", "/subscription/play/verify", token,
+            JSONObject().put("purchaseToken", purchaseToken).put("productId", productId)))
+
     /** refund=true → cancel now + full refund (only within 7 days of payment). */
     fun cancel(token: String, refund: Boolean): SubscriptionStatus =
         SubscriptionStatus.from(call("POST", "/subscription/cancel", token, JSONObject().put("refund", refund)))
 
     /** The user's referral code and bonus. Creates the code on first call. */
     fun getReferral(token: String): ReferralInfo = ReferralInfo.from(call("GET", "/referral", token))
+
+    /** Payments and refunds, newest first (Usage & plan page). */
+    fun getPayments(token: String): List<PaymentEntry> {
+        val arr = call("GET", "/subscription/payments", token).optJSONArray("payments") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(PaymentEntry::from) }
+    }
+
+    /** What deleting the account would do right now (refund amount), shown before confirming. */
+    fun previewDeleteAccount(token: String): AccountDeletePreview =
+        AccountDeletePreview.from(call("GET", "/account/delete-preview", token))
+
+    /** Soft delete: sessions end, auto-renew stops, refund rule applies; restorable for 30 days. */
+    fun deleteAccount(token: String): AccountDeletePreview =
+        AccountDeletePreview.from(call("DELETE", "/account", token, JSONObject()))
+
+    /** Undo a delete within 30 days (after signing in again). */
+    fun restoreAccount(token: String): JSONObject = call("POST", "/account/restore", token, JSONObject())
 
     /** A new user enters a friend's code; both get extra daily AI. Throws with the server's reason. */
     fun applyReferral(token: String, code: String): ReferralInfo =
@@ -80,6 +106,7 @@ class SubscriptionApi {
         if (token != null) builder.header("Authorization", "Bearer $token")
         when (method) {
             "POST" -> builder.post((body ?: JSONObject()).toString().toRequestBody("application/json".toMediaType()))
+            "DELETE" -> builder.delete((body ?: JSONObject()).toString().toRequestBody("application/json".toMediaType()))
             else -> builder.get()
         }
         client.newCall(builder.build()).execute().use { response ->
@@ -118,7 +145,11 @@ data class SubscriptionStatus(
     val current: CurrentSubscription?,
     val refundOwed: Boolean,
     /** Today's AI usage (daily token quota, resets 00:00 IST). */
-    val usage: UsageInfo? = null
+    val usage: UsageInfo? = null,
+    /** Passed to Google Play as obfuscatedAccountId (ties the purchase to this account). */
+    val playAccountId: String? = null,
+    /** The server can verify Play purchases (configured). */
+    val playBilling: Boolean = false
 ) {
     val remainingDays: Int?
         get() = expiresAt?.let { ((it - System.currentTimeMillis()) / 86_400_000L).toInt().coerceAtLeast(0) }
@@ -140,6 +171,9 @@ data class SubscriptionStatus(
                     plan = c.optStringOrNull("plan"),
                     status = c.optString("status"),
                     isTrial = c.optBoolean("isTrial", false),
+                    provider = c.optString("provider", "razorpay"),
+                    playProductId = c.optStringOrNull("playProductId"),
+                    playPurchaseToken = c.optStringOrNull("playPurchaseToken"),
                     currentPeriodEnd = c.optStringOrNull("currentPeriodEnd")?.let(::parseInstant),
                     cancelAtPeriodEnd = c.optBoolean("cancelAtPeriodEnd", false),
                     refund = c.optJSONObject("refund")?.let { r ->
@@ -152,6 +186,8 @@ data class SubscriptionStatus(
                 )
             },
             refundOwed = json.optBoolean("refundOwed", false),
+            playAccountId = json.optStringOrNull("playAccountId"),
+            playBilling = json.optBoolean("playBilling", false),
             usage = json.optJSONObject("usage")?.let { u ->
                 UsageInfo(
                     tier = u.optString("tier", "none"),
@@ -171,6 +207,10 @@ data class CurrentSubscription(
     val plan: String?,
     val status: String,
     val isTrial: Boolean,
+    /** razorpay | play | trial */
+    val provider: String = "razorpay",
+    val playProductId: String? = null,
+    val playPurchaseToken: String? = null,
     val currentPeriodEnd: Long?,
     val cancelAtPeriodEnd: Boolean,
     /** Present while a full refund is still possible (7 days from payment). */
@@ -222,3 +262,41 @@ private fun JSONObject.optStringOrNull(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() && it != "null" }
 
 private fun parseInstant(value: String): Long? = runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
+
+/** One payment or refund on the Usage & plan page. Amounts are in paise. */
+data class PaymentEntry(
+    val id: String,
+    val kind: String,          // payment | refund
+    val amountPaise: Long,
+    val currency: String,
+    val status: String,
+    val plan: String?,
+    val at: Long?,
+) {
+    companion object {
+        fun from(o: JSONObject) = PaymentEntry(
+            id = o.optString("id"),
+            kind = o.optString("kind", "payment"),
+            amountPaise = o.optLong("amount"),
+            currency = o.optString("currency", "INR"),
+            status = o.optString("status"),
+            plan = o.optStringOrNull("plan"),
+            at = o.optStringOrNull("createdAt")?.let(::parseInstant),
+        )
+    }
+}
+
+/** Delete-account preview / result. */
+data class AccountDeletePreview(
+    val refundPaise: Long,
+    val restoreUntil: Long?,
+    val hasPaidPlan: Boolean,
+) {
+    companion object {
+        fun from(o: JSONObject) = AccountDeletePreview(
+            refundPaise = o.optLong("refundAmount", 0L),
+            restoreUntil = o.optStringOrNull("restoreUntil")?.let(::parseInstant),
+            hasPaidPlan = o.optBoolean("hasPaidPlan", false),
+        )
+    }
+}

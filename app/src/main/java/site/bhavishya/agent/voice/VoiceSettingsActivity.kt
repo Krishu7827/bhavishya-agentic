@@ -69,7 +69,7 @@ class VoiceSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val colors = ThemeManager.getColors()
-        window.statusBarColor = colors.toolbarBg
+        window.statusBarColor = colors.bg
         window.decorView.setBackgroundColor(colors.bg)
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(colors.bg) }
@@ -78,7 +78,7 @@ class VoiceSettingsActivity : BaseActivity() {
             setTitle(getString(R.string.set_voice))
             setTitleColor(colors.textPrimary)
             showBackButton(true) { finish() }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         scroll.addView(content)
@@ -107,7 +107,10 @@ class VoiceSettingsActivity : BaseActivity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
         content.addView(spacer(16))
 
+        addLanguageCard()
+        addPiperCard()
         if (BuildConfig.DHVAANI_ENABLED) addDhVaaniCard()
+        if (BuildConfig.DEBUG) addPiperBench()
 
         val saved = VoiceTts.settings()
         if (saved != null) {
@@ -125,6 +128,7 @@ class VoiceSettingsActivity : BaseActivity() {
                 LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
             row.addView(outlineButton(getString(R.string.vs_remove_key)) { confirmRemove() }, LinearLayout.LayoutParams(0, dp(44), 1f))
             card.addView(row)
+            if (saved.provider == Provider.ELEVENLABS) addElevenVoice(card)
             content.addView(card)
             content.addView(spacer(20))
             content.addView(text(getString(R.string.vs_other_key), 15f, colors.textPrimary, bold = true))
@@ -352,6 +356,245 @@ class VoiceSettingsActivity : BaseActivity() {
         }
     }
 
+    // ------------------------------------------------------------------ Q239: voice language + Piper voices
+
+    private var piperVoices: List<PiperTts.Voice>? = null
+    private var piperBusy: String? = null
+    private var piperError: String? = null
+
+    private fun card(selected: Boolean = false) = LinearLayout(this).apply {
+        val colors = ThemeManager.getColors()
+        orientation = LinearLayout.VERTICAL
+        background = rounded(colors.cardBg, if (selected) colors.accent else colors.textSecondary, 1, 12)
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+    }
+
+    /** One language for listening (Google speech recognition), speaking and answering. */
+    private fun addLanguageCard() {
+        val colors = ThemeManager.getColors()
+        val lang = VoiceLang.current()
+        val c = card()
+        c.addView(text(getString(R.string.vs_lang_title), 16f, colors.textPrimary, bold = true))
+        c.addView(spacer(4))
+        c.addView(text(if (lang == VoiceLang.AUTO) lang.english else "${lang.english} · ${lang.native}", 15f, colors.accent, bold = true))
+        c.addView(text(getString(R.string.vs_lang_sub), 12f, colors.textSecondary))
+        c.addView(spacer(10))
+        c.addView(outlineButton(getString(R.string.vs_lang_change)) { pickLanguage() },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        content.addView(c)
+        content.addView(spacer(16))
+    }
+
+    private fun pickLanguage() {
+        val all = VoiceLang.ALL
+        val labels = all.map { if (it == VoiceLang.AUTO) it.english else "${it.english} · ${it.native}" }.toTypedArray()
+        val now = all.indexOf(VoiceLang.current()).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.vs_lang_title))
+            .setSingleChoiceItems(labels, now) { d, which ->
+                VoiceLang.set(all[which])
+                // A Piper voice of another language stops speaking; the new language's voices are shown.
+                PiperTts.selected()?.let { v -> if (v.family != all[which].piper) PiperTts.select(null) }
+                piperVoices = null
+                d.dismiss()
+                render()
+                if (all[which] != VoiceLang.AUTO) loadPiperVoices()
+            }
+            .setNegativeButton(getString(R.string.common_cancel), null)
+            .show()
+    }
+
+    private fun loadPiperVoices(refresh: Boolean = false) {
+        if (piperBusy != null) return
+        piperBusy = getString(R.string.vs_piper_loading)
+        piperError = null
+        render()
+        lifecycleScope.launch {
+            val family = VoiceLang.current().piper
+            val list = withContext(Dispatchers.IO) { runCatching { PiperTts.catalog(refresh) }.getOrDefault(emptyList()) }
+            piperBusy = null
+            if (list.isEmpty()) piperError = getString(R.string.vs_piper_failed)
+            piperVoices = list.filter { it.family == family }
+            render()
+        }
+    }
+
+    private fun addPiperCard() {
+        val colors = ThemeManager.getColors()
+        val lang = VoiceLang.current()
+        val c = card(selected = runCatching { PiperTts.isActive() }.getOrDefault(false))
+        c.addView(text(getString(R.string.vs_piper_title), 16f, colors.textPrimary, bold = true))
+        c.addView(spacer(4))
+        when {
+            lang == VoiceLang.AUTO -> c.addView(text(getString(R.string.vs_piper_pick_lang), 13f, colors.textSecondary))
+            !PiperTts.canRead(lang.piper) -> c.addView(text(getString(R.string.vs_piper_not_here, lang.english), 13f, colors.textSecondary))
+            else -> {
+                c.addView(text(getString(R.string.vs_piper_sub, lang.english), 13f, colors.textSecondary))
+                c.addView(spacer(8))
+                val voices = piperVoices
+                when {
+                    piperBusy != null -> c.addView(text(piperBusy!!, 13f, colors.accent))
+                    piperError != null -> c.addView(text(piperError!!, 13f, 0xFFE5484D.toInt()))
+                    voices == null -> c.addView(outlineButton(getString(R.string.vs_piper_load)) { loadPiperVoices() },
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+                    voices.isEmpty() -> c.addView(text(getString(R.string.vs_piper_none, lang.english), 13f, colors.textSecondary))
+                    else -> voices.forEach { v -> c.addView(voiceRow(v)) }
+                }
+            }
+        }
+        // The full list of languages Piper has (Q239: "user ko saari languages ki list do").
+        c.addView(spacer(10))
+        c.addView(outlineButton(getString(R.string.vs_piper_all, PiperTts.catalog(allowNetwork = false).groupBy { it.family }.size.takeIf { it > 0 } ?: 40)) {
+            showAllPiperLanguages()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        content.addView(c)
+        content.addView(spacer(16))
+    }
+
+    private fun voiceRow(v: PiperTts.Voice): View {
+        val colors = ThemeManager.getColors()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
+        val inUse = PiperTts.selectedKey() == v.key && PiperTts.installed(v)
+        row.addView(text("${v.name} · ${v.quality} · ${v.bytes / 1_000_000} MB" + (if (v.speakers > 1) " · ${v.speakers} voices" else ""),
+            14f, if (inUse) colors.accent else colors.textPrimary, bold = inUse))
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val lp = { LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) } }
+        if (!PiperTts.installed(v)) {
+            buttons.addView(outlineButton(getString(R.string.vs_piper_download)) { downloadVoice(v) }, lp())
+        } else {
+            buttons.addView(outlineButton(getString(if (inUse) R.string.vs_piper_in_use else R.string.vs_piper_use)) {
+                if (!inUse) {
+                    PiperTts.select(v)
+                    render(getString(R.string.vs_piper_saved, v.name))
+                    VoiceTts.speak(sampleLine())
+                } else VoiceTts.speak(sampleLine())
+            }, lp())
+            buttons.addView(outlineButton(getString(R.string.vs_piper_delete)) { PiperTts.delete(v); render() }, lp())
+        }
+        row.addView(buttons)
+        return row
+    }
+
+    /** A test line in the chosen language's script, so Piper reads it. */
+    private fun sampleLine(): String = when (VoiceLang.current().piper) {
+        "hi" -> "नमस्ते! मैं भविष्य हूँ। अब मैं इसी आवाज़ में बोलूँगा।"
+        "mr" -> "नमस्कार! मी भविष्य आहे। आता मी याच आवाजात बोलेन।"
+        "ne" -> "नमस्ते! म भविष्य हुँ।"
+        else -> VoiceTts.TEST_PHRASE
+    }
+
+    private fun downloadVoice(v: PiperTts.Voice) {
+        if (piperBusy != null) return
+        piperBusy = getString(R.string.vs_dh_downloading)
+        render()
+        lifecycleScope.launch {
+            val error = withContext(Dispatchers.IO) {
+                PiperTts.download(v) { p -> runOnUiThread { piperBusy = p; render() } }
+            }
+            piperBusy = null
+            if (error == null) { PiperTts.select(v); render(getString(R.string.vs_piper_saved, v.name)); VoiceTts.speak(sampleLine()) }
+            else render(error, statusIsError = true)
+        }
+    }
+
+    private fun showAllPiperLanguages() {
+        lifecycleScope.launch {
+            val langs = withContext(Dispatchers.IO) { runCatching { PiperTts.languages() }.getOrDefault(emptyList()) }
+            if (langs.isEmpty()) { render(getString(R.string.vs_piper_failed), statusIsError = true); return@launch }
+            val lines = langs.map { l ->
+                val name = if (l.native.isNotBlank() && l.native != l.english) "${l.english} (${l.native})" else l.english
+                getString(if (l.onPhone) R.string.vs_piper_on_phone else R.string.vs_piper_google, name, l.voices)
+            }
+            AlertDialog.Builder(this@VoiceSettingsActivity)
+                .setTitle(getString(R.string.vs_piper_all_title))
+                .setItems(lines.toTypedArray(), null)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
+    }
+
+    // Debug only (Q238): measure a Piper voice on this phone before building on it. Not translated (debug tool).
+    private var piperStatus: String? = null
+    private var piperRunning = false
+
+    private fun addPiperBench() {
+        val colors = ThemeManager.getColors()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(colors.cardBg, colors.textSecondary, 1, 12)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+        }
+        card.addView(text("Piper speed test (debug)", 16f, colors.textPrimary, bold = true))
+        card.addView(spacer(4))
+        card.addView(text(piperStatus ?: "Downloads the Hindi male voice \"rohan\" (~60 MB) and measures how fast this phone makes speech with it. Nothing is played.",
+            13f, colors.textSecondary))
+        card.addView(spacer(10))
+        card.addView(outlineButton(if (piperRunning) "Testing…" else "Run speed test") {
+            if (piperRunning) return@outlineButton
+            piperRunning = true
+            piperStatus = "Starting…"
+            render()
+            lifecycleScope.launch {
+                val report = withContext(Dispatchers.IO) {
+                    PiperBench.run { p -> runOnUiThread { piperStatus = p; render() } }
+                }
+                piperRunning = false
+                piperStatus = report
+                render()
+            }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        content.addView(card)
+        content.addView(spacer(16))
+    }
+
+    /** Q235: any ElevenLabs voice by its ID (the user's own cloned voice too), tried before it is kept. */
+    private fun addElevenVoice(card: LinearLayout) {
+        val colors = ThemeManager.getColors()
+        card.addView(spacer(14))
+        card.addView(text(getString(R.string.vs_voice_id_title), 15f, colors.textPrimary, bold = true))
+        card.addView(text(getString(R.string.vs_voice_id_sub), 12f, colors.textSecondary))
+        card.addView(spacer(8))
+        val idBox = EditText(this).apply {
+            hint = getString(R.string.vs_voice_id_hint)
+            setTextColor(colors.textPrimary)
+            setHintTextColor(colors.textSecondary)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            typeface = Typeface.MONOSPACE
+            setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            background = rounded(colors.cardBg, colors.textSecondary, 1, 10)
+            setPadding(dp(14), 0, dp(14), 0)
+            isEnabled = !testing
+            setText(voiceDraft ?: VoiceTts.elevenVoiceId())
+        }
+        card.addView(idBox, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
+        card.addView(spacer(8))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(outlineButton(getString(R.string.vs_voice_id_use)) { tryVoice(idBox.text.toString()) },
+            LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(8) })
+        row.addView(outlineButton(getString(R.string.vs_voice_id_default)) { tryVoice("") },
+            LinearLayout.LayoutParams(0, dp(44), 1f))
+        card.addView(row)
+    }
+
+    /** What was typed in the voice-ID box, kept across re-renders until it is saved. */
+    private var voiceDraft: String? = null
+
+    private fun tryVoice(raw: String) {
+        if (testing) return
+        voiceDraft = raw.trim()
+        testing = true
+        render(getString(R.string.vs_voice_id_checking))
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) { VoiceTts.setElevenVoice(raw) }
+            testing = false
+            when (result) {
+                is VoiceTts.TestResult.Ok -> { voiceDraft = null; VoiceTts.play(result.audio); render(getString(R.string.vs_voice_id_ok)) }
+                is VoiceTts.TestResult.Failed -> render(getString(R.string.vs_voice_id_bad, result.message), statusIsError = true)
+            }
+        }
+    }
+
     private fun confirmRemove() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.vs_remove_q))
@@ -393,10 +636,17 @@ class VoiceSettingsActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Same soft surfaces as the Compose screens (Q224): cards are a filled soft panel with no grey border,
+     * grey-outlined buttons become soft filled pills; an accent border still marks "selected / important".
+     */
     private fun rounded(fill: Int, stroke: Int?, strokeDp: Int, radiusDp: Int = 12) = GradientDrawable().apply {
-        setColor(fill)
-        cornerRadius = dp(radiusDp).toFloat()
-        if (stroke != null && strokeDp > 0) setStroke(dp(strokeDp), stroke)
+        val c = ThemeManager.getColors()
+        val greyLine = stroke != null && (stroke == c.textSecondary || stroke == c.divider)
+        val outlineButton = fill == android.graphics.Color.TRANSPARENT && greyLine
+        setColor(when { outlineButton -> c.surface2; fill == c.cardBg -> c.aiBubble; else -> fill })
+        cornerRadius = dp(if (outlineButton) 22 else if (fill == c.cardBg) maxOf(radiusDp, 16) else radiusDp).toFloat()
+        if (stroke != null && strokeDp > 0 && !greyLine) setStroke(dp(strokeDp), stroke)
     }
 
     private fun spacer(heightDp: Int) = View(this).apply {

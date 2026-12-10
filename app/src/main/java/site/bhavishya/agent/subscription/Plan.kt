@@ -5,6 +5,8 @@ data class Plan(
     val name: String,
     val displayName: String,
     val razorpayPlanId: String?,
+    /** Google Play subscription product id (null for the free trial). */
+    val playProductId: String?,
     val price: Int,
     val currency: String,
     val period: String,

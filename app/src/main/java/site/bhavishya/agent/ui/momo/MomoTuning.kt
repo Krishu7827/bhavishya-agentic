@@ -19,10 +19,15 @@ object MomoTuning {
 
     // Touch
     const val HOLD_FOR_PET_MS = 350L
+    /** Overlay Momo: hold this long for the menu (Stop · Open chat · Hide) and the ×. */
+    const val HOLD_FOR_MENU_MS = 450L
     const val MOVE_SLOP_DP = 10f
     const val DIZZY_TAPS = 5
     const val DIZZY_WINDOW_MS = 2200L
     const val GIGGLE_REVERSALS = 2
+    /** One giggle is short, and he needs a breath before the next one (it used to go on and on). */
+    const val GIGGLE_MS = 600L
+    const val GIGGLE_COOLDOWN_MS = 2_500L
 
     // Throwing
     const val THROW_SPEED_DP = 650f
@@ -49,10 +54,15 @@ object MomoTuning {
     const val OVERLAY_NEAR_MS = 5_000L
     const val OVERLAY_NEAR_SCALE = 1.5f        // how much bigger he gets when he comes closer
     const val OVERLAY_MOVE_MS = 280L           // corner ⇄ near, and the slide after a drag
-    const val OVERLAY_END_MS = 2_800L          // stays this long after a task ends, then leaves
+    const val OVERLAY_END_MS = 1_500L          // v4 (Q121): with nothing to show he tucks in sooner
     const val OVERLAY_FRAME_MS = 33L           // ~30 fps
     const val OVERLAY_EDGE_DP = 10             // gap from the screen side
     const val OVERLAY_BOTTOM_DP = 96           // bottom spots sit this far above the nav bar
+    const val OVERLAY_REST_SCALE = 0.34f       // (v3) resting Momo; v4 tucks him instead
+    const val OVERLAY_TUCK_SCALE = 0.62f       // v4 (Q120/Q138): tucked at the edge like the accessibility button
+    const val OVERLAY_SHELF_FRAC = 0.74f       // his "shelf" (bottom of Momo) at ~74% of the screen; centre ≈ 70%
+    const val WALK_DP_PER_S = 38f              // resting walk / climb speed
+    const val DROP_ZONE_FRAC = 0.2f            // the bottom strip you drop him on
     const val OVERLAY_FUN_AFTER_MS = 15_000L   // first fun line (Normal and Playful)
     const val OVERLAY_FUN2_AFTER_MS = 28_000L  // second fun line (Playful only)
     const val OVERLAY_HINT_AFTER_MS = 4_000L   // the one-time "tap me" hint

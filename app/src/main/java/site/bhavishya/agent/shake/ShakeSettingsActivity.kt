@@ -61,7 +61,7 @@ class ShakeSettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val colors = ThemeManager.getColors()
-        window.statusBarColor = colors.toolbarBg
+        window.statusBarColor = colors.bg
         window.decorView.setBackgroundColor(colors.bg)
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(colors.bg) }
@@ -70,7 +70,7 @@ class ShakeSettingsActivity : BaseActivity() {
             setTitle(getString(R.string.set_shake))
             setTitleColor(colors.textPrimary)
             showBackButton(true) { finish() }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         root.addView(ScrollView(this).apply { addView(content) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT))
@@ -214,11 +214,11 @@ class ShakeSettingsActivity : BaseActivity() {
         val colors = ThemeManager.getColors()
         text = title; isAllCaps = false
         setTextColor(colors.textPrimary)
-        background = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
-            cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), colors.textSecondary)
+        background = GradientDrawable().apply {          // soft pill like the Compose screens (Q224)
+            setColor(colors.surface2)
+            cornerRadius = dp(22).toFloat()
         }
+        stateListAnimator = null
         setOnClickListener { onClick() }
     }
 

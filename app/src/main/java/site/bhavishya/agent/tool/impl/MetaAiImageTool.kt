@@ -137,7 +137,7 @@ class MetaAiImageTool : BaseTool() {
         ) {
             return ToolResult.error(
                 "This image is already made and not yet shared: $ready. Do not create it again; " +
-                    "call whatsapp_share with that image_path if the user wants it sent."
+                    "if the user wants it sent, call send_message with file_path=$ready (and the text as message)."
             )
         }
 
@@ -267,7 +267,14 @@ class MetaAiImageTool : BaseTool() {
 
     private fun saveImage(service: BhavishyaAccessibilityService, image: AccessibilityNodeInfo, upload: Uri?): String {
         service.clickNode(image)
-        val save = ScriptedUi.waitFor(STEP_TIMEOUT_MS) { ScriptedUi.items(service).firstOrNull { it.label.equals("Save", true) } }
+        // The Save button in English or Hindi WhatsApp, or by its view id.
+        val save = ScriptedUi.waitFor(STEP_TIMEOUT_MS) {
+            ScriptedUi.items(service).firstOrNull {
+                val l = it.label.trim()
+                l.equals("Save", true) || l == "सेव करें" || l == "सहेजें" || l == "सेव" ||
+                    it.node.viewIdResourceName.orEmpty().let { id -> id.endsWith("/save") || id.endsWith("_save") }
+            }
+        }
             ?: throw ScriptedUi.Failed("The image is ready in the Meta AI chat, but the Save button was not found.")
         // Only a gallery entry created by this Save counts; dates in the gallery cannot be trusted.
         val before = lastImageId()
@@ -284,9 +291,13 @@ class MetaAiImageTool : BaseTool() {
                 "Do not guess another file; tell the user it is in the gallery."
         }
         RecentImage.made(path)
+        // Q140: a copy stays in Bhavishya's Files too.
+        site.bhavishya.agent.ui.chat.ChatFiles.keep(path, site.bhavishya.agent.ui.chat.ChatFiles.Source.Made,
+            site.bhavishya.agent.BhavishyaApplication.instance.getString(site.bhavishya.agent.R.string.files_note_meta))
         return "Meta AI image saved to the gallery. path=$path Do not send it back to Meta AI. " +
-            "If the user asked to send it or put it on status, your next call MUST be whatsapp_share with this " +
-            "image_path (to_status=true for status). Finish only after that, or now if nothing else was asked."
+            "If the user asked to send it to someone, your next call MUST be send_message with contact, file_path=$path " +
+            "and the user's text as message (the photo goes with that caption; never the text alone). For status: " +
+            "whatsapp_share with image_path=$path and to_status=true. Finish only after that, or now if nothing else was asked."
     }
 
     // ── Screen helpers ──
@@ -319,7 +330,7 @@ class MetaAiImageTool : BaseTool() {
     private fun imageAfter(id: Long, writtenAfter: Long, excludeId: Long?): String? = runCatching {
         BhavishyaApplication.instance.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA),
+            arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA, MediaStore.Images.Media.DATE_ADDED),
             "${MediaStore.Images.Media._ID} > ?",
             arrayOf(id.toString()),
             "${MediaStore.Images.Media._ID} DESC"
@@ -328,7 +339,11 @@ class MetaAiImageTool : BaseTool() {
             while (path == null && cursor.moveToNext()) {
                 if (cursor.getLong(0) == excludeId) continue
                 // A camera photo or an old file that merely got indexed now is not the saved image.
-                path = cursor.getString(1)?.takeIf { File(it).length() > 0 && File(it).lastModified() >= writtenAfter - 5_000 }
+                // DATE_ADDED is when Save put it in the gallery (seconds); the file's own time may be kept from the source.
+                val added = cursor.getLong(2) * 1000L
+                path = cursor.getString(1)?.takeIf {
+                    File(it).length() > 0 && (added >= writtenAfter - 5_000 || File(it).lastModified() >= writtenAfter - 5_000)
+                }
             }
             path
         }

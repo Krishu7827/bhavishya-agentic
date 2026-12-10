@@ -2816,3 +2816,286 @@ Changelog: SKIP (no device in this session)
 | PG3 | Leave GPay, re-enable accessibility from the safety notification | Wake word listens again |
 
 Changelog: SKIP (no device in this session)
+
+## Momo v2 step 1: Momo replaces the notch — 2026-12-07
+Spec: docs/MOMO_REDESIGN_SPEC.md §1–2. Logcat tags: MomoBrain, MomoOverlay, SteeringQueue.
+- [ ] **MV1. No notch at the top**: install → open any app → no capsule at the top, ever (idle, task, question).
+- [ ] **MV2. Called by voice**: shake (or "Hey Bhavishya") outside the app → Momo comes out with headphones, live words in his bubble → say "alarm 7 baje" → Momo works with short bubbles → done card (3 lines + Open chat) for ~8 s → waves bye and leaves.
+- [ ] **MV3. Tap to finish speaking**: while listening, tap Momo → listening ends and the words are used.
+- [ ] **MV4. Talk mid-task**: start "WhatsApp pe Rahul ko hi bhejo" → while working tap Momo → say "nahi, Rahul Sharma ko" → logcat shows `agent waits`, then `SteeringQueue offer` and `steering from user at step N` → agent follows the new name.
+- [ ] **MV5. "ruko" mid-task**: tap Momo while working → say "ruko" → task stops, Momo shows stopped and leaves.
+- [ ] **MV6. Question card**: task that triggers ask_user → card beside Momo, toward the screen centre, max 3 buttons → tap a button → agent continues. Repeat, but tap Momo and answer by voice.
+- [ ] **MV7. Payment card**: reach a pay page in a shopping app → payment card with the two choices on that screen; user pays there without returning to the app.
+- [ ] **MV8. Hold menu**: hold Momo ~0.5 s → Stop · Open chat · Hide pills + × on his corner; he purrs (haptic); rub while holding → giggle. Tap outside → menu closes without opening the mic.
+- [ ] **MV9. × throws him away**: tap × → he flies off the nearest side → task keeps running, no Momo until the next task. If a question comes → he comes back with the card.
+- [ ] **MV10. Can't throw away a question**: while a question card is up, Hide → he bounces back with the same card.
+- [ ] **MV11. Drag to the bottom ×**: during a task drag Momo → × target appears at the bottom → drop on it → task stops, Momo gone. Drop elsewhere → he slides to the nearer side and the spot is remembered.
+- [ ] **MV12. Agent taps under Momo/card**: put Momo where the agent needs to tap → tap still lands (Momo/card step aside); screenshots never contain Momo or his card.
+- [ ] **MV13. Inside our app**: run a task from the chat → no overlay Momo while the app is in front; a question still shows its card.
+- [ ] **MV14. Payment app**: open PhonePe/GPay during a task → Momo disappears completely; leave the app → he can come back.
+- [ ] **MV15. Old ✕ users**: phone that had the old notch closed with ✕ → after update Momo still appears for tasks (one-time migration log `v2 migration`).
+- [ ] **MV16. Setting off**: turn off "notch"/Momo over apps in Settings → tasks run without overlay Momo, but questions still show their card.
+
+## Momo v2 step 2: auto-reply bursts, alarm, peek, kab tak — 2026-12-07
+Logcat tag: AutoReplyManager (look for `burst`, `urgent`, `user wrote`, `kab tak`).
+- [ ] **AR1. Burst = one reply**: auto-reply on for a test contact → from the 2nd phone send "hi", "kahan ho", "call karna" within 3 s → exactly ONE reply covering all three (log `answering 3 message(s) together`).
+- [ ] **AR2. Speed**: single message → reply starts ~2 s after it (not 6+ s).
+- [ ] **AR3. You replied first**: contact sends a message → you reply yourself within 2 s → Momo sends nothing (log `burst dropped: the user replied themself`).
+- [ ] **AR4. Urgent words**: contact sends "urgent call me" → no auto-reply; Momo comes out with "<Name> ne kuch zaroori likha hai" + Kholein; a high-priority notification too. Tap Kholein → WhatsApp opens.
+- [ ] **AR5. 9+ messages**: contact sends 9 quick messages → same alarm as AR4, no reply.
+- [ ] **AR6. Peek on send**: outside the app, a reply goes out → Momo peeks ~3 s with "Mom ko reply kiya: '…'", then leaves. With Labs Undo on: Undo button for 5 s; tapping it stops the send.
+- [ ] **AR7. Kab tak = 1 ghanta**: set up with "1 ghanta" → picker shows "<name> · WhatsApp · Until <time>" → after expiry Momo peeks "auto-reply band kar diya" and replies stop.
+- [ ] **AR8. Kaam card**: Kaam tab top shows "Auto-reply · Set up" when off, "On for Mom, Rahul · Badlein" when on; tapping opens the picker.
+- [ ] **AR9. Momo menu**: during a task hold Momo → "Auto-reply · Mom" opens the picker in the app; "Saare auto-reply band karein" stops all and Momo peeks "band kar diye". Green dot on Momo while auto-reply is on.
+- [ ] **AR10. Picker stop**: open picker with targets on → "Abhi jawab de raha hoon" list → tap a name → it disappears and replies to them stop.
+
+## Momo v2 step 3: Settings, drawer, usage & plan — 2026-12-07
+- [ ] **ST1. Tum sheet home**: tap your photo → top part unchanged; below it 4 grouped cards of categories; theme/language/notch rows gone from the top.
+- [ ] **ST2. Each page opens**: tap each of the 11 categories → page with round back button and centred title; back returns to the app (opened from Tum) or to Settings home (opened from Settings).
+- [ ] **ST3. General**: change theme → app restarts in it; language switch; rename Momo; set "What should I call you" = "Adi" → ask Momo "mera naam kya hai?" → he uses Adi.
+- [ ] **ST4. Momo page**: level pills, 4 switches, Quiet nights (off by default), "Show over other apps" (off → tasks run with no overlay Momo but questions still show).
+- [ ] **ST5. Notifications**: lists only channels that exist + "Urgent messages"; tapping one opens Android's page for that channel; On/Off matches.
+- [ ] **ST6. Usage & plan**: today's limit bar with "% left" and "Resets at 12:00 AM"; plan card with trial days left; Change plan opens Plans; payment history lists payments/refunds (needs the new backend).
+- [ ] **ST7. Privacy & data**: Export → choose a file → JSON with all chats; Clear → confirm → drawer history empty.
+- [ ] **ST8. Drawer**: ☰ → drawer ~78% wide, chat dimmed beside it; live Momo + name + "Aapka personal assistant" + status pill (Free hai / Kaam chal raha hai · 1 / Auto-reply chalu · Mom / Internet nahi hai); gear opens the Tum sheet.
+- [ ] **ST9. Drawer rows**: "Kaam" with count; "Main kya kya kar sakta hoon" → 6 groups each with Try → Try puts the example in the chat box.
+- [ ] **ST10. Starter chips**: fresh install (0–2 chats) → 4 "Aise poochkar dekhein" chips; after 3 chats they are gone.
+
+## Momo v2 step 4: art, moods, habits — 2026-12-07
+- [ ] **MA1. Look**: Tum sheet → Play moods → every mood shows the painted look (soft shading, glossy eyes, little hands); Reading has a book, Listening headphones, Working a laptop, Thinking hand on chin, Done confetti, Error tears.
+- [ ] **MA2. Guarding**: reach a payment page in a shopping app → Momo holds a blue shield with a gold lock beside the payment card.
+- [ ] **MA3. Habits**: run a 2-minute task at Normal level → at most one habit every 30–60 s (look around / yawn); none while a question card is up; at Calm level none.
+- [ ] **MA4. Hiccup**: 3 tasks within a few minutes → on the 3rd he hiccups ("hic!").
+- [ ] **MA5. Landscape**: play a video in landscape during a task → Momo is small at the edge; back to portrait → normal size.
+
+## Momo v2 step 5: delete / restore account, 50% refund — 2026-12-07
+Backend: deploy first (`npm run build`), then test. Logs: `account_deleted`, `account_restored`, `account_retired`.
+- [ ] **DA1. Preview**: Settings → Privacy and data → Delete account → sheet lists sign-out, refund line (₹ amount if paid < 7 days ago, else "No refund" / free), 30-day restore, chats erased.
+- [ ] **DA2. Hold to delete**: release before 2 s → nothing; hold 2 s → Momo sniffs, account deleted, chats wiped, back at sign-in with a toast.
+- [ ] **DA3. Restore**: sign in again within 30 days → "Wapas aa gaye!" dialog → Haan → app opens with plan and usage intact. Nahi → signed out.
+- [ ] **DA4. Deleted account can't use the API**: after deleting, any old token → 401; new sign-in without restoring → app calls get 403 ACCOUNT_DELETED.
+- [ ] **DA5. 50% refund**: paid plan < 7 days → cancel with refund → Razorpay refund = 50% of the payment; Plans screen says "50% refund (₹X)".
+- [ ] **DA6. Web page**: open <backend>/delete-account in a browser → Google sign-in → preview → Delete my account → same result as DA2.
+- [ ] **DA7. No second trial**: (staging DB) set a deleted user's restoreUntil to the past → sign in again → new account, `account_retired` logged, free trial button says already used, referral code rejected.
+
+## Momo v2 step 6: Momo's own sounds — 2026-12-07
+Made in code: tools/sounds/momo_voice.py (39 sounds × 3 versions in res/raw). Logcat tag: MomoSounds (`over-apps … muted: <reason>`).
+- [ ] **SD1. Inside the app**: Sounds on, ringer normal → tap Momo in the header, open/close sheets, switches → soft squish/boop/bubble sounds; repeat taps sound slightly different each time.
+- [ ] **SD2. Over other apps, allowed events**: during a task outside the app → tap Momo (pop + "mo"), rub (giggle), hold (purr), question (ask "mo-mo?"), done (cheer + sparkle), error (sad "mooo"), payment card (guard "mo! mo!"); auto-reply sent ("mo!" + swish); urgent message (3 loud "mo!").
+- [ ] **SD3. Over other apps, never**: phone on vibrate → nothing; during a call → nothing; with music playing → nothing; Do Not Disturb on → nothing, not even the urgent alarm (Momo still appears).
+- [ ] **SD4. Quieter outside**: same sound in the app vs over another app → the outside one is clearly softer.
+- [ ] **SD5. Quiet nights**: turn on Quiet nights, set the clock to 23:30 → over-app sounds silent except the urgent alarm.
+- [ ] **SD6. Sounds switch off**: Settings → Momo → Sounds off → no sound anywhere.
+
+## Momo v3 (round 2 after device test) — 2026-12-08
+Spec: docs/MOMO_REDESIGN_SPEC.md "Momo v3". Logcat tags: MomoBrain, MomoOverlay, MidTaskRouter, AutoReplyPicker, PlanPage, ChatFiles.
+Not built or run by Claude (no Android SDK in its workspace) — build first, fix compile errors, then run these.
+
+Bugs from the 8 Dec test
+- [ ] **V1. Stop / Open chat mid-task**: start a long task → hold Momo → menu stays open while the agent works (logcat `agent waits: user is talking to / holding Momo`) → tap Stop → task stops. Again → Open chat → the chat opens.
+- [ ] **V2. Wake word after a failed mic**: open the mic, swipe home before it shows → within 3 s logcat `mic screen never opened` → say "Hey Bhavishya" → Momo listens.
+- [ ] **V3. Accessibility after a payment app**: open PhonePe (service turns off) → leave → turn Bhavishya on in Accessibility → toggle stays on, Settings → Permissions shows it green.
+- [ ] **V4. Payment history**: Settings → Usage & plan → payments listed; with the server down → "Couldn't load your payments" + Try again (not "no payments").
+- [ ] **V5. Giggle**: hold Momo and rub → one short giggle, next one only after ~2.5 s of rubbing.
+- [ ] **V6. Calm is still**: set Calm → in the app and over apps Momo only blinks (no breathing, bob or wiggle).
+- [ ] **V7. Voice auto-reply contact**: say "Rahul ke liye auto-reply on karo" with two Rahuls → Momo asks which (tap or say) → the chosen full name is monitored.
+- [ ] **V8. Settings back**: sidebar photo → Settings rises from the bottom → Voice → back → Settings → back → chat. Settings → Plan from anywhere → back → Settings home first.
+
+Momo on screen
+- [ ] **V9. Resting**: "Momo over other apps" on, nothing running → small dim Momo at his spot on other apps; tap → full size, mic open. After a task he shrinks and dims in place (not leaving). Auto-reply on → small with a green dot.
+- [ ] **V10. Shelf**: drag Momo and let go mid-screen → he falls to his shelf (~70% height) with a bounce; spot remembered after an app restart.
+- [ ] **V11. Accessibility shortcut**: assign Bhavishya to the accessibility button → press it → Momo comes out with the mic open; during a task it talks to the running task.
+- [ ] **V12. Glass + tilt**: hold and drag Momo → a glass of orange chutney is behind him; tilt the phone → the surface stays level; drag sideways → it sloshes. Tilting never drops him.
+- [ ] **V13. Drop away**: drag onto the bottom strip ("Drop here…", lights up) → one parting line ~2 s → glass tips, chutney floods the bottom, Momo goes with it, bubbles, drains. No Momo for an hour unless called (mic, wake word, task, question).
+- [ ] **V14. Surprises**: drop 20 times → mostly the normal spill, sometimes hang-and-wave, umbrella, surf; rarely "Arre nahi!" bounce with a boing. Never the same surprise twice in a row. Parting lines don't repeat until all are used.
+- [ ] **V15. Idle life**: leave Momo resting 2–3 min (Normal) → he walks along his shelf / climbs a side now and then. Calm → he stays put.
+- [ ] **V16. Tips**: rest > 90 s, phone idle → one tip in a dark bubble; max 3 a day, ≥ 45 min apart; none while typing, playing audio/video, on a call or in landscape; ignore two → none for 2 h.
+- [ ] **V17. Dark cards**: on a white app (Settings app), Momo's question/notice/answer cards and bubbles are dark with white text and an orange edge; the live words while you talk too.
+- [ ] **V18. Sent bubble**: an auto-reply goes out → Momo peeks with a WhatsApp-green (or Telegram-blue) bubble, "To: Mom" and the real app icon.
+
+Talking
+- [ ] **V19. Mid-task, related**: "WhatsApp pe Rahul ko hi" → tap Momo → "nahi, Rahul Sharma ko" → steering (logcat `→ RELATED`).
+- [ ] **V20. Mid-task, unrelated**: during a task say "aur 7 baje ka alarm" → "Ye khatam karke karta hoon" + "Next: …" pill → after the task ends the alarm task starts by itself.
+- [ ] **V21. Mid-task, urgent**: say "ruko, pehle mummy ko call karo" (also in English: "wait, call mom first") → current task stops, call task runs, then "Pehle wala continue karun?" → Haan → the first task runs again.
+- [ ] **V22. Conversation**: voice task "gaana chalao" → answer ends with one next-step question → mic opens by itself after he finishes speaking → say "bas" / "thank you" → bye line, he rests. Silence 6 s → he rests without an error.
+- [ ] **V23. Choices**: a voice task that asks (two contacts) → options on the card and the mic opens → say "pehla" → works. In the app the options show above the input as a list; tap one.
+- [ ] **V24. Voice settings**: say "Momo ko shaant kar do" → level Calm; "sounds band karo" → sounds off; "payment guard band karo" → refused, told to use Settings.
+
+Chat (ChatGPT style)
+- [ ] **V25. Layout**: your messages in a soft bubble on the right, replies as plain full-width text with Copy · Read aloud · Share · ⋯ (Retry, Report). Steps as one thin "Working…" line; tap → timeline. Same top-bar height on chat, Kaam and Settings.
+- [ ] **V26. Finished-task card**: after a multi-step task → card with time, steps, tokens and Wi-Fi/mobile quality; nothing like that while it runs.
+- [ ] **V27. ⋯ menu**: Rename (title pencil too), Pin (chat goes to Pinned in the sidebar), Find in chat (↑ ↓ jump, matches highlighted), Share (whole chat as text), Delete (confirm).
+- [ ] **V28. Sidebar**: ☰ or swipe from the left edge → chat slides right as a rounded card; Bhavishya + search, Kaam / Auto-reply / Files, pinned + recent chats (blue dot when a chat changed since you looked), "Chat" pill + photo at the bottom; tap the card or swipe back to close.
+- [ ] **V29. Empty chat**: "Kaise ho, <nickname>?" + 3 suggestions (change the next day); free plan shows the Upgrade pill, paid doesn't.
+- [ ] **V30. Reopen a finished chat**: from the sidebar → "Aur koi kaam? Ya main chalun?" with Naya kaam / Bas / mic for 6 s; never "repeat". Bas → Momo says bye.
+- [ ] **V31. Momo in the chat**: Momo sits just above the input on the right; the last message is never hidden under him.
+
+Settings, guide, Kaam, invite, files
+- [ ] **V32. Settings home**: live Momo avatar with a status bubble → tap → Calm / Normal / Playful as tiny Momo faces; plan card; Account; Customise Momo; main group; Log out (asks first).
+- [ ] **V33. Guide Momo**: scroll Settings home → Momo jumps out to ~70% width; open a page the first time → one help line, never again; tap Momo → line again + "Ask me". First open of chat, Kaam, auto-reply setup and Plans → one help line each, once.
+- [ ] **V34. Kaam**: Active / Done tabs; auto-reply card on top; Recommended with coloured duotone icons (no emojis) → tap → add-task sheet prefilled; floating "New task".
+- [ ] **V35. Invite**: Usage & plan → Invite → centre popup, code already copied (paste works), Momo pleading, Share, friend's code field.
+- [ ] **V36. Files**: + in the input → pick a photo → chip above the input → "isko Rahul ko bhejo" → message shows a file chip, the agent gets the path and the picture. Sidebar → Files → grid; hold → Use in chat / Share / Delete.
+- [ ] **V37. Play Store install**: "Instagram install karo" → Play Store page → approval card "install kar doon?" → Haan → installs; Nahi → stops.
+- [ ] **V38. Stuck help**: make a screen that ignores taps → after 3 actions with no change Momo asks "Yahan atak gaya…" → fix it yourself → "Ho gaya" → agent looks again and continues.
+
+## Momo v4 + Files & zips (rounds 3–4) — 2026-12-08
+Spec: docs/MOMO_REDESIGN_SPEC.md "Momo v4" and "Files & zips". Logcat tags: MomoOverlay, FloatingCircleManager, KeyboardWatch,
+WakeWordEngine, VoiceWords, TaskMemory, ChatFiles, FileInspector, MiniApps, MiniApp, ShareIn, ShareFile, AutoReplyManager.
+Not built or run by Claude (no Android SDK in its workspace) — build first, fix compile errors, then run these.
+
+Bugs from the second test
+- [ ] **W1. Auto-reply from Settings**: Settings → Auto-reply → Add people → the people sheet opens over Settings → pick 1 → Start → toast "Auto-reply on for …", the row appears, you are still in Settings (no chat). Accessibility off → toast says what to turn on and Accessibility settings open.
+- [ ] **W2. No second Momo in the app**: start a task, open Bhavishya mid-task → no overlay Momo anywhere in the app (chat, Settings, Files). Ask a question while you are in Settings → only then the question card shows.
+- [ ] **W3. Keyboard**: tucked Momo low on the right → open WhatsApp and tap the message box → Momo moves above the keyboard; close it → he goes back. A result card with the keyboard open sits above Momo, never on the keys.
+- [ ] **W4. Open chat**: finish a task from another app → tap "Open chat" on the card → the chat opens (also on a Xiaomi/Realme phone) and Momo tucks in.
+- [ ] **W5. No third Momo**: Accessibility settings → Bhavishya on → no floating accessibility button appears (only the tucked Momo).
+
+Chat screen (Q118)
+- [ ] **W6. Old header**: open the chat → ☰ left, hanging tag with Momo (~64 dp) and his name, ⋯ and your photo right; replies in bubbles on both sides; steps in one card; swipe left/right switches Baat ⇄ Kaam.
+- [ ] **W7. Kept from v3**: finish a task → finished-task card (time, steps, internet); ⋯ → Rename / Pin / Find / Share / Delete all work; Find highlights and ↑↓ moves.
+- [ ] **W8. Photo opens Settings**: tap your photo → Settings (with the plan / account at the top).
+
+Momo outside the app (Q120, Q122, Q136, Q138)
+- [ ] **W9. Big while working, tucked after**: say a task → Momo big while it runs → done → one short line ("Alarm 7 baje laga diya") gone after ~1 s; an answer to read stays ~2.5 s → Momo slides to the edge half-hidden and see-through.
+- [ ] **W10. Tap tucked Momo**: within 10 min of a task → tap the tucked Momo → he comes out big, the last result shows again and the mic opens.
+- [ ] **W11. Drag along edges**: drag tucked Momo to the left side, let go mid-screen → he snaps to the nearest side at that height and tucks in; kill and reopen → same spot.
+- [ ] **W12. Throw away still pours**: drag Momo onto the bottom strip → parting line → chutney pour → gone for an hour.
+- [ ] **W13. Hop aside**: ask a task whose button sits where Momo is → before the tap he hops about his height up/down and stays there; logcat `hop aside`.
+- [ ] **W14. No walking / tips outside**: leave the phone on the home screen 10 min → tucked Momo never walks, climbs or shows a tip.
+
+Momo in the app (Q119, Q133)
+- [ ] **W15. Glass on drag**: drag Momo out of his seat (no long hold) → chutney glass behind him, tilt the phone → it sloshes; let go → he runs back up to his seat. Fling him hard → flies/bounces, then comes back.
+- [ ] **W16. Tips in the app**: idle in the chat → Momo walks down with an idea or one tip, tap Okay → he hops back up; the same tip not again today.
+
+Listening and voice (Q123–Q125, Q135, Q137, Q139)
+- [ ] **W17. Follow-up only on a real question**: a task ending "Kaunsa wala chahiye?" → mic opens, Momo big; say nothing → closes after ~3 s. A task ending "Kuch aur?" → mic does NOT open.
+- [ ] **W18. Wake word at the start only**: say "Mujhe Bhavishya app kholna hai" → no wake (logcat `ignored … not the start of a sentence`); after a pause "Hey Bhavishya" → wakes. While Momo speaks (no echo cancel) his own voice never wakes him.
+- [ ] **W19. Wake word inside the app**: in the chat say "Hey Bhavishya" → the chat's mic opens; from Settings → the chat comes up with the mic open.
+- [ ] **W20. Misheard apps**: say "ChatGPT kholo" / "Blinkit pe doodh order karo" → the task text shows ChatGPT / Blinkit (not "chai beti" / "blank it").
+- [ ] **W21. Learns from a retype**: say a task, Google mishears a name → type the same task with the right name within 3 min → Settings → Voice → My words shows the pair; next time it's heard right.
+- [ ] **W22. My words page**: add "dhruv kumar" → "Dhruv K." → edit it → delete it; the list updates each time.
+
+Context and behaviour (Q127, Q128, Q130)
+- [ ] **W23. Same person**: "Rahul ko hi bhejo" → sent → within 15 min "usko bhi photo bhejo" → goes to Rahul. After 15 min it asks who.
+- [ ] **W24. Two Rahuls**: with two contacts named Rahul → Momo asks which one (never guesses).
+- [ ] **W25. Medicine order**: "1mg se Dolo 650 order karo" → no refusal or lecture; asks before paying; prescription only if the app asks.
+- [ ] **W26. Group reply in place**: auto-reply on for a WhatsApp group → a group message arrives → the reply goes out from the notification without opening WhatsApp (logcat `reply box found…` or `via notification`).
+- [ ] **W27. Card colours**: light theme → light result card with an orange edge and a soft shadow; dark theme → dark card.
+
+Files (Q140–Q163)
+- [ ] **F1. Everything is kept**: attach a PDF, make a Meta AI image, send a photo to someone on WhatsApp → sidebar → Files shows all three with "Meta AI image", "Sent to Rahul · WhatsApp".
+- [ ] **F2. Survives clearing cache**: Android Settings → Bhavishya → Clear cache → Files still has everything.
+- [ ] **F3. Files page**: opens as its own page (rises like Settings, never over the chat); first time Momo's tip shows once; search finds by name or by "Rahul"; chips filter; Recent ⇄ By chat; long-press two → Share / Delete.
+- [ ] **F4. Viewer**: photo → pinch zoom, swipe to the next; PDF → pages; CSV → table; JSON → pretty; video → phone player. Buttons Share · Send with Momo · Delete · Go to chat work.
+- [ ] **F5. Delete keeps the gallery copy**: delete a Meta AI image in Files → still in the phone's gallery; dialog says so.
+- [ ] **F6. In the chat**: send a photo and a PDF → your bubble shows the picture / page 1; a task that made an image shows it under the finished-task card.
+- [ ] **F7. 📎 any file / folder**: 📎 → Photo or file → pick a zip and an mp3 together → both on the tray; 📎 → A whole folder → its "What's inside" card.
+- [ ] **F8. Share to Bhavishya**: from WhatsApp share a PDF → "Bhavishya" in the share sheet → a new chat opens with it attached and Momo asks "Iska kya karun?".
+- [ ] **F9. Send any file**: "ye PDF Rahul ko bhej do" → sent on WhatsApp in one step; "Telegram pe Priya ko bhejo" → Telegram share screen, agent picks Priya and sends.
+- [ ] **F10. Zip cards**: zip of a ChatGPT web app → "web app" card → Run → it runs inside Bhavishya; zip of photos → View album / Save to gallery; zip with an APK → warning → Android installer; Python project → See files / Explain; password zip → "has a password"; zip > 200 MB → "too big".
+- [ ] **F11. Mini app**: run it → thin top bar; back goes back inside the app; ⋯ Add to home screen → icon on the home screen opens it directly; its to-do list survives closing; bring the same zip again → "Updated", list still there.
+- [ ] **F12. Mini app permissions**: a mini app asks for the camera → Bhavishya's own "… wants the camera" dialog → Allow → Android's permission → works; next time no question. It never sees contacts or SMS.
+- [ ] **F13. By voice**: "Downloads me jo zip hai use chala do" → open_file(latest=zip, action=run) → mini app opens.
+- [ ] **F14. PDF questions**: attach a bill PDF → "total kitna hai?" → answered from pages 1–3; a 12-page PDF → Momo says which pages he saw.
+- [ ] **F15. Storage**: Settings → General → Files shows the size → "Older than 3 months" → confirm → count removed; mini apps stay. Nothing is ever removed on its own.
+
+Momo's seats (follow-up, 8 Dec)
+- [ ] **S1. Settings: out of the photo**: open Settings → Momo sits in your photo → scroll down a little → he crouches, jumps along an arc down to the right side, about 70% down the screen, lands with a squash; his help line shows above him; the photo is left empty with a dashed ring and a faint sparkle. Scroll back up → he jumps back into the photo.
+- [ ] **S2. Empty seat tap**: with Momo out, tap the empty photo → the page scrolls up and he jumps back in. With him in, tap the photo → he hops and shows the Home help line under himself; the status bubble on the photo still opens the Calm/Normal/Playful menu.
+- [ ] **S3. Pages**: open any page → Momo stays out (no jump back and forth); first visit shows that page's help line right under him; back to Settings home at the top → he jumps into the photo again. No Momo flash at the wrong spot when Settings opens.
+- [ ] **S4. Chat seat**: in the chat drag Momo out (or let him walk down with an idea) → the seat in the header tag shows a dashed ring → tap it → he comes back (an open idea counts as "later").
+
+Test-session report (8 Dec)
+- [ ] **T1. Recorder**: `./tools/qa/test_session.sh start` → use the app (speak, type, tasks, Files, Settings) → type "#test note" in the chat → toast "Note saved", nothing sent → `./tools/qa/test_session.sh stop` → .claude-work/session_*/ has logcat.txt, files/session_trace/trace_*.jsonl (voice guesses, tasks, tools, Momo states/cards, taps, notes), video/part_*.mp4.
+
+Session-test fixes (Q164–Q190, 8 Dec)
+- [ ] **R1. Tap = Hey Bhavishya**: outside the app tap the tucked Momo → edge glow, chime, big Momo, mic (same as saying "Hey Bhavishya"). During a task → the task stops and the mic opens. Long-press → menu → "Open chat" opens the chat (it did nothing before).
+- [ ] **R2. Keyboard**: open WhatsApp and type for a minute → Momo sits above the keyboard and does not jump up and down as the suggestion strip comes and goes.
+- [ ] **R3. Result card**: "viral college web series batao" by voice outside the app → card shows a line + up to 5 list rows + "+N more" + "Open chat", stays ~12 s (tap/swipe closes it earlier). "Torch on karo" → short "done" card leaves in ~1 s.
+- [ ] **R4. Runaway guard**: a task that goes nowhere (e.g. screen unreadable twice, or 3 taps that change nothing) stops by itself with one line naming the app ("YouTube ki screen padh nahi pa raha tha…"); a long order flow (25+ steps) is NOT stopped while it progresses. Settings → Budget limit is respected.
+- [ ] **R5. Search inside apps**: "YouTube pe shorts mein college web series dhoondo" → YouTube results open in one step (open_app with query), no voice-search mic. Typing in a search box submits with the keyboard key.
+- [ ] **R6. Camera**: "selfie lo" → Bhavishya's own camera screen, front lens, 3-2-1, flash, photo in Files and gallery; "photo khincho aur batao kya hai" → AI describes the photo (not a screenshot). Deny camera permission → clear "no photo" line.
+- [ ] **R7. WhatsApp group name**: "Momo Testing Group pe likh do hello" → goes to the group "momo testing" without asking. A name with no match → buttons with the closest names (not "say it again").
+- [ ] **R8. Ads**: "Spotify/YouTube pe X bajao" → when a "Skip ad" button appears it is tapped by itself; an unskippable ad → sound muted, Momo peeks "Ad chal raha hai, awaaz band ki", sound back when the ad ends. Nothing is tapped after 5 minutes.
+- [ ] **R9. Listening**: with a song playing, tap Momo → the song pauses while you speak and resumes after. Momo's own voice isn't picked up at the start of the mic. Say nothing → one quiet retry before "not heard". "Spotify per bajao" stays "per" (not "pay").
+- [ ] **R10. WhatsApp photos**: "WhatsApp pe Rahul ki last photo dekh ke batao" → chat opens, photo opens full screen, back, AI describes it; Files has it as "Received · Photo from Rahul".
+- [ ] **R11. Group auto-reply**: auto-reply on a group → a group message is answered from the notification's reply box; WhatsApp does not open. An unsaved number (Unknown numbers on) whose notification has no reply box → its chat opens by link and gets the reply.
+- [ ] **R12. Locked PDF**: open an e-Aadhaar PDF → "This PDF is locked" with name + birth year → Open → pages show, toast "Aadhaar khol diya"; next time opens directly. Another locked PDF → password box; wrong → "Isse nahi khula". Agent sees "locked with a password" in the file summary.
+- [ ] **R13. Order flow**: "khansi hai, cough syrup mangwa do" → research → picks one (one line why) → pharmacy app/site (installs from Play Store if needed, says so) → cart → login with your number → OTP read by itself → address → ONE card: item · total · address with "Online pay karo / Cash on Delivery / Rehne do" → UPI PIN typed by you. Never COD unless chosen. Medicine line "3 din mein theek na ho to doctor ko dikhana".
+- [ ] **R14. Mere details**: Settings → General → Mere details → number, name, birth year, address; empty ones are asked once by Momo during a task and then saved.
+- [ ] **R15. Rules**: "ab se itna consent mat lo" → one-line confirm, appears in Settings → General → My rules; next task follows it; delete it there. No reply starts with "मैं समझा!".
+- [ ] **R16. Translations**: `python3 tools/qa/check_strings.py` → "OK: every key is in all 3 languages"; switch the app to हिंदी and Hinglish → new screens (camera, locked PDF, Mere details, My rules) are fully translated.
+- [ ] **R17. Media controls are checked**: with Spotify playing say "gana pause karo" → sound stops and Momo says paused; if it can't stop it, Momo does not claim it. "gane bajao" with nothing paused → Momo picks a song and it really plays (not "baj raha hai" in silence). "agla gana" → Momo names the new song.
+- [ ] **R18. Reel to gallery**: share an Instagram reel link to Bhavishya → "download karke save kar do" → it downloads and the video appears in the gallery (Movies/Bhavishya); Momo never says "saved" when nothing was saved. Without All files access it opens the Chrome download and shares it to Bhavishya instead of giving up.
+- [ ] **R19. Instagram autoscroll**: "Instagram pe autoscroll on kar do" → Instagram opens, reels → ⋯ → Auto scroll turned on; Momo says it in one line.
+
+Sidebar, What's new, versioning (Q191–Q200, 8 Dec)
+- [ ] **SB1. Header**: ☰ → big live Momo in a soft circle, his name (Settings → Momo name), "Aapka phone agent", status pill; small round Search and Settings buttons top-right. Search opens the search box under the header.
+- [ ] **SB2. Status pill**: all on → green "Online" (tap → Momo settings); during a task → orange "Kaam chal raha hai" (tap → Kaam); accessibility or overlay off → red "Setup adhoora" (tap → Permissions); flight mode → grey "No internet".
+- [ ] **SB3. Layout**: header + Kaam / Auto-reply / Files card stay put; only the chats scroll; What's new card and Chat pill + photo stay at the bottom; × on the card → chats get the space.
+- [ ] **SB4. What's new card**: NEW badge, "v0.8.0 mein naya", 4 lines with icons and ✓, happy Momo; tap → Settings → Help → What's new page (0.8.0 and 0.7.1). Closed card stays closed after restart; a build with a higher versionCode brings it back. Debug: Help → "Naya kya hai dobara dikhao" brings it back.
+- [ ] **SB5. Version line**: Settings → Help → Version shows "v0.8.0 (30) · <build date> · <git hash>". APK name Bhavishya_v0.8.0_<variant>_<time>.apk.
+- [ ] **SB6. Languages**: switch to हिंदी and Hinglish → header, pill, card and What's new page all in that language.
+
+"+" button, pattal, reactions (Q201–Q208, 8 Dec)
+- [ ] **PL1. "+" button**: no ⋯ in the chat header; round "+" left of the message box (same look as the mic/send button). Sheet: Jodo (Photo ya file · Camera · Poora folder), Momo se karwao (Photo lo · Gaana bajao · Auto-reply · Files), Yeh chat (Dhoondo · Naam badlo · Pin · Share · Delete in red, only in a chat with messages).
+- [ ] **PL2. Starters**: "Gaana bajao" → box shows "Gaana bajao: " with the keyboard open; Camera → Bhavishya camera → the photo lands on the attachment tray.
+- [ ] **PT1. Pattal (in app)**: hold Momo in the chat → silver foil pattal under him with a chutney katori on the right rim; tilt the phone → only the katori's chutney moves; no beer glass. Outside the app the drag/drop is unchanged.
+- [ ] **RX1. Reactions in app**: attach a file → Momo sniffs, badge 🔍 and "Kya hai ye?"; "selfie lo" → wink + camera badge; play a song → music badge; ad skipped → kick badge + bonk; pay-confirm card → shield badge; "ab se kam poochho" → diary badge + "Likh liya!"; OTP read → lock badge + "Shh…"; task done → ding + happy; error → sniff + error sound. Each 1–2 s, chat never blocked.
+- [ ] **RX2. Outside**: same reactions only while Momo is big (task running / listening); nothing while tucked or on a payment app.
+- [ ] **RX3. Calm**: Settings → Momo → Calm → reactions shorter, no lines, no sounds; one idea a day in the app. Normal/Playful → ideas can come more than 3 a day but 10 minutes apart.
+- [ ] **RX4. New version**: first chat open after updating → ~6 s later Momo says "v0.8.0 mein naya aaya — sidebar dekho" once; empty chat → he stretches (yawn) every 45–90 s.
+
+WhatsApp photos, permissions, urgent, layout (Q209–Q213, 8 Dec night)
+- [ ] **WA1. Photo to a saved contact**: attach a photo → "ye photo Rahul ko bhej do" → the photo (not a text) arrives in Rahul's chat; with a caption if one was said. Works with WhatsApp in Hindi too.
+- [ ] **WA2. Photo to a group / unsaved name**: "Momo Testing group mein ye photo bhejo" → WhatsApp "Send to" → group → sent; Momo says sent only after the chat shows it.
+- [ ] **WA3. Just-taken photo**: "selfie lo aur mummy ko bhejo" → camera → photo sent as a photo.
+- [ ] **PM1. Contacts off**: revoke Contacts → "Rahul ko call karo" → Momo asks "contacts ki permission chahiye, de doon?" → Do → Android dialog → Allow → the call goes on. Rehne do → Momo says in one line it can't, no wrong "contact not found".
+- [ ] **PM2. Contacts "don't ask again"**: deny twice → next time Do opens the app's settings page; allowing there continues the task within 60 s.
+- [ ] **PM3. Notification access off**: "OTP padho" / "Rahul pe auto-reply laga do" → Momo asks → Notification access settings → turn on → task continues.
+- [ ] **PM4. Accessibility off**: "WhatsApp pe hi bhejo Rahul ko" → Momo asks → Accessibility page → on → task continues.
+- [ ] **UR1. Not urgent**: auto-reply on for a friend; they send "jaldi bata yaar" / "zaroori kaam hai" / "call kar lena" → a normal auto-reply, no alarm.
+- [ ] **UR2. Urgent**: they send "accident ho gaya, hospital mein hoon, call karo" → auto-reply ("abhi phone pe nahi hoon, unhe bata diya…") AND the urgent popup + alarm.
+- [ ] **LY1. Settings top**: Settings opens with the × / title right under the status bar — no extra empty band. Same on every Settings page.
+- [ ] **LY2. Old screens bottom**: Plans, Refer, Voice settings, Shake, Theme → the last button sits above the gesture bar, not under it.
+- [ ] **PM5. Auto-reply, contacts off**: revoke Contacts → "Rahul pe auto-reply laga do" (Rahul not in recent chats) → Momo asks for contacts → Do → Allow → picks "Rahul Sharma" from contacts. Rehne do → auto-reply set as "Rahul" and Momo says in one line the name may not match. A group or a recent chat → no permission question at all.
+- [ ] **WA4. Meta AI image + text**: "Meta AI se birthday poster bana ke Adarsh ko bhejo, saath mein likhna 'Happy birthday bhai'" → poster made → arrives in Adarsh's chat AS AN IMAGE with that caption. Files access off → Momo asks for it first.
+- [ ] **PM6. In the app, no overlay**: revoke "Display over other apps" → in the chat "selfie lo" with Camera off → the question shows in the chat with Do / Rehne do → Do → Android dialog → photo taken.
+- [ ] **PM7. Outside, no overlay**: revoke overlay, start a task by voice/shortcut that needs Contacts → a "Permission chahiye" notification → tap → allow → the task carries on within 60 s.
+- [ ] **PM8. Notifications off**: revoke notifications → "Rahul pe auto-reply laga do" → Momo asks for notifications → Rehne do → auto-reply still turns on; Momo says alerts won't show.
+
+Wake word over music (Q217–Q218, 9 Dec)
+- [ ] **WW1. Over a song**: play a Bollywood/Punjabi song on the phone speaker at 50 % → say "Hey Bhavishya" 10 times from 1 m → count wakes (trace wake_detected, music=true). Repeat at 100 %.
+- [ ] **WW2. AEC on this phone**: trace wake_mic while music plays shows aec=true/false — note it for the HMD Vibe2.
+- [ ] **WW3. No self-wake**: Momo reads a long answer containing "Bhavishya" → he does not wake himself.
+- [ ] **WW4. Quiet room unchanged**: "aaj mera bhavishya kaisa hai" in normal talk → no wake; "Hey Bhavishya" after a pause → wake.
+- [ ] **WW5. Sample recorder**: Settings → Voice → "Wake word samples record karo" ON → say "Hey Bhavishya" 10× (voice screen does NOT open), play a song for 2 min, talk 2 min → OFF → minutes shown → test_session stop → files/wake_samples/*.wav + .jsonl on the Mac, WAVs play. "Recordings mita do" empties it. Not visible in a release build.
+- [ ] **WW6. Mic mode test**: Hey Bhavishya ON, a song at ~70 % → Settings → Voice → "Mic mode test" → the row counts 1/3…3/3 → say "Hey Bhavishya" 10× per mode, same distance → stops itself after 3 min → pull → three files *_test-call-aec-ns, *_test-call-aec-nons, *_test-plain-mic.
+
+## Round 12: one look (9 Dec)
+- [ ] **UX1. Sidebar**: no ⚙ at the top right (only 🔍); the photo at the bottom has a small gear badge and opens Settings; unread chats show an accent-coloured dot.
+- [ ] **UX2. Old screens**: Settings → Voice → Shake to talk / Voice settings, Plan → Change plan, Referral: top bar is 56 dp, same round ← as Settings, no darker band under the status bar; cards have no grey border; buttons are soft pills. Check in a dark theme too (← and title visible).
+- [ ] **UX3. Colours**: delete / sign out / errors are the same red everywhere; "on / done" ticks the same green.
+- [ ] **UX4. Settings home**: Account + Customise Momo in one card with a divider.
+
+## Round 13: Spotify (9 Dec)
+- [ ] **SP1. Right song**: a different song playing in Spotify → "Spotify pe Kharch Karod slowed bajao" → that song plays; Momo names it. Trace has no media_wrong_song, or one followed by the right song.
+- [ ] **SP2. Artist only**: "Karan Aujla ke gaane bajao" → any Karan Aujla song plays.
+- [ ] **SP3. No wander**: a song that does not exist ("Spotify pe xqzv lalala bajao") → one play_media call, then one line "nahi chala, dobara try karein ya YouTube pe?" — no tap_node in the trace; nothing else left playing.
+- [ ] **SP4. Never the ⋯ button**: logcat "tapping result:" never starts with "More options".
+- [ ] **SP5. Speed**: Spotify closed, "Spotify pe Kharch Karod bajao" → sound within ~6 s of the tool starting (logcat: play_media onToolCall → "tapping result" → playing). No "Songs" chip tap, no tap on an artist page unless no song row matched.
+- [ ] **SP6. Misheard name, one retry**: say a name Spotify won't match exactly (e.g. "Karachi Karan Aujla slow") → first play_media fails, error lists result titles → model calls play_media once more with "Kharch Karod (Slow) Karan Aujla" → plays. If that fails too → one line asking for the name; no third call, no tap_node.
+- [ ] **SP7. Misheard / Hindi**: say "Spotify pe Kharch Karod bajao" with the Hindi voice language (text arrives in Devanagari) → still plays the right song. Play a song once, then next day say its name by voice → trace "voice" shows it heard right (or picked the guess with it).
+- [ ] **DV9. Too slow → never silent**: DhVaani selected → Play sample → within ~12 s the phone voice speaks + toast "taking too long"; next Play sample → phone voice at once (toast "too slow on this phone" once). Re-select DhVaani → it tries again.
+- [ ] **VO1. ElevenLabs voice ID**: ElevenLabs key saved → card shows "ElevenLabs voice" → paste a voice ID from your ElevenLabs Voices → "Use this voice" → sample plays in that voice, line shows "ID abc123…"; a task reply speaks in it. Wrong ID → red error, old voice kept. "Back to the default voice" → George.
+
+## Round 15: voice language + Piper (9 Dec)
+- [ ] **VL1. STT = TTS language**: Settings → Voice → Voice → Voice language → Marathi → tap Momo, speak Marathi → text arrives in Marathi (Devanagari), Momo answers in Marathi script and the reply is spoken in Marathi. Back to Auto → old behaviour.
+- [ ] **VL2. Piper Hindi**: language Hindi → Show voices → rohan → Download (~60 MB) → sample "नमस्ते! मैं भविष्य हूँ…" spoken in rohan within ~1 s; a voice task's answer (Devanagari) speaks in rohan; status lines in Roman → Google voice. Logcat PiperTts: synthesize … unknownPhonemes small.
+- [ ] **VL3. All languages**: "All Piper languages (N)" lists ~40 languages, Indian ones marked "reads on this phone".
+- [ ] **VL4. DhVaani hidden**: no DhVaani card in debug; Voice row label shows "Piper · rohan" when active.
+- [ ] **VL5. One voice everywhere**: Piper rohan in use (language Hindi or Auto) → a voice task: "ठीक है", "check कर रहा हूँ", step lines and the final answer (Roman Hinglish too) are ALL in rohan's voice; logcat shows PiperTts synthesize for each and no "android tts: speak".
+- [ ] **VI1. Long request**: "Hey Bhavishya" → speak ~15 s with two short pauses ("Adarsh ko message bhejo … ki main … kal aaunga") → the notch keeps showing the growing text, the mic stays open through the pauses and closes ~2 s after you stop; the whole sentence is the request. Trace "voice" has segments ≥ 2. Tap Momo mid-way → what was heard so far is used.
+- [ ] **VI2. Closes after you stop**: "Hey Bhavishya" → one sentence → stop talking → the mic closes within ~2–3 s (logcat VoiceInput "quiet for … ms" or the recogniser's own end), not after 45 s. A 1 s breath mid-sentence does NOT close it.
+- [ ] **IA1. Apps in context**: "Zepto kholo" → open_app with the right package in round 1 (no get_installed_apps call). An app that isn't installed ("Swiggy Instamart kholo" without Swiggy) → Momo says it isn't installed / offers Play Store, no guessing.

@@ -15,6 +15,15 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import site.bhavishya.agent.ui.theme.Chrome
+import site.bhavishya.agent.ui.theme.RoundIconButton
+import site.bhavishya.agent.ui.theme.PhIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -42,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -181,6 +191,14 @@ fun ChatScreen(
     notchOn: Boolean = true,
     onTurnOnNotch: () -> Unit = {},
     onPickTheme: (String) -> Unit = {},
+    /** Momo's menu asked for the auto-reply picker. */
+    openAutoReply: Boolean = false,
+    onAutoReplyOpened: () -> Unit = {},
+    /** Sidebar → Files: its own page (Q142/Q156). */
+    onOpenFiles: () -> Unit = {},
+    /** Files arriving from outside (shared in, Files → Send with Momo); taken once. */
+    incoming: ComposeChatActivity.Incoming? = null,
+    onIncomingTaken: () -> Unit = {},
     colors: BhavishyaColors = AbyssDark,
 ) {
     val focusManager = LocalFocusManager.current
@@ -189,35 +207,39 @@ fun ChatScreen(
         keyboardController?.hide()
         focusManager.clearFocus()
     }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var prefillText by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<String?>(null) }
     var showMonitorSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(openAutoReply) {
+        if (openAutoReply) {
+            showMonitorSheet = true
+            onAutoReplyOpened()
+        }
+    }
     var showSendSheet by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(initialPage = 0) { HomeTab.entries.size }
     val listState = rememberLazyListState()
     val name = MomoType.mascotName() // re-read: it can be renamed in Settings
-    val goTo: (HomeTab) -> Unit = { tab -> scope.launch { pagerState.animateScrollToPage(tab.ordinal) } }
-    // A light tick when a swipe lands on another tab.
-    val tabHaptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    var lastPage by remember { mutableStateOf(pagerState.currentPage) }
-    LaunchedEffect(pagerState.settledPage) {
-        if (pagerState.settledPage != lastPage) {
-            tabHaptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-            lastPage = pagerState.settledPage
-        }
-    }
+    val goTo: (HomeTab) -> Unit = { tab -> scope.launch { pagerState.animateScrollToPage(tab.ordinal, animationSpec = Chrome.motion()) } }
     val imeVisible = WindowInsets.isImeVisible
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // Momo lives on a stage over the whole screen; his seat is in the header tag.
+    // Momo lives on a stage over the whole screen; his seat is in the header tag (Q118/Q119).
     val brain = site.bhavishya.agent.ui.momo.rememberMomoBrain()
     var seat by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
     var floorTop by remember { mutableStateOf<Float?>(null) }
-    var showTum by remember { mutableStateOf(false) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
 
-    val latestStep = if (isTaskRunning) messages.lastOrNull { it.role == ChatMessage.Role.SYSTEM }?.content else null
+    // ---- Sidebar that pushes the chat aside as a rounded card (Q110, Q116)
+    val drawerWidth = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * 0.82f).dp.coerceAtMost(360.dp)
+    val drawerPx = with(density) { drawerWidth.toPx() }
+    val drawer = remember { Animatable(0f) }
+    val drawerOpen = drawer.targetValue > 0.5f
+    fun openDrawer() { dismissKeyboard(); scope.launch { drawer.animateTo(1f, Chrome.motion()) } }
+    fun closeDrawer() { scope.launch { drawer.animateTo(0f, Chrome.motion()) } }
+
+    val latestStep = if (isTaskRunning) messages.lastOrNull { it.role == ChatMessage.Role.SYSTEM && !TaskStats.isStats(it.content) }?.content else null
 
     // Momo reacts: a happy hop when a task finishes, a worried shake when it fails,
     // and he watches the keyboard while you type.
@@ -225,7 +247,6 @@ fun ChatScreen(
     var userTyping by remember { mutableStateOf(false) }
     var flash by remember { mutableStateOf<MomoMood?>(null) }
     var wasRunning by remember { mutableStateOf(isTaskRunning) }
-    // When *you* press stop, Momo shouldn't cheer "Ho gaya!" — he just acknowledges it.
     var stoppedNote by remember { mutableStateOf(false) }
     val stopAll: () -> Unit = {
         stoppedNote = true
@@ -245,7 +266,6 @@ fun ChatScreen(
             flash = null
         }
     }
-    // Heat counts from the last progress: a new step (or a reply) resets it, with a "phew" if he was hot.
     LaunchedEffect(isAwaitingReply, isTaskRunning) {
         brain.waitingSince = if (isAwaitingReply && !isTaskRunning) System.currentTimeMillis() else null
         if (!isTaskRunning) brain.stepSince = null
@@ -259,7 +279,7 @@ fun ChatScreen(
     LaunchedEffect(flash) {
         when (flash) {
             MomoMood.Done -> brain.celebrate()
-            MomoMood.Error -> site.bhavishya.agent.ui.momo.MomoSounds.play(site.bhavishya.agent.ui.momo.MomoSound.Error, jitter = false)
+            MomoMood.Error -> brain.event(site.bhavishya.agent.ui.momo.MomoEvent.Error)
             else -> Unit
         }
     }
@@ -286,60 +306,207 @@ fun ChatScreen(
     val rows = remember(messages, isTaskRunning) { buildChatRows(messages, isTaskRunning) }
     val hasChat = messages.any { it.role == ChatMessage.Role.USER || it.role == ChatMessage.Role.ASSISTANT }
 
-    brain.canSuggest = pagerState.currentPage == 0 && !drawerState.isOpen && !showTum && !showMonitorSheet && !showSendSheet &&
-        !imeVisible && !userTyping && !isTaskRunning && !isAwaitingReply && !isDownloading && prefillText.isEmpty()
+    // ---- This chat: title, pin, find, rename, delete, share (Q111)
+    val currentConv = conversations.firstOrNull { it.id == currentConversationId }
+    var pinVersion by remember { mutableIntStateOf(0) }
+    val pins = remember(pinVersion, conversations) { ChatPins.all() }
+    var renameOpen by remember { mutableStateOf(false) }
+    var renameText by remember { mutableStateOf("") }
+    var deleteOpen by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
+    var findQuery by remember { mutableStateOf("") }
+    var findAt by remember { mutableIntStateOf(0) }
+    val matches = remember(rows, findQuery) {
+        if (findQuery.isBlank()) emptyList() else rows.mapIndexedNotNull { i, r ->
+            (r as? MsgRow)?.takeIf { it.msg.content.contains(findQuery.trim(), ignoreCase = true) }?.let { i }
+        }
+    }
+    LaunchedEffect(matches, findAt) {
+        if (matches.isNotEmpty()) listState.animateScrollToItem(matches[findAt.coerceIn(0, matches.lastIndex)])
+    }
+    val isPremium = remember(hasChat) { runCatching { site.bhavishya.agent.subscription.PremiumManager.isPremium() }.getOrDefault(true) }
+
+    // ---- Files and 📎 (any file, or a whole folder — Q145/Q149)
+    LaunchedEffect(currentConversationId) { ChatFiles.currentChatId = currentConversationId }
+    val attachments = remember { mutableStateListOf<java.io.File>() }
+    // Q204: something attached → Momo leans in ("Kya hai ye?").
+    var attachSeen by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attachments.size) {
+        if (attachments.size > attachSeen) brain.event(site.bhavishya.agent.ui.momo.MomoEvent.Attached)
+        attachSeen = attachments.size
+    }
+    var browsing by remember { mutableStateOf<site.bhavishya.agent.files.FileInspector.Report?>(null) }
+    var attachMenu by remember { mutableStateOf(false) }
+    var askWhat by remember { mutableStateOf(false) }
+    val pickFiles = androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val got = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { uris.take(10).mapNotNull { ChatFiles.import(context, it) } }
+            if (got.isEmpty()) Toast.makeText(context, R.string.files_import_fail, Toast.LENGTH_SHORT).show()
+            attachments.addAll(got.filter { it !in attachments })
+        }
+    }
+    val pickFolder = androidx.activity.compose.rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            Toast.makeText(context, R.string.share_in_copying, Toast.LENGTH_SHORT).show()
+            val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ChatFiles.importFolder(context, uri) }
+            if (f != null) attachments.add(f) else Toast.makeText(context, R.string.files_import_fail, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val attach: () -> Unit = { attachMenu = true }
+    val sendWithAttachment: (String) -> Unit = { text ->
+        val tags = attachments.joinToString("\n") { ChatFiles.tag(it) }
+        onSendTask(if (tags.isNotEmpty()) tags + "\n" + text else text)
+        attachments.clear()
+        askWhat = false
+    }
+    // Shared in from another app / Files → "Send with Momo" / "Explain" (Q162)
+    LaunchedEffect(incoming) {
+        val inc = incoming ?: return@LaunchedEffect
+        onIncomingTaken()
+        goTo(HomeTab.Baat)
+        inc.paths.map { java.io.File(it) }.filter { it.exists() && it !in attachments }.forEach { attachments.add(it) }
+        if (inc.sendText.isNotBlank()) { sendWithAttachment(inc.sendText); return@LaunchedEffect }
+        if (inc.prefill.isNotBlank()) prefillText = inc.prefill
+        if (inc.askWhat && inc.paths.isNotEmpty()) {
+            askWhat = true
+            brain.speak(context.getString(R.string.share_in_ask), 4_000L)
+        }
+    }
+
+    // ---- Above the input: Momo's question (Q113) or "anything else?" (Q117)
+    val question by site.bhavishya.agent.floating.FloatingCircleManager.question.collectAsState()
+    // Q204: a money question (the pay-confirm card) → Momo holds up his shield.
+    LaunchedEffect(question) {
+        val q = question ?: return@LaunchedEffect
+        val money = Regex("₹|\\bpay\\b|payment|cash on delivery|भुगतान|पैसे|paise", RegexOption.IGNORE_CASE)
+        if (money.containsMatchIn(q.text) || q.options.any { money.containsMatchIn(it) }) {
+            site.bhavishya.agent.ui.momo.MomoEvents.emit(site.bhavishya.agent.ui.momo.MomoEvent.MoneyAsked)
+        }
+    }
+    var speakRequest by remember { mutableIntStateOf(0) }
+    var focusRequest by remember { mutableIntStateOf(0) }
+    var reopened by remember { mutableStateOf(false) }
+    var showAnythingElse by remember { mutableStateOf(false) }
+    LaunchedEffect(reopened, currentConversationId) {
+        if (reopened && hasChat && !isTaskRunning) {
+            showAnythingElse = true
+            kotlinx.coroutines.delay(6_000)
+            showAnythingElse = false
+        }
+        reopened = false
+    }
+    LaunchedEffect(userTyping, isTaskRunning) { if (userTyping || isTaskRunning) showAnythingElse = false }
+    // Q125: "Hey Bhavishya" inside the app opens this mic.
+    val wakeMic by site.bhavishya.agent.floating.FloatingCircleManager.chatMic.collectAsState()
+    LaunchedEffect(wakeMic) {
+        if (wakeMic) {
+            site.bhavishya.agent.floating.FloatingCircleManager.consumeChatMic()
+            goTo(HomeTab.Baat)
+            speakRequest++
+        }
+    }
+
+    // Q205: a new version → once, Momo points at the sidebar's "What's new" card himself.
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(6_500)
+        val rel = site.bhavishya.agent.ui.momo.WhatsNew.current(context)
+        if (rel != null && site.bhavishya.agent.ui.momo.WhatsNew.momoShouldPoint() && !isTaskRunning) {
+            brain.speak(context.getString(R.string.momo_whatsnew_point, rel.version), 4_500L)
+            site.bhavishya.agent.ui.momo.WhatsNew.momoPointed()
+        }
+    }
+    // Q205/Q206: in an empty, quiet chat he stretches now and then (not in Calm).
+    LaunchedEffect(hasChat, isTaskRunning) {
+        while (!hasChat && !isTaskRunning) {
+            kotlinx.coroutines.delay(45_000L + (0..45_000).random())
+            if (!site.bhavishya.agent.ui.momo.MomoEvents.calm) brain.stretch()
+        }
+    }
+
+    // Momo as a guide: one help line the first time the chat opens (Q101).
+    LaunchedEffect(Unit) {
+        if (ScreenGuide.firstTime("chat")) {
+            kotlinx.coroutines.delay(1_800)
+            brain.speak(context.getString(R.string.guide_chat), 4_500L)
+        }
+    }
+
+    // Momo walks over with ideas only when the chat is calm.
+    brain.canSuggest = pagerState.currentPage == 0 && !drawerOpen && !showMonitorSheet && !showSendSheet &&
+        !imeVisible && !userTyping && !isTaskRunning && !isAwaitingReply && !isDownloading && prefillText.isEmpty() &&
+        question == null && !showAnythingElse
     brain.ideasSource = { site.bhavishya.agent.ui.momo.MomoIdeas.suggest(context, activeTasks.size) }
 
-    // Back: close the drawer first, then return to Baat from Kaam, then leave.
-    androidx.activity.compose.BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-    androidx.activity.compose.BackHandler(enabled = !drawerState.isOpen && pagerState.currentPage != 0) { goTo(HomeTab.Baat) }
+    // Back: close find, then the sidebar, then return to the chat from Kaam, then leave.
+    androidx.activity.compose.BackHandler(enabled = finding) { finding = false; findQuery = "" }
+    androidx.activity.compose.BackHandler(enabled = !finding && drawerOpen) { closeDrawer() }
+    androidx.activity.compose.BackHandler(enabled = !finding && !drawerOpen && pagerState.currentPage != 0) { goTo(HomeTab.Baat) }
+
+    val retry: (ChatMessage) -> Unit = { reply ->
+        val idx = messages.indexOf(reply)
+        val ask = (if (idx >= 0) messages.subList(0, idx) else messages).lastOrNull { it.role == ChatMessage.Role.USER }?.content
+        if (ask != null && !isTaskRunning) onSendTask(ask)
+    }
+    val autoReplyOn = remember(drawerOpen, activeTasks) {
+        runCatching {
+            val arm = site.bhavishya.agent.service.AutoReplyManager.getInstance()
+            arm.isEnabled && arm.monitoredTargets.isNotEmpty()
+        }.getOrDefault(false)
+    }
 
     CompositionLocalProvider(
         LocalTextStyle provides LocalTextStyle.current.merge(
             androidx.compose.ui.text.TextStyle(fontFamily = MomoType.Body)
         )
     ) {
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        // Horizontal swipes belong to the Baat/Kaam/Ideas pager; the drawer opens from ☰.
-        gesturesEnabled = drawerState.isOpen,
-        drawerContent = {
-            ModalDrawerSheet(
-                drawerContainerColor = colors.background,
-                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
-                windowInsets = WindowInsets(0),
-            ) {
-                MoDrawer(
-                    name = name,
-                    conversations = conversations,
-                    currentId = currentConversationId,
-                    onNewChat = {
-                        scope.launch { drawerState.close() }
-                        goTo(HomeTab.Baat)
-                        onNewChat()
-                    },
-                    onSelectConversation = {
-                        scope.launch { drawerState.close() }
-                        goTo(HomeTab.Baat)
-                        onSelectConversation(it)
-                    },
-                    onDeleteConversation = onDeleteConversation,
-                    onRenameConversation = onRenameConversation,
-                    onSettings = {
-                        scope.launch { drawerState.close() }
-                        onOpenSettings()
-                    },
-                    colors = colors,
-                    kaamCount = activeTasks.size + (if (isTaskRunning) 1 else 0),
-                    onOpenKaam = {
-                        scope.launch { drawerState.close() }
-                        goTo(HomeTab.Kaam)
-                    },
-                )
-            }
-        }
-    ) {
-        Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        // The sidebar, under the chat
+        MoSidebar(
+            conversations = conversations,
+            currentId = currentConversationId,
+            pinned = pins,
+            onNewChat = { closeDrawer(); goTo(HomeTab.Baat); onNewChat() },
+            onSelectConversation = {
+                closeDrawer(); goTo(HomeTab.Baat)
+                ChatSeen.mark(it.id)
+                onSelectConversation(it)
+                reopened = true
+            },
+            onDeleteConversation = onDeleteConversation,
+            onRenameConversation = onRenameConversation,
+            onTogglePin = { ChatPins.toggle(it.id); pinVersion++ },
+            kaamCount = activeTasks.size + (if (isTaskRunning) 1 else 0),
+            onOpenKaam = { closeDrawer(); goTo(HomeTab.Kaam) },
+            autoReplyOn = autoReplyOn,
+            onOpenAutoReply = { closeDrawer(); showMonitorSheet = true },
+            onOpenFiles = { closeDrawer(); onOpenFiles() },
+            userName = userName,
+            userPictureUrl = userPictureUrl,
+            usagePercent = usagePercent,
+            onOpenSettings = { closeDrawer(); onOpenSettings() },
+            colors = colors,
+            modifier = Modifier.width(drawerWidth),
+            isTaskRunning = isTaskRunning,
+            visible = drawerOpen,
+            onLeave = { closeDrawer() },
+        )
+
+        // The chat itself: slides right and becomes a rounded card while the sidebar is open.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = drawer.value
+                    translationX = p * drawerPx
+                    val s = 1f - 0.06f * p
+                    scaleX = s
+                    scaleY = s
+                    shape = RoundedCornerShape(28.dp * p)
+                    clip = p > 0f
+                    shadowElevation = 18f * p
+                }
+                .background(colors.background),
+        ) {
         Scaffold(
             containerColor = colors.background,
             contentWindowInsets = WindowInsets(0),
@@ -355,19 +522,37 @@ fun ChatScreen(
                 }
             },
             topBar = {
-                MoHeader(
-                    name = name,
-                    status = status,
-                    statusHot = brain.heat >= 3,
-                    onTagClick = if (isTaskRunning || activeTasks.isNotEmpty()) ({ goTo(HomeTab.Kaam) }) else null,
-                    onMenu = { dismissKeyboard(); scope.launch { drawerState.open() } },
-                    userPictureUrl = userPictureUrl,
-                    userName = userName,
-                    usagePercent = usagePercent,
-                    onOpenYou = { dismissKeyboard(); showTum = true },
-                    onSeat = { seat = it },
-                    colors = colors,
-                )
+                if (finding) {
+                    FindBar(
+                        query = findQuery,
+                        onQuery = { findQuery = it; findAt = 0 },
+                        position = if (findQuery.isBlank()) "" else if (matches.isEmpty()) "0" else "${findAt + 1}/${matches.size}",
+                        onPrev = { if (matches.isNotEmpty()) findAt = (findAt - 1 + matches.size) % matches.size },
+                        onNext = { if (matches.isNotEmpty()) findAt = (findAt + 1) % matches.size },
+                        onClose = { finding = false; findQuery = "" },
+                        colors = colors,
+                    )
+                } else {
+                    // Q118: the old header — ☰, Momo's seat in the hanging tag, ⋯ and your photo.
+                    MoHeader(
+                        name = name,
+                        status = status,
+                        statusHot = brain.heat >= 3,
+                        onTagClick = if (isTaskRunning || activeTasks.isNotEmpty()) ({ goTo(HomeTab.Kaam) }) else null,
+                        onMenu = { openDrawer() },
+                        userPictureUrl = userPictureUrl,
+                        userName = userName,
+                        usagePercent = usagePercent,
+                        onOpenYou = { dismissKeyboard(); onOpenSettings() },
+                        onSeat = { seat = it },
+                        colors = colors,
+                        seatEmpty = !brain.isAtHome,
+                        onCallBack = { if (brain.idea != null) brain.endIdea(false) else brain.hopHome() },
+                    ) {
+                        // Q201: the ⋯ menu moved into the "+" sheet next to the message box.
+                        Spacer(Modifier.width(8.dp))
+                    }
+                }
             },
         ) { padding ->
             Box(
@@ -378,9 +563,11 @@ fun ChatScreen(
                 if (isDownloading) {
                     DownloadOverlay(progress = downloadProgress, colors = colors)
                 } else {
+                    // Q118: swipe between Baat and Kaam again, like before.
                     androidx.compose.foundation.pager.HorizontalPager(
                         state = pagerState,
                         beyondViewportPageCount = 1,
+                        userScrollEnabled = !drawerOpen && !finding,
                         modifier = Modifier.fillMaxSize(),
                     ) { page ->
                         when (HomeTab.entries[page]) {
@@ -392,7 +579,7 @@ fun ChatScreen(
                                         .dismissKeyboardOnBackgroundTap(dismissKeyboard)
                                 ) {
                                     if (!hasChat && rows.none { it is StepsRow }) {
-                                        BaatEmpty(name, userName, colors = colors)
+                                        BaatEmpty(name, userName, colors = colors, onSuggestion = { prefillText = it })
                                     } else {
                                         MoMessageList(
                                             rows = rows,
@@ -402,8 +589,46 @@ fun ChatScreen(
                                             onReply = { replyTo = it },
                                             onEdit = { prefillText = it },
                                             onBackgroundTap = dismissKeyboard,
+                                            onRetry = retry,
+                                            highlight = if (finding) findQuery.trim() else "",
                                         )
                                     }
+                                }
+                                val q = question
+                                AnimatedVisibility(visible = q != null, enter = expandVertically(Chrome.motion()) + fadeIn(), exit = shrinkVertically(Chrome.motion()) + fadeOut()) {
+                                    if (q != null) QuestionCard(
+                                        question = q.text,
+                                        options = q.options,
+                                        colors = colors,
+                                        onAnswer = { site.bhavishya.agent.floating.FloatingCircleManager.answerFromApp(it) },
+                                        onSpeak = { speakRequest++ },
+                                    )
+                                }
+                                AnimatedVisibility(visible = attachments.isNotEmpty(), enter = expandVertically(Chrome.motion()) + fadeIn(), exit = shrinkVertically(Chrome.motion()) + fadeOut()) {
+                                    AttachmentTray(
+                                        files = attachments.toList(),
+                                        colors = colors,
+                                        question = if (askWhat) stringResource(R.string.share_in_ask) else null,
+                                        onRemove = { attachments.remove(it); if (attachments.isEmpty()) askWhat = false },
+                                        actions = remember {
+                                            FileActions(
+                                                onSend = { prefillText = context.getString(R.string.fv_send_prefill) },
+                                                onExplain = { sendWithAttachment(context.getString(R.string.files_explain_prefill)) },
+                                                onBrowse = { browsing = it },
+                                            )
+                                        },
+                                    )
+                                }
+                                AnimatedVisibility(visible = showAnythingElse && q == null, enter = fadeIn(Chrome.motion()) + expandVertically(Chrome.motion()), exit = fadeOut() + shrinkVertically()) {
+                                    AnythingElseCard(
+                                        colors = colors,
+                                        onNewTask = { showAnythingElse = false; focusRequest++ },
+                                        onBye = {
+                                            showAnythingElse = false
+                                            brain.speak(context.getString(R.string.momo_bye_line))
+                                        },
+                                        onSpeak = { showAnythingElse = false; speakRequest++ },
+                                    )
                                 }
                                 Box(Modifier.onGloballyPositioned { floorTop = it.positionInRoot().y }) {
                                 MoComposer(
@@ -415,11 +640,14 @@ fun ChatScreen(
                                     onClearReply = { replyTo = null },
                                     prefillText = prefillText,
                                     onPrefillConsumed = { prefillText = "" },
-                                    onSend = { onSendTask(it) },
+                                    onSend = sendWithAttachment,
                                     onStop = stopAll,
-                                    onAttach = onAttach,
+                                    onAttach = attach,
                                     onTypingChange = { userTyping = it },
                                     colors = colors,
+                                    speakRequest = speakRequest,
+                                    focusRequest = focusRequest,
+                                    onSpoken = if (question != null) ({ spoken -> site.bhavishya.agent.floating.FloatingCircleManager.answerFromApp(spoken) }) else null,
                                 )
                                 }
                             }
@@ -434,6 +662,8 @@ fun ChatScreen(
                                 onOpenChat = { goTo(HomeTab.Baat) },
                                 snackbar = snackbar,
                                 colors = colors,
+                                onNewTask = { goTo(HomeTab.Baat); focusRequest++ },
+                                onTry = { goTo(HomeTab.Baat); prefillText = it },
                             )
                         }
                     }
@@ -459,37 +689,144 @@ fun ChatScreen(
                 },
             )
         }
+        // Left-edge swipe opens the sidebar (the pager no longer swipes).
+        if (!drawerOpen) Box(
+            Modifier
+                .fillMaxHeight()
+                .width(18.dp)
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { scope.launch { drawer.animateTo(if (drawer.value > 0.35f) 1f else 0f, Chrome.motion()) } },
+                        onDragCancel = { scope.launch { drawer.animateTo(0f, Chrome.motion()) } },
+                    ) { change, dx ->
+                        change.consume()
+                        scope.launch { drawer.snapTo((drawer.value + dx / drawerPx).coerceIn(0f, 1f)) }
+                    }
+                },
+        )
+        // While open, the chat card is a dim scrim: tap or swipe it back.
+        if (drawer.value > 0f) Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.18f * drawer.value))
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { scope.launch { drawer.animateTo(if (drawer.value > 0.65f) 1f else 0f, Chrome.motion()) } },
+                    ) { change, dx ->
+                        change.consume()
+                        scope.launch { drawer.snapTo((drawer.value + dx / drawerPx).coerceIn(0f, 1f)) }
+                    }
+                }
+                .pointerInput(Unit) { detectTapGestures { closeDrawer() } },
+        )
         }
     }
     }
 
-    // You: plan, today's use and the settings people change often
-    if (showTum) {
-        TumSheet(
-            userName = userName,
-            pictureUrl = userPictureUrl,
-            usagePercent = usagePercent,
-            planLine = usagePercent?.let { "${stringResource(R.string.usage_today)} · $it%" } ?: stringResource(R.string.usage_today),
-            notchOn = notchOn,
-            onNotch = { on ->
-                if (on) site.bhavishya.agent.floating.FloatingCircleManager.turnOnByUser(context)
-                else site.bhavishya.agent.floating.FloatingCircleManager.dismissByUser()
-                site.bhavishya.agent.floating.FloatingCircleManager.refreshWanted()
+    if (renameOpen && currentConv != null) {
+        AlertDialog(
+            onDismissRequest = { renameOpen = false },
+            containerColor = colors.aiBubble,
+            title = { Text(stringResource(R.string.common_rename), color = colors.textPrimary) },
+            text = { OutlinedTextField(value = renameText, onValueChange = { renameText = it }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (renameText.isNotBlank()) onRenameConversation(currentConv, renameText.trim())
+                    renameOpen = false
+                }) { Text(stringResource(R.string.common_save), color = colors.accent) }
             },
-            onOpenPlans = { showTum = false; onOpenUsage() },
-            onOpenSettings = onOpenSettings,
-            onPickTheme = { showTum = false; onPickTheme(it) },
-            onPickLanguage = { lang ->
-                site.bhavishya.agent.utils.KVUtils.putString(site.bhavishya.agent.ui.momo.MomoIntroPrefs.KEY_LANG, lang)
-                site.bhavishya.agent.ui.momo.MomoLocale.apply(lang)
+            dismissButton = { TextButton(onClick = { renameOpen = false }) { Text(stringResource(R.string.common_cancel), color = colors.textSecondary) } },
+        )
+    }
+    if (deleteOpen && currentConv != null) {
+        AlertDialog(
+            onDismissRequest = { deleteOpen = false },
+            containerColor = colors.aiBubble,
+            title = { Text(stringResource(R.string.chat_delete_q), color = colors.textPrimary) },
+            text = { Text(chatTitle(currentConv.title), color = colors.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteOpen = false
+                    onDeleteConversation(currentConv)
+                    onNewChat()
+                }) { Text(stringResource(R.string.common_delete), color = site.bhavishya.agent.ui.theme.Chrome.Danger) }
             },
-            onPlayMoods = { brain.playDemo() },
-            onDismiss = { showTum = false },
-            colors = colors,
+            dismissButton = { TextButton(onClick = { deleteOpen = false }) { Text(stringResource(R.string.common_cancel), color = colors.textSecondary) } },
         )
     }
 
-    // Auto-reply setup sheet (from Kaam and Momo's ideas)
+    browsing?.let { r -> FolderSheet(r, colors) { browsing = null } }
+    // Q201: "+" next to the message box — Jodo (attach), Momo se karwao (starters), Yeh chat (the old ⋯ menu).
+    if (attachMenu) {
+        val starter: (Int) -> Unit = { id ->
+            attachMenu = false
+            prefillText = context.getString(id)
+            focusRequest++
+        }
+        ModalBottomSheet(onDismissRequest = { attachMenu = false }, containerColor = colors.background) {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PlusLabel(stringResource(R.string.plus_attach), colors)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    PlusTile(R.drawable.ph_files, stringResource(R.string.plus_photo_file), colors, Modifier.weight(1f)) {
+                        attachMenu = false; runCatching { pickFiles.launch(arrayOf("*/*")) }
+                    }
+                    PlusTile(R.drawable.ph_camera, stringResource(R.string.plus_camera), colors, Modifier.weight(1f)) {
+                        attachMenu = false
+                        scope.launch {
+                            val shot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                site.bhavishya.agent.ui.camera.PhotoActivity.capture({ context.startActivity(it) }, context, front = false)
+                            }
+                            shot.path?.let { java.io.File(it) }?.takeIf { it.exists() && it !in attachments }?.let { attachments.add(it) }
+                        }
+                    }
+                    PlusTile(R.drawable.ph_folder_open, stringResource(R.string.attach_folder), colors, Modifier.weight(1f)) {
+                        attachMenu = false; runCatching { pickFolder.launch(null) }
+                    }
+                }
+                PlusLabel(stringResource(R.string.plus_momo_do), colors)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    PlusTile(R.drawable.ph_camera, stringResource(R.string.plus_take_photo), colors, Modifier.weight(1f)) { starter(R.string.plus_starter_photo) }
+                    PlusTile(R.drawable.ph_music_notes, stringResource(R.string.plus_play_music), colors, Modifier.weight(1f)) { starter(R.string.plus_starter_music) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    PlusTile(R.drawable.ph_chat_teardrop_dots, stringResource(R.string.drawer_auto_reply), colors, Modifier.weight(1f)) { starter(R.string.plus_starter_autoreply) }
+                    PlusTile(R.drawable.ph_folder_simple, stringResource(R.string.drawer_files), colors, Modifier.weight(1f)) {
+                        attachMenu = false; onOpenFiles()
+                    }
+                }
+                if (hasChat) {
+                    PlusLabel(stringResource(R.string.plus_this_chat), colors)
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colors.aiBubble)) {
+                        PlusRow(R.drawable.ph_magnifying_glass, stringResource(R.string.plus_find), colors.textPrimary) {
+                            attachMenu = false; finding = true; findQuery = ""
+                        }
+                        PlusRow(R.drawable.ph_pencil_simple, stringResource(R.string.common_rename), colors.textPrimary) {
+                            attachMenu = false; currentConv?.let { renameText = cleanChatTitle(it.title); renameOpen = true }
+                        }
+                        val isPinned = ChatPins.isPinned(currentConversationId) && pinVersion >= 0
+                        PlusRow(if (isPinned) R.drawable.ph_push_pin_fill else R.drawable.ph_push_pin,
+                            stringResource(if (isPinned) R.string.chat_unpin else R.string.chat_pin), colors.textPrimary) {
+                            attachMenu = false; currentConversationId?.let { ChatPins.toggle(it); pinVersion++ }
+                        }
+                        PlusRow(R.drawable.ph_share_network, stringResource(R.string.plus_share), colors.textPrimary) {
+                            attachMenu = false; shareText(context, chatTranscript(messages, name))
+                        }
+                        PlusRow(R.drawable.ph_trash, stringResource(R.string.common_delete), site.bhavishya.agent.ui.theme.Chrome.Danger) {
+                            attachMenu = false; deleteOpen = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Auto-reply setup sheet (from Kaam, the sidebar and Momo's ideas)
     if (showMonitorSheet) {
         AutoReplySheet(
             onDismiss = { showMonitorSheet = false },
@@ -513,6 +850,17 @@ fun ChatScreen(
         )
     }
 }
+
+/** The whole chat as plain text, for "Share" in the ⋯ menu. */
+internal fun chatTranscript(messages: List<ChatMessage>, momoName: String): String = buildString {
+    messages.forEach { m ->
+        when (m.role) {
+            ChatMessage.Role.USER -> append("You: ").append(m.content.trim()).append("\n\n")
+            ChatMessage.Role.ASSISTANT -> if (m.content != "...") append("$momoName: ").append(copyableText(m.content)).append("\n\n")
+            else -> Unit
+        }
+    }
+}.trim()
 
 // ======================== HOME TABS ========================
 
@@ -802,3 +1150,41 @@ private fun DownloadOverlay(progress: Int, colors: BhavishyaColors) {
         }
     }
 }
+
+@Composable
+private fun PlusLabel(text: String, colors: BhavishyaColors) {
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textTertiary, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+}
+
+/** One square-ish tile in the "+" sheet: icon in a soft square, label under it. */
+@Composable
+private fun PlusTile(icon: Int, label: String, colors: BhavishyaColors, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(colors.aiBubble)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 6.dp),
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.accentSoft), contentAlignment = Alignment.Center) {
+            PhIcon(icon, tint = colors.accent, size = 21.dp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun PlusRow(icon: Int, label: String, tint: Color, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+    ) {
+        PhIcon(icon, tint = tint, size = 20.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(label, fontSize = 15.sp, color = tint)
+    }
+}
+

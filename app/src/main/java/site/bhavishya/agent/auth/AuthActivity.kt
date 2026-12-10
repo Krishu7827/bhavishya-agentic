@@ -79,9 +79,15 @@ class AuthActivity : ComponentActivity() {
             
             // Track if we've already navigated (prevent double navigation)
             var hasNavigated by remember { mutableStateOf(false) }
+            var askRestore by remember { mutableStateOf(false) }
+            var restoring by remember { mutableStateOf(false) }
             
             // Auto-navigate on success
             LaunchedEffect(state) {
+                if (state is AuthSession.State.Available && authSession.pendingRestoreUntil != null) {
+                    askRestore = true
+                    return@LaunchedEffect
+                }
                 if (state is AuthSession.State.Available && !hasNavigated) {
                     hasNavigated = true
                     XLog.i(TAG, "onCreate: navigating to SplashActivity")
@@ -101,6 +107,45 @@ class AuthActivity : ComponentActivity() {
                 }
             }
             
+            if (askRestore) {
+                val colors = with(site.bhavishya.agent.ui.chat.ThemeManager) { getColors().toComposeColors() }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {},
+                    containerColor = colors.aiBubble,
+                    icon = { site.bhavishya.agent.ui.momo.Momo(mood = site.bhavishya.agent.ui.momo.MomoMood.Waving, size = 72.dp) },
+                    title = { androidx.compose.material3.Text(stringResource(R.string.restore_title), color = colors.textPrimary) },
+                    text = { androidx.compose.material3.Text(stringResource(R.string.restore_body), color = colors.textSecondary) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(enabled = !restoring, onClick = {
+                            restoring = true
+                            lifecycleScope.launch {
+                                runCatching {
+                                    site.bhavishya.agent.subscription.PremiumManager.authed(this@AuthActivity) { api, token -> api.restoreAccount(token) }
+                                }.onSuccess {
+                                    XLog.i(TAG, "restore: account restored")
+                                    authSession.clearPendingRestore()
+                                    askRestore = false
+                                    hasNavigated = true
+                                    navigateToSplash()
+                                }.onFailure {
+                                    XLog.e(TAG, "restore failed", it)
+                                    restoring = false
+                                    errorMessage = it.message
+                                }
+                            }
+                        }) { androidx.compose.material3.Text(stringResource(R.string.restore_yes), color = colors.accent) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(enabled = !restoring, onClick = {
+                            XLog.i(TAG, "restore: user said no, signing out")
+                            authSession.clearPendingRestore()
+                            askRestore = false
+                            lifecycleScope.launch { authSession.logout() }
+                        }) { androidx.compose.material3.Text(stringResource(R.string.restore_no), color = colors.textSecondary) }
+                    },
+                )
+            }
+
             AuthScreen(
                 state = state,
                 errorMessage = errorMessage,

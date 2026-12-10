@@ -12,6 +12,8 @@ data class MonitorTargetSpec(
     val others: List<String> = emptyList(),
     /** Tone per target name; a target without one uses [tone]. */
     val tones: Map<String, String> = emptyMap(),
+    /** "Kab tak": wall-clock end of the auto-reply, 0 = always (Hamesha). */
+    val untilMs: Long = 0L,
 ) {
     val displayLabel: String
         get() = "$label on $app"

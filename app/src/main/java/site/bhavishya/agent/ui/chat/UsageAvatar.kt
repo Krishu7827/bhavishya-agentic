@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /** Colour of the usage ring: accent while there's room, amber near the limit, red when used up. */
 fun usageRingColor(percent: Int, accent: Color): Color = when {
-    percent >= 100 -> Color(0xFFE0675F)
+    percent >= 100 -> site.bhavishya.agent.ui.theme.Chrome.Danger
     percent >= 80 -> Color(0xFFC47A36)
     else -> accent
 }

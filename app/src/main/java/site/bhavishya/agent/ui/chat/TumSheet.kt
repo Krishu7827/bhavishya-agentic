@@ -38,8 +38,8 @@ import site.bhavishya.agent.ui.momo.MomoType
 import site.bhavishya.agent.ui.momo.MomoZone
 
 /**
- * "Tum" — opened from your photo in the header. Plan and today's use on top, then the handful of
- * things people change often. Everything else stays in "Saari settings".
+ * "Tum" — the Settings home, opened from your photo in the header (or the drawer's gear).
+ * Plan and today's use on top, Momo's level and quick switches, then every Settings category.
  */
 @Composable
 internal fun TumSheet(
@@ -133,50 +133,12 @@ internal fun TumSheet(
                 }
             }
 
-            Label(stringResource(R.string.tum_app), colors)
-            Group(colors) {
-                RowItem(stringResource(R.string.tum_theme), colors, trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val current = ThemeManager.themeId()
-                        ThemeManager.selectableThemes.forEach { id ->
-                            val swatch = ThemeManager.swatch(id)
-                            Box(
-                                Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(swatch))
-                                    .border(3.dp, if (id == current) colors.textPrimary else colors.aiBubble, CircleShape)
-                                    .clickable { if (id != current) onPickTheme(id) },
-                            )
-                        }
-                    }
-                }) {}
-                RowItem(stringResource(R.string.tum_language), colors, trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val lang = remember(tick) { site.bhavishya.agent.utils.KVUtils.getString(site.bhavishya.agent.ui.momo.MomoIntroPrefs.KEY_LANG, "hinglish") }
-                        listOf("hinglish" to R.string.lang_hinglish, "hi" to R.string.lang_hindi, "en" to R.string.lang_english).forEach { (id, label) ->
-                            val on = id == lang
-                            Text(
-                                stringResource(label), fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (on) colors.background else colors.textPrimary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (on) colors.textPrimary else colors.surface2)
-                                    .clickable { if (!on) { onPickLanguage(id); tick++ } }
-                                    .padding(horizontal = 11.dp, vertical = 7.dp),
-                            )
-                        }
-                    }
-                }) {}
-                RowItem(stringResource(R.string.tum_notch), colors, trailing = {
-                    Switch(checked = notchOn, onCheckedChange = onNotch, colors = switchColors(colors))
-                }) { onNotch(!notchOn) }
-            }
-            Surface(onClick = { onDismiss(); onOpenSettings() }, shape = RoundedCornerShape(16.dp), color = colors.surface2) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.tum_all_settings), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = colors.textSecondary)
-                }
+            // Everything else: the Settings categories (ChatGPT-style), each a full page.
+            Label(stringResource(R.string.set_title), colors)
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            site.bhavishya.agent.ui.settings.SettingsCategoryList(colors) { page ->
+                onDismiss()
+                site.bhavishya.agent.ui.settings.SettingsActivity.start(ctx, page)
             }
         }
     }

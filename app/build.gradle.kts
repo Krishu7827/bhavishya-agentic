@@ -54,11 +54,14 @@ android {
         applicationId = "site.bhavishya.agent"
         minSdk = 28
         targetSdk = 36
-        versionCode = readLocalOrEnvInt("BHAVISHYA_VERSION_CODE", 29)
-        versionName = readLocalOrEnvString("BHAVISHYA_VERSION_NAME", "0.7.1")
+        versionCode = readLocalOrEnvInt("BHAVISHYA_VERSION_CODE", 30)
+        versionName = readLocalOrEnvString("BHAVISHYA_VERSION_NAME", "0.8.0")
         buildConfigField("String", "VERSION_INFO", getVersionGit())
         buildConfigField("String", "APP_ORIGIN", "\"Bhavishya | bhavishya.site\"")
         buildConfigField("String", "BUILD_FINGERPRINT", "\"${getBuildFingerprint()}\"")
+        // Plans are bought on bhavishya.site (Razorpay). The Play app must not sell or point to outside payment,
+        // so it only shows the current plan. true = Google Play Billing inside the app (code kept, off).
+        buildConfigField("boolean", "IN_APP_PURCHASES", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -67,7 +70,8 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isShrinkResources = false
-            buildConfigField("boolean", "DHVAANI_ENABLED", "true")
+            // Q239: DhVaani switched off (55× slower than speech on the test phone); Piper replaces it. Code kept.
+            buildConfigField("boolean", "DHVAANI_ENABLED", "false")
             buildConfigField("String", "AUTH_BASE_URL", "\"http://127.0.0.1:3000\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
@@ -169,6 +173,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // Q149: picking a whole folder with 📎.
+    implementation("androidx.documentfile:documentfile:1.0.1")
+    // Q171: in-app camera for take_photo
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
@@ -180,6 +190,8 @@ dependencies {
     implementation(libs.nanohttpd)
 
     // Google Sign-In (Credential Manager)
+    // Google Play Billing (paid plans). Play requires Billing Library 8+ for new apps and updates.
+    implementation("com.android.billingclient:billing-ktx:8.3.0")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")

@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -120,7 +122,11 @@ class MomoBrain internal constructor(private val context: Context) {
 
     private class Tween(val fx: Float, val fy: Float, val tx: Float, val ty: Float, val arc: Float, val t0: Long, val dur: Long, val walk: Boolean, val done: (() -> Unit)?)
 
-    val isAtHome: Boolean get() = mode == Mode.Home || (mode == Mode.Tween && y < homeY + sizePx)
+    val isAtHome: Boolean get() = mode == Mode.Home || mode == Mode.Sleep || (mode == Mode.Tween && y < homeY + sizePx)
+    /** Held by a finger: the chutney glass is behind him (Q119/Q133). */
+    val isHeld: Boolean get() = mode == Mode.Held
+    /** How much the chutney sloshes from being dragged sideways (-1..1, settles by itself). */
+    internal var slosh by mutableFloatStateOf(0f)
     val isSleeping: Boolean get() = mode == Mode.Sleep
     val fx: MomoFx get() = MomoFx(react = effectiveReact(), heat = heat, phew = System.currentTimeMillis() < phewUntil, lookX = lookX, lookY = lookY)
     val walking: Boolean get() = tween?.walk == true
@@ -160,6 +166,7 @@ class MomoBrain internal constructor(private val context: Context) {
         val due = timers.filter { it.first <= t }
         if (due.isNotEmpty()) { timers.removeAll(due); due.forEach { it.second() } }
         if (bubble != null && t > bubbleUntil) bubble = null
+        if (badge != null && t > badgeUntil) badge = null
         // heat from the last progress
         val newHeat = demoHeat ?: run {
             val (since, stages) = when {
@@ -177,6 +184,7 @@ class MomoBrain internal constructor(private val context: Context) {
             heat = newHeat
         }
         squash += (1f - squash) * (dtSec * 12f).coerceAtMost(1f)
+        if (mode != Mode.Held) slosh *= 0.9f
         // tween
         tween?.let { tw ->
             val p = ((t - tw.t0).toFloat() / tw.dur).coerceIn(0f, 1f)
@@ -197,7 +205,7 @@ class MomoBrain internal constructor(private val context: Context) {
         // idling: ideas, then sleep
         val idle = t - lastInput
         if (mode == Mode.Home && idea == null && canSuggest && idle >= MomoTuning.IDLE_BEFORE_IDEA_MS &&
-            MomoPrefs.on(MomoPrefs.Switch.Ideas) && MomoPrefs.ideasShownToday < MomoPrefs.ideasPerDay
+            MomoPrefs.on(MomoPrefs.Switch.Ideas) && MomoPrefs.inAppIdeaDue()
         ) startIdea(force = false)
         if (mode == Mode.Home && idea == null && waitingSince == null && stepSince == null && idle >= MomoTuning.SLEEP_AFTER_MS) mode = Mode.Sleep
     }
@@ -254,6 +262,7 @@ class MomoBrain internal constructor(private val context: Context) {
     }
 
     internal fun tap() {
+        site.bhavishya.agent.utils.SessionTrace.event("app_momo_tap", "mode" to mode.name)
         if (mode == Mode.Sulk) { say(MomoLines.one(context, R.string.momo_sulk_tap), 1200); sound(MomoSound.Hmph); return }
         val t = now
         while (taps.isNotEmpty() && t - taps.first() > MomoTuning.DIZZY_WINDOW_MS) taps.removeFirst()
@@ -290,6 +299,7 @@ class MomoBrain internal constructor(private val context: Context) {
     }
 
     internal fun pickUp() {
+        site.bhavishya.agent.utils.SessionTrace.event("app_momo_picked_up")
         seq++; tween = null; idea = null
         mode = Mode.Held; react = MomoReact.None; reactUntil = 0; maxImpact = 0f; thrown = false
         say(MomoLines.one(context, R.string.momo_held_1), 1000); sound(MomoSound.Pop)
@@ -298,22 +308,64 @@ class MomoBrain internal constructor(private val context: Context) {
     internal fun moveBy(d: Offset) {
         x = (x + d.x).coerceIn(-sizePx / 6, widthPx - sizePx * 5 / 6)
         y = (y + d.y).coerceIn(-sizePx / 6, floorY)
+        if (sizePx > 0f) slosh = (slosh + (d.x / sizePx) * 0.5f).coerceIn(-1f, 1f)
     }
 
     internal fun release(vxPx: Float, vyPx: Float, density: Float, fresh: Boolean) {
-        mode = Mode.Flying
         val ax = if (fresh) vxPx else 0f
         val ay = if (fresh) vyPx else 0f
-        vx = ax.coerceIn(-2600f * density, 2600f * density); vy = ay.coerceIn(-2600f * density, 2600f * density)
         thrown = hypot(ax, ay) / density > MomoTuning.THROW_SPEED_DP
+        site.bhavishya.agent.utils.SessionTrace.event("app_momo_let_go", "flung" to thrown)
+        if (!thrown) {
+            // Q119: let go → he runs back up to his seat in the header.
+            seq++; mode = Mode.Tween; feel(MomoReact.Happy, 700); spin = 0f
+            tweenTo(homeX, homeY, sizePx * 1.4f, 620) { mode = Mode.Home; squash = 0.85f; sound(MomoSound.Pop) }
+            return
+        }
+        // Flung: he flies, bounces and grumbles first (then comes back by himself).
+        mode = Mode.Flying
+        vx = ax.coerceIn(-2600f * density, 2600f * density); vy = ay.coerceIn(-2600f * density, 2600f * density)
         maxImpact = 0f
-        if (thrown) sound(MomoSound.Whoosh)
+        sound(MomoSound.Whoosh)
     }
 
     // ---------- what the app tells him ----------
     internal fun phew() { phewUntil = now + 1000; feel(MomoReact.Sniff, 900); sound(MomoSound.Phew) }
 
-    internal fun celebrate() { sound(MomoSound.Ding) }
+    internal fun celebrate() { event(MomoEvent.Done) }
+
+    /** Q205: in an empty chat he stretches now and then (never mid-task, never while held or walking). */
+    fun stretch() {
+        if (mode != Mode.Home || idea != null || bubble != null) return
+        feel(MomoReact.Yawn, 1600L)
+    }
+
+    /** A small badge above his head for a reaction (Q204), e.g. music notes. */
+    var badge by mutableStateOf<Int?>(null)
+        private set
+    private var badgeUntil = 0L
+
+    /**
+     * Q204: a 1–2 s reaction to what just happened; never blocks the chat. Calm (Q206) keeps it small and silent;
+     * Normal and Playful get the line and the sound too.
+     */
+    fun event(e: MomoEvent) {
+        if (mode == Mode.Sulk) return
+        val calm = MomoEvents.calm
+        if (e.react != MomoReact.None) feel(e.react, if (calm) 700L else 1500L)
+        e.badge?.let { badge = it; badgeUntil = now + if (calm) 900L else 1600L }
+        if (!calm) {
+            e.line?.let { say(MomoLines.one(context, it), 1600L) }
+            e.sound?.let { sound(it) }
+        }
+    }
+
+    /** Something Momo says on his own: a bye, or a screen's one-line help (Q100/Q101). */
+    fun speak(text: String, ms: Long = 2600L) {
+        if (text.isBlank() || mode == Mode.Sulk) return
+        say(text, ms)
+        feel(MomoReact.Happy, 900)
+    }
 
     internal fun startIdea(force: Boolean) {
         if (mode == Mode.Sleep) mode = Mode.Home
@@ -325,6 +377,7 @@ class MomoBrain internal constructor(private val context: Context) {
         tweenTo(widthPx * 0.55f, floorY, sizePx * 1.1f, 800) {
             tweenTo(left, floorY, 0f, 1100, walk = true) {
                 mode = Mode.Ground; idea = next; MomoPrefs.noteIdeaShown(); sound(MomoSound.Ting)
+                site.bhavishya.agent.utils.SessionTrace.event("app_momo_idea", "id" to next.id, "text" to next.text)
             }
         }
         if (force) Unit
@@ -333,7 +386,8 @@ class MomoBrain internal constructor(private val context: Context) {
     /** "Haan, karo" (yes=true) or "Baad mein". The caller acts on [MomoIdea.prefill] / [MomoIdea.action]. */
     fun endIdea(yes: Boolean) {
         val it = idea ?: return
-        if (!yes) MomoPrefs.snooze(it.id)
+        site.bhavishya.agent.utils.SessionTrace.event("you_answered_idea", "id" to it.id, "yes" to yes)
+        if (!yes || it.id.startsWith("tip_")) MomoPrefs.snooze(it.id)
         if (it.trick) MomoPrefs.markTrick(it.id.removePrefix("trick_"))
         idea = null; lastInput = now
         feel(if (yes) MomoReact.Happy else MomoReact.Wink, 800); sound(if (yes) MomoSound.Coo else MomoSound.Pop)
@@ -387,10 +441,14 @@ fun MomoStage(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val sizeDp = 60.dp
+    // Q119: back in his header seat at the old size, always big.
+    val sizeDp = 64.dp
     val sizePx = with(density) { sizeDp.toPx() }
     var stageOrigin by remember { mutableStateOf(Offset.Zero) }
     val haptics = LocalHapticFeedback.current
+
+    // Q204: reactions to what happens in a task (photo, music, ad skip, OTP, …).
+    LaunchedEffect(brain) { MomoEvents.events.collect { brain.event(it) } }
 
     // The frame loop
     LaunchedEffect(brain) {
@@ -422,6 +480,22 @@ fun MomoStage(
         }
 
         val shownMood = if (brain.isSleeping) MomoMood.Sleeping else mood
+        // Q202: picked up → he sits on a silver-foil pattal with a chutney katori; only the katori sloshes with the tilt.
+        // (In the app only; the overlay outside keeps its own look for now, Q207.)
+        val held = brain.isHeld
+        val tilt = rememberTilt(held)
+        if (held) {
+            val pattal = remember { PattalPainter() }
+            val born = remember { android.os.SystemClock.uptimeMillis() }
+            androidx.compose.foundation.Canvas(
+                Modifier
+                    .offset { IntOffset(brain.x.roundToInt(), brain.y.roundToInt()) }
+                    .size(sizeDp),
+            ) {
+                val t = (android.os.SystemClock.uptimeMillis() - born).toFloat()
+                drawIntoCanvas { c -> pattal.draw(c.nativeCanvas, 0f, 0f, size.width, tilt.value, brain.slosh, t = t) }
+            }
+        }
         Box(
             Modifier
                 .offset { IntOffset(brain.x.roundToInt(), brain.y.roundToInt()) }
@@ -480,11 +554,14 @@ fun MomoStage(
                                 3 -> brain.moveBy(d)
                                 else -> Unit
                             }
+                            // Q133: a real drag (far, one way) picks him up straight away — no need to hold first.
+                            if (mode == 2 && reversals == 0 && total.getDistance() > slop * 3f) { mode = 3; brain.pickUp() }
                             if (mode == 2 && abs(d.x) > 3f) {
                                 val s = sign(d.x)
                                 if (lastSign != 0f && s != lastSign) reversals++
                                 lastSign = s
-                                if (reversals >= MomoTuning.GIGGLE_REVERSALS) { brain.giggle(first = !giggling); giggling = true }
+                                // One giggle per rub (it used to restart on every move and never stop).
+                                if (reversals >= MomoTuning.GIGGLE_REVERSALS && !giggling) { brain.giggle(first = true); giggling = true }
                             }
                             ch.consume()
                         }
@@ -492,6 +569,24 @@ fun MomoStage(
                 },
         ) {
             Momo(mood = shownMood, size = sizeDp, fx = brain.fx)
+        }
+        // Q204: the reaction's little badge (music notes, camera, shield, …) above his head.
+        brain.badge?.let { b ->
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .offset { IntOffset((brain.x + sizePx * 0.66f).roundToInt(), (brain.y - sizePx * 0.12f).roundToInt()) }
+                    .size(24.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(colors.accent),
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(b),
+                    contentDescription = null,
+                    tint = colors.onAccent,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
         }
 
         // Speech bubble: under the header tag when he is home, above him elsewhere
@@ -503,23 +598,27 @@ fun MomoStage(
             modifier = Modifier.offset {
                 val w = with(density) { 220.dp.toPx() }
                 val left = (brain.x + sizePx / 2 - w / 2).coerceIn(8f, (brain.widthPx - w - 8f).coerceAtLeast(8f))
-                val top = if (brain.isAtHome) brain.homeY + sizePx + with(density) { 44.dp.toPx() } else brain.y - with(density) { 44.dp.toPx() }
-                IntOffset(left.roundToInt(), top.coerceAtLeast(0f).roundToInt())
+                // Always above his head (his seat is low now, just over the input).
+                val above = brain.y - with(density) { 42.dp.toPx() }
+                val top = if (above >= 0f) above else brain.y + sizePx + with(density) { 6.dp.toPx() }
+                IntOffset(left.roundToInt(), top.roundToInt())
             },
         ) {
             Box(Modifier.width(220.dp), contentAlignment = Alignment.Center) {
+                // Same dark bubble as over other apps (Q106): readable on light and dark themes.
                 Text(
                     text.orEmpty(),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.textPrimary,
-                    maxLines = 1,
+                    color = Color.White,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     modifier = Modifier
-                        .shadow(6.dp, RoundedCornerShape(50))
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.aiBubble)
-                        .border(1.dp, colors.aiBubbleBorder, RoundedCornerShape(50))
+                        .shadow(6.dp, RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xF21E1A17))
+                        .border(1.dp, Color(0x8CFF8A1F), RoundedCornerShape(18.dp))
                         .padding(horizontal = 13.dp, vertical = 7.dp),
                 )
             }
@@ -549,6 +648,31 @@ fun MomoStage(
             }
         }
     }
+}
+
+/**
+ * The phone's tilt in degrees (left/right), smoothed like a liquid, only while [on]. Gravity sensor
+ * (accelerometer as a fallback); nothing is registered when [on] is false.
+ */
+@Composable
+private fun rememberTilt(on: Boolean): State<Float> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tilt = remember { mutableFloatStateOf(0f) }
+    DisposableEffect(on) {
+        if (!on) return@DisposableEffect onDispose { }
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager
+        val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY) ?: sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(e: android.hardware.SensorEvent) {
+                val target = Math.toDegrees(kotlin.math.atan2(e.values[0].toDouble(), e.values[1].toDouble())).toFloat().coerceIn(-40f, 40f)
+                tilt.floatValue += (target - tilt.floatValue) * 0.18f
+            }
+            override fun onAccuracyChanged(s: android.hardware.Sensor?, accuracy: Int) {}
+        }
+        if (sm != null && sensor != null) runCatching { sm.registerListener(listener, sensor, android.hardware.SensorManager.SENSOR_DELAY_GAME) }
+        onDispose { runCatching { sm?.unregisterListener(listener) } }
+    }
+    return tilt
 }
 
 @Composable

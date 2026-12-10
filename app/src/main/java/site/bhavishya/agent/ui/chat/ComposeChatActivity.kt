@@ -44,7 +44,23 @@ class ComposeChatActivity : ComponentActivity() {
         private const val EXTRA_CHAT = "chat"
         /** With EXTRA_TASK: start the task in a new chat (app-icon "Speak a task" shortcut). */
         const val EXTRA_NEW_CHAT = "new_chat"
+        /** From Momo's long-press menu: open the auto-reply people picker. */
+        const val EXTRA_OPEN_AUTO_REPLY = "open_auto_reply"
+        /** Files to attach in the chat (paths): Files → "Send with Momo", "Share to Bhavishya". */
+        const val EXTRA_ATTACH = "attach_paths"
+        /** With EXTRA_ATTACH: shared in from another app → a new chat, Momo asks what to do (Q162). */
+        const val EXTRA_SHARED = "shared_in"
+        /** Text to put in the input box (not sent). */
+        const val EXTRA_PREFILL = "prefill"
+        /** Text to send right away with the attached files ("Explain this"). */
+        const val EXTRA_SEND_TEXT = "send_text"
+        /** Open this chat (Files → "Go to chat"). */
+        const val EXTRA_CONVERSATION = "conversation_id"
     }
+
+    /** Files (and words) arriving from outside the chat, for ChatScreen to pick up once. */
+    data class Incoming(val paths: List<String>, val askWhat: Boolean, val prefill: String, val sendText: String)
+    private val _incoming = mutableStateOf<Incoming?>(null)
 
     private val executor = Executors.newSingleThreadExecutor()
     private val conversationStore by lazy { ConversationStore(this) }
@@ -85,6 +101,7 @@ class ComposeChatActivity : ComponentActivity() {
     private val _userPicture = mutableStateOf<String?>(null)
     private val _userName = mutableStateOf<String?>(null)
     private val _usagePercent = mutableStateOf<Int?>(null)
+    private val _openAutoReply = mutableStateOf(false)
     private var lastUsageRefreshAt = 0L
     private var lastAccessibilityState: ServiceBindingState? = null
     private val _isAwaitingReply = mutableStateOf(false)
@@ -203,6 +220,11 @@ class ComposeChatActivity : ComponentActivity() {
             val notchOn by FloatingCircleManager.wanted.collectAsState()
 
             ChatScreen(
+                incoming = _incoming.value,
+                onIncomingTaken = { _incoming.value = null },
+                onOpenFiles = { site.bhavishya.agent.ui.files.FilesActivity.start(this) },
+                openAutoReply = _openAutoReply.value,
+                onAutoReplyOpened = { _openAutoReply.value = false },
                 notchOn = notchOn,
                 onTurnOnNotch = { FloatingCircleManager.turnOnByUser(this) },
                 messages = _messages.toList(),
@@ -237,7 +259,7 @@ class ComposeChatActivity : ComponentActivity() {
                     finishAffinity()
                 },
                 onNewChat = { newChat() },
-                onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+                onOpenSettings = { SettingsActivity.start(this) },
                 onOpenModels = { site.bhavishya.agent.subscription.PlansActivity.start(this) },
                 onFixPermissions = {
                     XLog.i(TAG, "permissions: banner tapped")
@@ -326,6 +348,7 @@ class ComposeChatActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        FloatingCircleManager.chatScreenVisible = true
         openingAccessibilitySettings = false
         // e.g. back from granting "Display over other apps".
         FloatingCircleManager.showIdleIfAllowed()
@@ -348,7 +371,9 @@ class ComposeChatActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        FloatingCircleManager.chatScreenVisible = false
         saveChat()
+        ChatSeen.mark(conversationStore.currentConversationId)
         permHandler.removeCallbacks(permPoller)
         activeTaskShellController.onPause()
         chatSessionController.onPause(conversationStore.currentConversationId)
@@ -468,6 +493,9 @@ class ComposeChatActivity : ComponentActivity() {
 
     // ==================== USAGE ====================
 
+    /** Once per screen: finish Google Play purchases that were paid but never confirmed. */
+    private var playPurchasesChecked = false
+
     /** Profile picture + today's AI usage for the avatar ring. Rate-limited unless forced. */
     private fun refreshUsage(force: Boolean = false) {
         val now = System.currentTimeMillis()
@@ -479,6 +507,11 @@ class ComposeChatActivity : ComponentActivity() {
             _userName.value = state.user.name
         }
         lifecycleScope.launch {
+            if (site.bhavishya.agent.BuildConfig.IN_APP_PURCHASES && !playPurchasesChecked &&
+                state is site.bhavishya.agent.auth.AuthSession.State.Available) {
+                playPurchasesChecked = true
+                runCatching { site.bhavishya.agent.subscription.PlayBilling.confirmUnacknowledged(this@ComposeChatActivity) }
+            }
             val status = site.bhavishya.agent.subscription.PremiumManager.refresh(this@ComposeChatActivity)
             status?.usage?.let { _usagePercent.value = it.percentUsed }
         }
@@ -494,6 +527,27 @@ class ComposeChatActivity : ComponentActivity() {
     }
 
     private fun handleIntentAutomation(intent: Intent?, initialDelayMs: Long) {
+        // Files → "Go to chat"
+        intent?.getStringExtra(EXTRA_CONVERSATION)?.let { id ->
+            intent.removeExtra(EXTRA_CONVERSATION)
+            _conversations.firstOrNull { it.id == id }?.let { if (it.id != conversationStore.currentConversationId) loadConversation(it) }
+        }
+        // Files to attach (Q145, Q162, Files → Send with Momo)
+        val attach = intent?.getStringArrayListExtra(EXTRA_ATTACH)
+        val prefill = intent?.getStringExtra(EXTRA_PREFILL).orEmpty()
+        val sendNow = intent?.getStringExtra(EXTRA_SEND_TEXT).orEmpty()
+        if (attach != null || prefill.isNotEmpty() || sendNow.isNotEmpty()) {
+            val shared = intent?.getBooleanExtra(EXTRA_SHARED, false) == true
+            intent?.removeExtra(EXTRA_ATTACH); intent?.removeExtra(EXTRA_PREFILL); intent?.removeExtra(EXTRA_SEND_TEXT); intent?.removeExtra(EXTRA_SHARED)
+            if (shared && !appViewModel.isTaskRunning() && _messages.isNotEmpty()) newChat()
+            _incoming.value = Incoming(attach.orEmpty(), askWhat = shared, prefill = prefill, sendText = sendNow)
+            XLog.i(TAG, "intent: ${attach?.size ?: 0} file(s) to attach (shared=$shared)")
+        }
+        if (intent?.getBooleanExtra(EXTRA_OPEN_AUTO_REPLY, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_AUTO_REPLY)
+            XLog.i(TAG, "intent: open the auto-reply picker (from Momo's menu)")
+            _openAutoReply.value = true
+        }
         val taskText = intent?.getStringExtra(EXTRA_TASK)?.takeIf { it.isNotBlank() }
         val chatText = intent?.getStringExtra(EXTRA_CHAT)?.takeIf { it.isNotBlank() }
         val automationText = taskText ?: chatText ?: return

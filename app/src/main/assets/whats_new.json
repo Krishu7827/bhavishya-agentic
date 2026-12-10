@@ -1,0 +1,136 @@
+{
+  "_note": "What's new, shown in the app (sidebar card + Settings → Help → What's new). Newest first. Every line in en, hi and hinglish. Update together with CHANGELOG.md (Q198). icon: files | cart | camera | tap | photo | group | details | rules | mic | music | lock | sparkle | theme | voice | gift.",
+  "releases": [
+    {
+      "version": "0.8.0",
+      "code": 30,
+      "date": "2026-12-08",
+      "highlights": [
+        {
+          "icon": "files",
+          "en": "Files: all your photos, PDFs and zips in one place. Locked Aadhaar opens too.",
+          "hi": "फ़ाइलें: सारी फ़ोटो, PDF और ज़िप एक जगह। लॉक वाला आधार भी खुल जाता है।",
+          "hinglish": "Files: saari photos, PDFs aur zip ek jagah. Locked Aadhaar bhi khul jata hai."
+        },
+        {
+          "icon": "cart",
+          "en": "Orders end to end: medicine or anything. Momo does login and OTP, and asks before paying.",
+          "hi": "पूरा ऑर्डर: दवाई या सामान मँगवाओ। लॉगिन और OTP मोमो खुद करता है, पैसे से पहले पूछता है।",
+          "hinglish": "Order pura: dawai ya saaman mangwao. Login aur OTP Momo khud karta hai, paise se pehle poochhta hai."
+        },
+        {
+          "icon": "camera",
+          "en": "Own camera and ad skip: photos in a second, and song ads are skipped by themselves.",
+          "hi": "अपना कैमरा और ऐड स्किप: फ़ोटो तुरंत खिंचती है, और गाने के ऐड अपने-आप स्किप होते हैं।",
+          "hinglish": "Apna camera aur ad skip: photo turant khinchti hai, aur gaane ke ad apne-aap skip hote hain."
+        },
+        {
+          "icon": "tap",
+          "en": "Tap Momo and speak: works just like \"Hey Bhavishya\".",
+          "hi": "मोमो को टैप करो और बोलो: \"Hey Bhavishya\" जैसा ही काम करता है।",
+          "hinglish": "Momo ko tap karo aur bolo: \"Hey Bhavishya\" jaisa hi kaam karta hai."
+        }
+      ],
+      "all": [
+        {
+          "icon": "photo",
+          "en": "Reads the latest photos in a WhatsApp chat and tells you what's in them.",
+          "hi": "WhatsApp चैट की नई फ़ोटो खोलकर बताता है कि उनमें क्या है।",
+          "hinglish": "WhatsApp chat ki latest photos khol kar batata hai ki unmein kya hai."
+        },
+        {
+          "icon": "group",
+          "en": "Auto-reply works for groups too, from the notification, without opening WhatsApp.",
+          "hi": "ऑटो-रिप्लाई अब ग्रुप में भी, नोटिफ़िकेशन से ही, WhatsApp खोले बिना।",
+          "hinglish": "Auto-reply ab groups mein bhi, notification se hi, WhatsApp khole bina."
+        },
+        {
+          "icon": "details",
+          "en": "Settings → Mere details: your number, name, birth year and address, kept on the phone.",
+          "hi": "सेटिंग्स → मेरे डिटेल्स: नंबर, नाम, जन्म का साल और पता, सिर्फ़ फ़ोन में।",
+          "hinglish": "Settings → Mere details: number, naam, janam ka saal aur pata, sirf phone mein."
+        },
+        {
+          "icon": "rules",
+          "en": "My rules: say \"from now on ask less\" and Momo remembers it.",
+          "hi": "मेरे नियम: \"अब से कम पूछो\" बोलो, मोमो याद रखेगा।",
+          "hinglish": "My rules: \"ab se kam poochho\" bolo, Momo yaad rakhega."
+        },
+        {
+          "icon": "mic",
+          "en": "Hears you better: music pauses while you speak, less echo and noise.",
+          "hi": "बेहतर सुनता है: बोलते समय गाना रुकता है, गूँज और शोर कम।",
+          "hinglish": "Behtar sunta hai: bolte waqt gaana rukta hai, echo aur shor kam."
+        },
+        {
+          "icon": "music",
+          "en": "Pause and play are checked: Momo only says \"paused\" when the sound really stopped.",
+          "hi": "पॉज़ और प्ले जाँचे जाते हैं: आवाज़ सच में रुकने पर ही मोमो \"रुक गया\" कहता है।",
+          "hinglish": "Pause aur play check hote hain: awaaz sach mein rukne par hi Momo \"ruk gaya\" bolta hai."
+        },
+        {
+          "icon": "lock",
+          "en": "Locked PDFs ask for the password; Aadhaar opens by itself.",
+          "hi": "लॉक PDF पासवर्ड माँगते हैं; आधार अपने-आप खुलता है।",
+          "hinglish": "Locked PDF password maangte hain; Aadhaar apne-aap khulta hai."
+        },
+        {
+          "icon": "sparkle",
+          "en": "Long tasks don't stop halfway; only a task that is stuck stops, and Momo says why.",
+          "hi": "लंबे काम बीच में नहीं रुकते; सिर्फ़ अटका हुआ काम रुकता है, और मोमो वजह बताता है।",
+          "hinglish": "Lambe kaam beech mein nahi rukte; sirf atka hua kaam rukta hai, aur Momo wajah batata hai."
+        },
+        {
+          "icon": "photo",
+          "en": "Photos on WhatsApp go as photos, to people and groups, in any language.",
+          "hi": "WhatsApp पर फ़ोटो फ़ोटो की तरह ही जाती है, लोगों और ग्रुप दोनों को।",
+          "hinglish": "WhatsApp par photo photo ki tarah hi jaati hai, logon aur groups dono ko."
+        },
+        {
+          "icon": "lock",
+          "en": "Needs a permission? Momo asks right then and carries on.",
+          "hi": "कोई परमिशन चाहिए? मोमो उसी वक़्त पूछकर काम आगे बढ़ाता है।",
+          "hinglish": "Koi permission chahiye? Momo usi waqt poochh kar kaam aage badhata hai."
+        },
+        {
+          "icon": "group",
+          "en": "Auto-reply rings the alarm only for a real emergency, not for \"jaldi\".",
+          "hi": "ऑटो-रिप्लाई सिर्फ़ असली इमरजेंसी पर अलार्म बजाता है, \"जल्दी\" पर नहीं।",
+          "hinglish": "Auto-reply sirf asli emergency par alarm bajata hai, \"jaldi\" par nahi."
+        }
+      ]
+    },
+    {
+      "version": "0.7.1",
+      "code": 29,
+      "date": "2026-12-06",
+      "highlights": [
+        {
+          "icon": "theme",
+          "en": "Gold theme, the notch island and Momo's new look.",
+          "hi": "गोल्ड थीम, नॉच आइलैंड और मोमो का नया रूप।",
+          "hinglish": "Gold theme, notch island aur Momo ka naya roop."
+        },
+        {
+          "icon": "voice",
+          "en": "\"Speak a task\" shortcut on the launcher, and spoken replies with your own Gemini key.",
+          "hi": "लॉन्चर पर \"काम बोलो\" शॉर्टकट, और अपनी Gemini key से बोलकर जवाब।",
+          "hinglish": "Launcher par \"Speak a task\" shortcut, aur apni Gemini key se bolkar jawab."
+        },
+        {
+          "icon": "photo",
+          "en": "Momo can look at the screen as a picture when text isn't enough.",
+          "hi": "जब टेक्स्ट काफ़ी न हो, मोमो स्क्रीन को तस्वीर की तरह देख सकता है।",
+          "hinglish": "Jab text kaafi na ho, Momo screen ko picture ki tarah dekh sakta hai."
+        },
+        {
+          "icon": "gift",
+          "en": "Refer & earn.",
+          "hi": "रेफ़र करो और कमाओ।",
+          "hinglish": "Refer karo aur kamao."
+        }
+      ],
+      "all": []
+    }
+  ]
+}

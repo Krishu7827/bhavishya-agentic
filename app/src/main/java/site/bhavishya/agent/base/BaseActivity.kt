@@ -71,6 +71,15 @@ open class BaseActivity : AppCompatActivity() {
      */
     protected open fun applyPaddingToRootView(rootView: View) {
         if (!isApplyStatusBarPadding()) return
+        // Q213: Compose screens (Settings, Splash) lay out the system bars themselves; padding them here as well
+        // put the status-bar gap in twice (Settings started too low).
+        if (rootView is androidx.compose.ui.platform.ComposeView) return
+        // Q213: Android 15+ draws every app edge-to-edge, so view screens also need room above the gesture bar.
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            val nav = androidx.core.view.ViewCompat.getRootWindowInsets(rootView)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+            if (nav > 0 && rootView.paddingBottom < nav) rootView.updatePadding(bottom = nav)
+        }
 
         val statusBarHeight = BarUtils.getStatusBarHeight()
         val existingPaddingTop = rootView.paddingTop

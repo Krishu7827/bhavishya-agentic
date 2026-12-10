@@ -79,12 +79,22 @@ object ToolRegistry {
         register(FindAndTapTool())
         register(SendMessageTool())
         register(AutoReplyTool())
+        register(site.bhavishya.agent.tool.impl.AppSettingTool())
         register(MetaAiImageTool())
         register(PhoneActionTool())
         register(site.bhavishya.agent.tool.impl.MapsTool())
         register(site.bhavishya.agent.tool.impl.WebSearchTool())
         register(PlayMediaTool())
         register(WhatsAppShareTool())
+        // v4 files (Q146, Q161)
+        register(site.bhavishya.agent.tool.impl.OpenFileTool())
+        register(site.bhavishya.agent.tool.impl.ShareFileTool())
+        // Q168: photos someone sent on WhatsApp, read by code and shown to the AI
+        register(site.bhavishya.agent.tool.impl.WhatsAppImagesTool())
+        // Q177 / Q188 / Q190: standing rules, the user's own details, one-time codes
+        register(site.bhavishya.agent.tool.impl.RememberRuleTool())
+        register(site.bhavishya.agent.tool.impl.SaveMyDetailTool())
+        register(site.bhavishya.agent.tool.impl.ReadOtpTool())
     }
 
     fun register(tool: BaseTool) {
@@ -101,6 +111,8 @@ object ToolRegistry {
         val tool = tools[name] ?: return ToolResult.error("Unknown tool: $name")
         // Labs (off by default): optional approval card before sending/calling.
         site.bhavishya.agent.labs.Labs.gate(name, params)?.let { return it }
+        // Q210: anything the tool needs (contacts, notification access, accessibility) is asked for first.
+        ToolAccess.ensure(name, params)?.let { return it }
         return site.bhavishya.agent.agent.PermissionConsentSession.executeGuarded {
             try {
                 tool.executeWithWaitAfter(params)

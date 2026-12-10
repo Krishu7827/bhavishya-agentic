@@ -48,20 +48,25 @@ public class SendMessageTool extends BaseTool {
 
     @Override
     public String getDescriptionEN() {
-        return "Send a text message to a contact via any messaging app (WhatsApp, Telegram, Messages, etc).";
+        return "Send a message, a photo or any file to a contact via any messaging app (WhatsApp, Telegram, Messages, etc). "
+            + "For a photo or file give file_path (\"last\" = the image just made or taken); message is then its caption. "
+            + "Never send a text in place of a photo the user asked to send.";
     }
 
     @Override
     public String getDescriptionCN() {
-        return "Send a text message to a contact via any messaging app (WhatsApp, Telegram, Messages, etc).";
+        return "Send a message, a photo or any file to a contact via any messaging app (WhatsApp, Telegram, Messages, etc). "
+            + "For a photo or file give file_path (\"last\" = the image just made or taken); message is then its caption. "
+            + "Never send a text in place of a photo the user asked to send.";
     }
 
     @Override
     public List<ToolParameter> getParameters() {
         return Arrays.asList(
                 new ToolParameter("contact", "string", "Contact name or phone number to message (e.g. 'Mom', '+1 604 555 1234')", true),
-                new ToolParameter("message", "string", "The message text to send", true),
-                new ToolParameter("app", "string", "Messaging app name (default: WhatsApp)", false)
+                new ToolParameter("message", "string", "The message text to send, or the caption of the photo/file", false),
+                new ToolParameter("app", "string", "Messaging app name (default: WhatsApp)", false),
+                new ToolParameter("file_path", "string", "Photo or file to send: its absolute path, or last for the image just made/taken", false)
         );
     }
 
@@ -73,8 +78,22 @@ public class SendMessageTool extends BaseTool {
         }
 
         String contact = requireString(params, "contact");
-        String message = requireString(params, "message");
         String app = params.containsKey("app") ? params.get("app").toString() : "WhatsApp";
+        // Q209: one tool sends everything. A photo or file goes as a photo/file (the message is its caption).
+        String file = optionalString(params, "file_path", "").trim();
+        if (file.isEmpty()) file = optionalString(params, "image_path", "").trim();
+        if (!file.isEmpty()) {
+            if (!app.toLowerCase(java.util.Locale.ROOT).contains("whats")) {
+                return ToolResult.error("To send a file through " + app + ", call share_file with this file_path and app.");
+            }
+            java.util.HashMap<String, Object> share = new java.util.HashMap<>();
+            share.put("contacts", contact);
+            if (file.equalsIgnoreCase("last")) share.put("image_path", "last"); else share.put("file_path", file);
+            String caption = optionalString(params, "message", "").trim();
+            if (!caption.isEmpty()) share.put("message", caption);
+            return new WhatsAppShareTool().execute(share);
+        }
+        String message = requireString(params, "message");
 
         // WhatsApp has its own faster path: spelling-tolerant search with the user choosing when unsure.
         if (app.toLowerCase(java.util.Locale.ROOT).contains("whats")) {

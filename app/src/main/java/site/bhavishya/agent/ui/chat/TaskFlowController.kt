@@ -63,12 +63,20 @@ class TaskFlowController(
     private var lastMonitorStatusNote: String? = null
     private val pipelineRouter = PipelineRouter(activity)
 
+    // Finished-task card (Q77/Q78): measured here, shown only at the end.
+    private var taskStartedAt = 0L
+    private var taskSteps = 0
+    private var taskTokens = ""
+
     fun sendTask(text: String) {
         if (appViewModel.isTaskRunning()) {
             addSystem("Another task is still running. Stop it first.")
             onTaskTerminal?.invoke(TaskEvent.Failed("Another task is still running. Stop it first."))
             return
         }
+        taskStartedAt = System.currentTimeMillis()
+        taskSteps = 0
+        taskTokens = ""
 
         // Simple phone commands are answered by the quick path, which reads the real state.
         val quick = QuickCommand.parse(text) != null
@@ -266,7 +274,10 @@ class TaskFlowController(
         addSystem("Setting up auto-reply for $contact on $app...")
 
         val autoReplyManager = AutoReplyManager.getInstance()
-        contacts.forEach { autoReplyManager.addTarget(it, app, target.tones[it] ?: target.tone) }
+        contacts.forEach {
+            autoReplyManager.addTarget(it, app, target.tones[it] ?: target.tone)
+            autoReplyManager.setUntil(it, app, target.untilMs)
+        }
         val summary = contacts.joinToString(", ") { "$it (${target.tones[it] ?: target.tone})" }
         autoReplyManager.setEnabled(true)
         XLog.i(TAG, "startMonitor: enabled auto-reply for '$contact on $app'")
@@ -284,12 +295,14 @@ class TaskFlowController(
             when (event) {
                 is TaskEvent.Completed -> {
                     replaceTypingIndicator(event.answer, event.modelName)
+                    addStats(ok = true)
                     onTaskTerminal?.invoke(event)
                     cleanupAfterTask()
                     checkAutoReplyConfirmation()
                 }
                 is TaskEvent.Failed -> {
                     replaceTypingIndicator("Error: ${event.error}")
+                    addStats(ok = false)
                     onTaskTerminal?.invoke(event)
                     cleanupAfterTask()
                 }
@@ -318,6 +331,7 @@ class TaskFlowController(
                     replaceTypingIndicator(event.text)
                 }
                 is TaskEvent.Progress -> {
+                    taskSteps++
                     uiState.isAwaitingReply.value = false
                     uiState.isTaskRunning.value = true
                     removeTypingIndicator()
@@ -327,7 +341,8 @@ class TaskFlowController(
                     uiState.isAwaitingReply.value = false
                     uiState.isTaskRunning.value = true
                 }
-                is TaskEvent.TokenUpdate, is TaskEvent.Thinking -> Unit
+                is TaskEvent.TokenUpdate -> taskTokens = event.formattedTokens
+                is TaskEvent.Thinking -> Unit
             }
         } catch (e: Exception) {
             XLog.w(TAG, "handleTaskEvent error", e)
@@ -398,6 +413,20 @@ class TaskFlowController(
 
     private fun addUser(text: String) {
         uiState.messages.add(ChatMessage(ChatMessage.Role.USER, text))
+    }
+
+    /** One finished-task card per real task (not for quick answers that took no steps). */
+    private fun addStats(ok: Boolean) {
+        if (taskStartedAt == 0L || taskSteps == 0) return
+        val stats = TaskStats(
+            ms = System.currentTimeMillis() - taskStartedAt,
+            steps = taskSteps,
+            tokens = taskTokens,
+            net = TaskStats.network(activity),
+            ok = ok,
+        )
+        taskStartedAt = 0L
+        uiState.messages.add(ChatMessage(ChatMessage.Role.SYSTEM, stats.encode()))
     }
 
     private fun addSystem(text: String) {

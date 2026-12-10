@@ -26,7 +26,15 @@ object ScreenshotVision {
     private const val MAX_BYTES = 1_500_000L
 
     /** Builds the image message for a screenshot file, or null if the file is missing/too big. */
-    fun imageMessage(path: String): UserMessage? {
+    /** A picture the user attached in the chat (📎), shown to the model with its own caption. */
+    fun attachedImageMessage(path: String): UserMessage? = imageMessage(path, ATTACHED_CAPTION)
+
+    const val ATTACHED_CAPTION = "Image the user attached to this request. Its file path is in the request (\"[Attached file: …]\"), " +
+        "so tools like whatsapp_share can send it."
+
+    fun imageMessage(path: String): UserMessage? = imageMessage(path, CAPTION)
+
+    fun imageMessage(path: String, caption: String): UserMessage? {
         val file = File(path.trim())
         if (!file.isFile || file.length() == 0L || file.length() > MAX_BYTES) {
             XLog.w(TAG, "screenshot not usable: exists=${file.isFile} bytes=${file.length()}")
@@ -35,7 +43,7 @@ object ScreenshotVision {
         val mime = if (file.name.endsWith(".png", ignoreCase = true)) "image/png" else "image/jpeg"
         return try {
             val b64 = Base64.getEncoder().encodeToString(file.readBytes())
-            UserMessage.from(TextContent.from(CAPTION), ImageContent.from(b64, mime))
+            UserMessage.from(TextContent.from(caption), ImageContent.from(b64, mime))
         } catch (e: Exception) {
             XLog.w(TAG, "screenshot read failed: ${e.javaClass.simpleName}")
             null

@@ -11,3 +11,7 @@ Fonts bundled in app/src/main/res/font:
 
 Momo interface sounds (app/src/main/res/raw/momo_*.ogg)
   "Interface Sounds" by Kenney (www.kenney.nl), CC0 1.0 Universal (public domain).
+
+---
+Phosphor Icons (res/drawable/ph_*.xml) — https://github.com/phosphor-icons/core
+Copyright (c) 2023 Phosphor Icons. MIT License.

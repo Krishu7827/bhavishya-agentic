@@ -55,7 +55,9 @@ public class OpenAppTool extends BaseTool {
 
     @Override
     public String getDescriptionEN() {
-        return "Open an application by its package name (e.g. 'com.android.settings').";
+        return "Open an application by its package name (e.g. 'com.android.settings'). "
+                + "To search inside the app, also pass query: the app's own search results open directly when the app "
+                + "supports Android search (no tapping the search box, no voice-search mic).";
     }
 
     @Override
@@ -65,8 +67,9 @@ public class OpenAppTool extends BaseTool {
 
     @Override
     public List<ToolParameter> getParameters() {
-        return Collections.singletonList(
-                new ToolParameter("package_name", "string", "The package name of the app to open", true)
+        return java.util.Arrays.asList(
+                new ToolParameter("package_name", "string", "The package name of the app to open", true),
+                new ToolParameter("query", "string", "Optional: what to search for inside the app", false)
         );
     }
 
@@ -89,6 +92,27 @@ public class OpenAppTool extends BaseTool {
             }
         }
 
+        String query = optionalString(params, "query", "").trim();
+        if (!query.isEmpty()) {
+            // Session log: a YouTube search took 47 rounds (mic tapped, Enter failed). Android's own search intent
+            // opens the app's results in one step for any app that supports it — no app-specific code.
+            android.content.Intent search = new android.content.Intent(android.content.Intent.ACTION_SEARCH)
+                    .setPackage(packageName)
+                    .putExtra(android.app.SearchManager.QUERY, query)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            try {
+                if (search.resolveActivity(service.getPackageManager()) != null) {
+                    service.startActivity(search);
+                    dismissChainLaunchDialog(service);
+                    XLog.i(TAG, "open_app: searched '" + query + "' inside " + packageName);
+                    return ToolResult.success("Opened " + packageName + " with its search results for \"" + query
+                            + "\". Look at the screen and pick from the results.");
+                }
+            } catch (Exception e) {
+                XLog.w(TAG, "open_app: app search failed for " + packageName + ": " + e.getMessage());
+            }
+        }
+
         boolean success = service.openApp(packageName);
         if (!success) {
             return ToolResult.error("Failed to open app: " + packageName + ". Make sure the app is installed.");
@@ -97,6 +121,10 @@ public class OpenAppTool extends BaseTool {
         // Wait for possible chain-launch intercept dialog and auto-click "Allow"
         dismissChainLaunchDialog(service);
 
+        if (!query.isEmpty()) {
+            return ToolResult.success("Opened app: " + packageName + ". It has no direct search: tap its search box, then "
+                    + "input_text with submit=true (an icon next to a search box is often the voice-search mic).");
+        }
         return ToolResult.success("Opened app: " + packageName);
     }
 

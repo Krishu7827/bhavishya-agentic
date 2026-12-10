@@ -18,6 +18,7 @@ The short version: Bhavishya is a generic Android mobile-agent harness, not a co
 | `BACKLOG.md` | Features, bugs, ideas with priority | When new items come in or items get done |
 | `ARCHITECTURE_RECONSTRUCTION.md` | Historical architecture/refactor guardrails | When reconstruction phases change |
 | `CLAUDE.local.md` | Current session state | Every session |
+| `CHANGELOG.md` + `app/src/main/assets/whats_new.json` | What each app version brought (repo) and its in-app highlights (sidebar card, Settings → Help → What's new) | Every time user-facing features ship: plain words, whats_new.json in en / hi / hinglish; bump versionName/versionCode in `app/build.gradle.kts` (fixes x.y.z+1, features x.y+1.0, code +1) |
 
 When Nicole mentions a feature idea, bug, or "之後要做" item → write it into `BACKLOG.md` immediately. Don't rely on session memory.
 

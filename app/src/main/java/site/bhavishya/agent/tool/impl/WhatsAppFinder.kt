@@ -20,7 +20,10 @@ internal object WhatsAppFinder {
     private const val OPEN_MS = 7_000L
     private const val RESULTS_MS = 700L
     private const val ASK_MS = 60_000L
-    private const val NONE = "Koi nahi"
+    private val NONE get() = say(site.bhavishya.agent.R.string.wa_none)
+
+    private fun say(id: Int, vararg args: Any) =
+        site.bhavishya.agent.ui.momo.MomoLocale.text(BhavishyaApplication.instance, id, *args)
 
     private val spelledOut = Regex("^(?:\\p{L}[\\s.\\-]+){2,}\\p{L}$")
     private val searchLabel = Regex("^(ask meta ai or search|search\\b.*|खोजें.*)", RegexOption.IGNORE_CASE)
@@ -32,10 +35,31 @@ internal object WhatsAppFinder {
     /** What the user settled on earlier, so the same doubt is not asked twice. */
     private val chosen = ConcurrentHashMap<String, String>()
 
-    /** "a d a r s h" is one name. */
+    /**
+     * Q172: words people add around a name are not part of it ("Momo Testing Group", "Rahul wala group",
+     * "mummy ka chat"). Session log: "Momo Testing Group" was not matched to the group "momo testing".
+     */
+    private val filler = Regex(
+        "(?<![\\p{L}])(group|grp|groups|grup|ग्रुप|wala|waala|wali|waali|वाला|वाली|ka|ki|ke|का|की|के|chat|चैट|naam|name|contact)(?![\\p{L}])",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "a d a r s h" is one name; "Momo Testing Group" is "Momo Testing". */
     fun clean(query: String): String {
         val text = query.trim()
-        return if (spelledOut.matches(text)) text.filter { it.isLetter() }.toString() else text
+        if (spelledOut.matches(text)) return text.filter { it.isLetter() }.toString()
+        val stripped = text.replace(filler, " ").replace(Regex("\\s+"), " ").trim()
+        return stripped.ifEmpty { text }
+    }
+
+    /** Same letters ignoring case, spaces and marks → certain; one inside the other (4+ letters) → likely. */
+    private fun loose(name: String, wanted: String): Int? {
+        fun norm(x: String) = ContactResolver.latin(x).lowercase().filter { it.isLetterOrDigit() }
+        val a = norm(clean(name)); val b = norm(wanted)
+        if (a.isEmpty() || b.isEmpty()) return null
+        if (a == b) return 0
+        if (b.length >= 4 && a.length >= 4 && (a.contains(b) || b.contains(a))) return 2
+        return null
     }
 
     /** Opens the chat and returns its title. */
@@ -52,11 +76,12 @@ internal object WhatsAppFinder {
             val sure = certain(found.matches)
             if (sure != null) return enter(service, sure)
 
-            val options = found.matches.take(3).map { it.second }
+            // Nothing scored: still offer the closest names WhatsApp showed, as buttons (Q172), not "say it again".
+            val options = found.matches.take(3).map { it.second }.ifEmpty { closest(found.seen, wanted) }
             val answer = if (options.isNotEmpty()) {
-                FloatingCircleManager.askBlocking("\"$wanted\" kaun hai?", options + NONE, ASK_MS)?.trim()
+                FloatingCircleManager.askBlocking(say(site.bhavishya.agent.R.string.wa_who, wanted), options + NONE, ASK_MS)?.trim()
             } else if (attempt == 0) {
-                FloatingCircleManager.askBlocking("\"$wanted\" nahi mila. Sahi naam bolo", listOf(NONE), ASK_MS)?.trim()
+                FloatingCircleManager.askBlocking(say(site.bhavishya.agent.R.string.wa_not_found, wanted), listOf(NONE), ASK_MS)?.trim()
             } else null
             val picked = options.firstOrNull { it.equals(answer, true) }
             if (picked != null) {
@@ -92,6 +117,13 @@ internal object WhatsAppFinder {
         } else null
     }
 
+    private fun closest(seen: List<String>, wanted: String): List<String> {
+        val want = ContactResolver.latin(wanted).lowercase().split(' ').filter { it.length >= 3 }.toSet()
+        if (want.isEmpty()) return emptyList()
+        return seen.map { it to ContactResolver.latin(it).lowercase().split(' ').count { w -> want.any { w.startsWith(it.take(3)) } } }
+            .filter { it.second > 0 }.sortedByDescending { it.second }.take(3).map { it.first }
+    }
+
     private class Found(val matches: List<Pair<Int, String>>, val seen: List<String>)
 
     private fun search(service: BhavishyaAccessibilityService, wanted: String): Found {
@@ -105,7 +137,7 @@ internal object WhatsAppFinder {
             ScriptedUi.pause(RESULTS_MS)
             for (name in names(service)) {
                 seen.add(name)
-                ContactResolver.score(name, wanted)?.let { matches[name] = it }
+                (ContactResolver.score(name, wanted) ?: loose(name, wanted))?.let { matches[name] = it }
             }
             if (matches.values.any { it <= 1 }) break
         }

@@ -51,10 +51,28 @@ class CommonToolbar @JvmOverloads constructor(
         ivAction.visibility = GONE
         tvAction.visibility = GONE
 
+        // Same look as the Compose top bars (Chrome.kt): page colour behind, round soft disc behind ←,
+        // so the old screens (Shake, Voice, Plans, Referral, Channels, Theme) match the rest (Q224).
+        val tc = site.bhavishya.agent.ui.chat.ThemeManager.getColors()
+        super.setBackgroundColor(tc.bg)
+        ivBack.background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(tc.divider),
+            android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(tc.surface2)
+            },
+            null,
+        )
+        tvTitle.setTextColor(tc.textPrimary); ivBack.setColorFilter(tc.textPrimary); ivAction.setColorFilter(tc.textPrimary)
+
         // Click listeners
         ivBack.setOnClickListener { onBackClick?.invoke() }
         ivAction.setOnClickListener { onActionClick?.invoke() }
         tvAction.setOnClickListener { onActionClick?.invoke() }
+    }
+
+    /** Old screens used a darker "toolbar" colour; every top bar now sits on the page colour (Q224). */
+    override fun setBackgroundColor(color: Int) {
+        super.setBackgroundColor(site.bhavishya.agent.ui.chat.ThemeManager.getColors().bg)
     }
 
     /**

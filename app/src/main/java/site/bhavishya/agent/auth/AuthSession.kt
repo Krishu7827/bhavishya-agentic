@@ -320,6 +320,12 @@ class AuthSession private constructor(private val context: Context) {
      * @throws GetCredentialCancellationException if user cancels
      * @throws GetCredentialException for other credential errors
      */
+    /** Set by [login] when the account was deleted and can still be restored (ISO date or "?"). */
+    @Volatile var pendingRestoreUntil: String? = null
+        private set
+
+    fun clearPendingRestore() { pendingRestoreUntil = null }
+
     suspend fun login(activity: Activity) {
         val gen = generation.get()
         XLog.i(TAG, "login: starting, generation=$gen")
@@ -371,6 +377,9 @@ class AuthSession private constructor(private val context: Context) {
             
             // Set before the state flips, so the sign-in screen sees it when it navigates on.
             justSignedUp = response.optBoolean("isNewUser")
+            // Momo v2: a deleted account signed in again inside its 30 days → offer restore.
+            pendingRestoreUntil = if (userObj.has("deletedAt")) userObj.optString("restoreUntil", "").ifBlank { "?" } else null
+            if (pendingRestoreUntil != null) XLog.i(TAG, "login: account is deleted, restorable until $pendingRestoreUntil")
             _state.value = State.Available(user)
             XLog.i(TAG, "login: success for ${user.email}, isNewUser=$justSignedUp")
             

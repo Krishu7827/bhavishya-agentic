@@ -19,4 +19,10 @@
     <string-array name="momo_ov_moved"><item>@string/momo_moved</item></string-array>
     <string-array name="momo_angry"><item>@string/momo_angry_1</item><item>@string/momo_angry_2</item><item>@string/momo_angry_3</item></string-array>
     <string-array name="momo_wake"><item>@string/momo_wake_1</item><item>@string/momo_wake_2</item></string-array>
+    <string-array name="momo_q_yawn"><item>@string/momo_q_yawn</item></string-array>
+    <string-array name="momo_q_achoo"><item>@string/momo_q_achoo</item></string-array>
+    <string-array name="momo_q_hic"><item>@string/momo_q_hic</item></string-array>
+    <string-array name="momo_q_burp"><item>@string/momo_q_burp</item></string-array>
+    <string-array name="momo_tips"><item>@string/momo_tip_1</item><item>@string/momo_tip_2</item><item>@string/momo_tip_3</item><item>@string/momo_tip_4</item><item>@string/momo_tip_5</item><item>@string/momo_tip_6</item><item>@string/momo_tip_7</item><item>@string/momo_tip_8</item><item>@string/momo_tip_9</item></string-array>
+    <string-array name="momo_parting"><item>@string/momo_part_1</item><item>@string/momo_part_2</item><item>@string/momo_part_3</item><item>@string/momo_part_4</item><item>@string/momo_part_5</item><item>@string/momo_part_6</item><item>@string/momo_part_7</item><item>@string/momo_part_8</item></string-array>
 </resources>

@@ -45,7 +45,7 @@ class ThemeActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tc = site.bhavishya.agent.ui.chat.ThemeManager.getColors()
-        window.statusBarColor = tc.toolbarBg
+        window.statusBarColor = tc.bg
         window.decorView.setBackgroundColor(tc.bg)
 
         setContentView(R.layout.activity_theme)

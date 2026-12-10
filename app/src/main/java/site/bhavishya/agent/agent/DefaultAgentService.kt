@@ -55,6 +55,11 @@ class DefaultAgentService : AgentService {
          * get_screen_info result so the LLM can see the updated UI without spending
          * an extra inference round (5 s) to call it manually.
          */
+        /** Q102: after this many actions that changed nothing, Momo asks the user for help. */
+        private const val STUCK_ASK_AFTER = 3
+        private const val UNREADABLE_STOP_AFTER = 2
+        private const val STUCK_ASK_MS = 3 * 60_000L
+
         private val ACTION_TOOLS = setOf(
             "phone_click_node", "phone_tap", "phone_swipe", "phone_long_press",
             "tap", "tap_node", "find_and_tap", "long_press", "swipe", "scroll_to_find",
@@ -125,25 +130,39 @@ class DefaultAgentService : AgentService {
         var terminalCallback: (() -> Unit)? = null
 
         val callbackProxy = object : AgentCallback {
-            override fun onLoopStart(round: Int) = callback.onLoopStart(round)
+            override fun onLoopStart(round: Int) {
+                site.bhavishya.agent.utils.SessionTrace.event("agent_round", "round" to round)
+                callback.onLoopStart(round)
+            }
 
-            override fun onContent(round: Int, content: String) = callback.onContent(round, content)
+            override fun onContent(round: Int, content: String) {
+                site.bhavishya.agent.utils.SessionTrace.event("ai_text", "round" to round, "text" to content)
+                callback.onContent(round, content)
+            }
 
             override fun onToolCall(round: Int, toolId: String, toolName: String, parameters: String) {
                 callback.onToolCall(round, toolId, toolName, parameters)
             }
 
             override fun onToolResult(round: Int, toolId: String, toolName: String, parameters: String, result: ToolResult) {
+                // toolId carries the tool's own name here (see the call sites); Q127 remembers who/what it touched.
+                TaskMemory.noteTool(toolId, parameters, result.isSuccess)
+                site.bhavishya.agent.utils.SessionTrace.event("tool", "round" to round, "tool" to toolId, "params" to parameters,
+                    "ok" to result.isSuccess, "result" to (result.data ?: result.error))
                 callback.onToolResult(round, toolId, toolName, parameters, result)
             }
 
             override fun onTokenUpdate(status: TokenMonitor.Status) = callback.onTokenUpdate(status)
 
             override fun onComplete(round: Int, finalAnswer: String, totalTokens: Int, modelName: String?) {
+                TaskMemory.end(finalAnswer, ok = true)
+                site.bhavishya.agent.utils.SessionTrace.event("task_done", "rounds" to round, "tokens" to totalTokens, "model" to modelName, "answer" to finalAnswer)
                 terminalCallback = { callback.onComplete(round, finalAnswer, totalTokens, modelName) }
             }
 
             override fun onError(round: Int, error: Exception, totalTokens: Int) {
+                TaskMemory.end(error.message.orEmpty(), ok = false)
+                site.bhavishya.agent.utils.SessionTrace.event("task_error", "round" to round, "error" to "${error.javaClass.simpleName}: ${error.message}")
                 terminalCallback = { callback.onError(round, error, totalTokens) }
             }
 
@@ -235,6 +254,7 @@ class DefaultAgentService : AgentService {
         sb.append("- App Name: ").append(appName).append("\n")
         sb.append("- Package Name: ").append(app.packageName).append("\n")
         sb.append("- When the user refers to 'this app' or 'the app', they mean the app above.\n")
+        sb.append(InstalledAppsContext.section())   // Q244
 
         return sb.toString()
     }
@@ -282,6 +302,14 @@ class DefaultAgentService : AgentService {
     // ==================== Dead Loop Detection ====================
 
     private data class RoundFingerprint(val screenHash: Int, val toolCall: String)
+
+    /** The app in front, by its name ("YouTube"), for the one-line "what blocked me" (Q173). */
+    private fun frontAppLabel(): String {
+        val app = BhavishyaApplication.instance
+        val pkg = BhavishyaAccessibilityService.getInstance()?.frontPackage.orEmpty()
+        return runCatching { app.packageManager.getApplicationLabel(app.packageManager.getApplicationInfo(pkg, 0)).toString() }
+            .getOrDefault(app.getString(R.string.agent_this_app))
+    }
 
     private fun isStuckInLoop(history: LinkedList<RoundFingerprint>): Boolean {
         if (history.size < LOOP_DETECT_WINDOW) return false
@@ -423,6 +451,9 @@ class DefaultAgentService : AgentService {
 
         val parsedPrompt = TaskPromptEnvelope.parse(userPrompt)
         val rawUserRequest = parsedPrompt.currentRequest
+        TaskMemory.begin(rawUserRequest)
+        site.bhavishya.agent.utils.SessionTrace.event("task_start", "request" to rawUserRequest,
+            "has_history" to parsedPrompt.hasChatHistory, "background" to parsedPrompt.backgroundState)
         site.bhavishya.agent.tool.impl.MetaAiImageTool.userRequest = rawUserRequest
 
         val basePrompt = config.systemPrompt
@@ -451,6 +482,19 @@ class DefaultAgentService : AgentService {
             append(directDeviceDataGuard.buildPromptSection())
             append(site.bhavishya.agent.schedule.ScheduleIntent.promptSection())
             append(site.bhavishya.agent.tool.impl.RecentImage.promptSection())
+            // Q177 / Q188: the user's standing rules and own details.
+            append(MyRules.promptSection())
+            append(site.bhavishya.agent.profile.MyDetails.promptSection())
+            // v4: other ways a spoken request was heard (Q135), the last task's person/app (Q127),
+            // and the files in this request, already inspected on the phone (Q147).
+            append(site.bhavishya.agent.voice.VoiceWords.promptSection(rawUserRequest))
+            append(site.bhavishya.agent.voice.VoiceLang.promptSection())   // Q239
+            append(site.bhavishya.agent.agent.TaskMemory.promptSection(rawUserRequest))
+            append(site.bhavishya.agent.files.FileInspector.promptSection(rawUserRequest))
+            site.bhavishya.agent.utils.SessionTrace.event("prompt_extras",
+                "voice" to site.bhavishya.agent.voice.VoiceWords.promptSection(rawUserRequest),
+                "last_task" to TaskMemory.promptSection(rawUserRequest),
+                "files" to site.bhavishya.agent.files.FileInspector.promptSection(rawUserRequest))
             append(buildDeviceContext())
         }
 
@@ -509,6 +553,17 @@ class DefaultAgentService : AgentService {
             promptForModel
         }
         messages.add(UserMessage.from(enrichedPrompt))
+        // Pictures attached in the chat (📎) are shown to the model too; a PDF's first 3 pages go as pictures (Q153).
+        val attachedPaths = Regex("\\[Attached file: ([^\\]]+)]").findAll(rawUserRequest).map { it.groupValues[1].trim() }.toList()
+        attachedPaths
+            .filter { it.endsWith(".jpg", true) || it.endsWith(".jpeg", true) || it.endsWith(".png", true) || it.endsWith(".webp", true) }
+            .take(2)
+            .forEach { path -> ScreenshotVision.attachedImageMessage(path)?.let { messages.add(it) } }
+        attachedPaths.filter { it.endsWith(".pdf", true) }.take(1).forEach { pdf ->
+            site.bhavishya.agent.ui.chat.ChatFiles.pdfPagesForAi(java.io.File(pdf)).forEachIndexed { i, page ->
+                ScreenshotVision.imageMessage(page.absolutePath, "Page ${i + 1} of the attached PDF ${java.io.File(pdf).name}.")?.let { messages.add(it) }
+            }
+        }
 
         var iterations = 0
         var totalTokens = 0
@@ -520,14 +575,34 @@ class DefaultAgentService : AgentService {
         val tokenMonitor = TokenMonitor(config.modelName)
         val stuckDetector = StuckDetector()
         var scrolls = 0
+        // Q102 safety net: actions in a row that changed nothing on screen.
+        var unchangedActions = 0
         val taskBudget = TaskBudget.fromSettings()
         var softLimitWarned = false
         var consecutiveNoToolCalls = 0
         var invalidArgumentResponses = 0
+        // Q173: the screen could not be read this many times in a row (reset by a good read).
+        var unreadableScreens = 0
 
+        SteeringQueue.clear()
         while (!cancelled.get()) {
             iterations++
+            // Q173 backstop only; "not getting anywhere" is caught by the stuck checks below (see RunawayGuard).
+            if (iterations > RunawayGuard.MAX_ROUNDS || totalTokens > RunawayGuard.maxTokens()) {
+                XLog.w(TAG, "runaway guard: rounds=${iterations - 1} tokens=$totalTokens — stopping")
+                site.bhavishya.agent.utils.SessionTrace.event("guard_stop", "why" to "budget", "round" to iterations - 1, "tokens" to totalTokens)
+                callback.onComplete(iterations - 1, BhavishyaApplication.instance.getString(R.string.agent_runaway_stopped, frontAppLabel()), totalTokens, actualModelName)
+                return
+            }
             callback.onLoopStart(iterations)
+
+            // Momo v2: the user may be speaking to Momo right now (the mic screen covers the app),
+            // and anything they said mid-task is a new instruction for this step.
+            site.bhavishya.agent.floating.FloatingCircleManager.waitWhileUserSpeaks("before step $iterations")
+            for (line in SteeringQueue.drain()) {
+                XLog.i(TAG, "runAgentLoop: steering from user at step $iterations: '$line'")
+                messages.add(UserMessage.from(SteeringQueue.asInstruction(line)))
+            }
 
             // Compress history messages before sending to save tokens
             compressHistoryForSend(messages)
@@ -725,6 +800,7 @@ class DefaultAgentService : AgentService {
             val recoveryHints = mutableListOf<String>()
             // Screenshot images can't go inside tool messages; they're added as one user message after the batch.
             val screenshotPaths = mutableListOf<String>()
+            val photoPaths = mutableListOf<String>()
             for ((toolIndex, toolRequest) in llmResponse.toolExecutionRequests.withIndex()) {
                 if (cancelled.get()) {
                     callback.onComplete(iterations, BhavishyaApplication.instance.getString(R.string.agent_task_cancel), totalTokens, actualModelName)
@@ -825,9 +901,11 @@ class DefaultAgentService : AgentService {
                     }
                     val observation = freshScreen?.let { "Screen after action:\n$it" }
                         ?: "Fresh screen unavailable. Do not assume the action achieved its intended outcome; obtain a new observation before choosing a target."
-                    feedback = result.withData("${result.data.orEmpty()}$outcomeNote\n\n$observation")
+                    val onTop = OverlayProbe.describe()?.let { "\n$it" }.orEmpty()
+                    feedback = result.withData("${result.data.orEmpty()}$outcomeNote\n\n$observation$onTop")
                 } else if (toolName == "get_screen_info" && result.isSuccess) {
                     freshScreen = result.data?.takeIf { it.isNotBlank() }
+                    OverlayProbe.describe()?.let { feedback = result.withData("${result.data.orEmpty()}\n$it") }
                 }
 
                 var freshScreenHash: Int? = null
@@ -854,6 +932,39 @@ class DefaultAgentService : AgentService {
                 } else if (toolName in ACTION_TOOLS || toolName == "get_screen_info") {
                     previousScreenTexts = null
                 }
+                // Q102: say plainly when an action changed nothing, and after 3 in a row ask the user.
+                if (toolName in ACTION_TOOLS && toolName != "wait" && result.isSuccess && screenDiffCount != null) {
+                    if (screenDiffCount == 0) {
+                        unchangedActions++
+                        feedback = feedback.withData(feedback.data.orEmpty() +
+                            "\nThe screen did not change after this action. Don't repeat it the same way; try something different.")
+                    } else {
+                        unchangedActions = 0
+                    }
+                }
+                // Q173 + Q183: three actions in a row that changed nothing → stop and say where (no question).
+                if (unchangedActions >= STUCK_ASK_AFTER) {
+                    unchangedActions = 0
+                    XLog.w(TAG, "screen unchanged after $STUCK_ASK_AFTER actions: stopping")
+                    site.bhavishya.agent.utils.SessionTrace.event("guard_stop", "why" to "screen_unchanged", "round" to iterations)
+                    callback.onComplete(iterations, BhavishyaApplication.instance.getString(R.string.agent_unchanged_stopped, frontAppLabel()), totalTokens, actualModelName)
+                    return
+                }
+                // Q173: in the session log the screen was unreadable, and the AI went on guessing what was on it.
+                // Two failed reads in a row (waits in between don't count) → stop and say so.
+                if (toolName == "get_screen_info") {
+                    if (!result.isSuccess && result.error.orEmpty().contains("observation unavailable", ignoreCase = true)) {
+                        unreadableScreens++
+                    } else if (result.isSuccess) {
+                        unreadableScreens = 0
+                    }
+                    if (unreadableScreens >= UNREADABLE_STOP_AFTER) {
+                        XLog.w(TAG, "screen unreadable $unreadableScreens times in a row: stopping")
+                        site.bhavishya.agent.utils.SessionTrace.event("guard_stop", "why" to "screen_unreadable", "round" to iterations)
+                        callback.onComplete(iterations, BhavishyaApplication.instance.getString(R.string.agent_screen_unreadable_stopped, frontAppLabel()), totalTokens, actualModelName)
+                        return
+                    }
+                }
                 val combinedResultData = GSON.toJson(feedback)
                 val actionFingerprint = StuckDetector.actionFingerprint(toolName, params)
                 XLog.i(TAG, "Action feedback: action=$actionFingerprint success=${result.isSuccess} freshScreen=${freshScreen != null} screenDiff=$screenDiffCount outgoingScreen=${freshScreen != null} errorIncluded=${feedback.error != null}")
@@ -872,6 +983,10 @@ class DefaultAgentService : AgentService {
                 messages.add(ToolExecutionResultMessage.from(toolRequest, combinedResultData))
                 if (toolName == "take_screenshot" && result.isSuccess) {
                     result.data?.takeIf { it.isNotBlank() }?.let { screenshotPaths.add(it) }
+                }
+                // Q171: a photo Bhavishya just took goes to the AI as itself (session log: it described a screenshot).
+                if ((toolName == "phone_action" || toolName == "whatsapp_read_images") && result.isSuccess) {
+                    Regex("path=(\\S+)").findAll(result.data.orEmpty()).forEach { photoPaths.add(it.groupValues[1]) }
                 }
                 XLog.d(TAG, "displayName:$displayName toolName:$toolName")
                 val detection = if (rejectedNodeReference) null else stuckDetector.record(
@@ -912,6 +1027,10 @@ class DefaultAgentService : AgentService {
                 }
             }
             // Tool messages must directly follow the assistant turn, so images go after the whole batch.
+            photoPaths.takeLast(5).forEach { path ->
+                ScreenshotVision.imageMessage(path, "Photo ${java.io.File(path).name} (the photo itself, not the screen).")
+                    ?.let { messages.add(it) }
+            }
             screenshotPaths.lastOrNull()?.let { path ->
                 ScreenshotVision.imageMessage(path)?.let { messages.add(it) }
                     ?: XLog.w(TAG, "Screenshot image unavailable for vision: $path")

@@ -7,6 +7,7 @@ package site.bhavishya.agent.service;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -167,6 +168,44 @@ public class AutoReplyManager {
     private final Map<String, String> rowSeen = new ConcurrentHashMap<>();
     private final Map<String, String> lastSentReply = new ConcurrentHashMap<>();
 
+    // Momo v2: one reply per burst. A sender's messages are gathered until they've been quiet
+    // for BURST_QUIET_MS (at most BURST_MAX_MS after the first), then answered together.
+    private static final long BURST_QUIET_MS = 2_000;
+    private static final long BURST_MAX_MS = 5_000;
+    /**
+     * Q212: more messages than this in one burst, or any URGENT_TALK word, only START the urgent check. Whether it is
+     * really urgent is decided by meaning, in the same AI call that writes the reply ("URGENT: yes/no").
+     */
+    private static final int BURST_URGENT_COUNT = 8;
+    private static final java.util.regex.Pattern URGENT_TALK = java.util.regex.Pattern.compile(
+        "\\b(urgent|emergency|asap|call me|call karo|call kar|phone karo|phone kar|hospital|accident|ambulance|"
+            + "police|help me|jaldi|turant|zaroori|zaruri|bimar|died|passed away)\\b"
+            + "|अर्जेंट|इमरजेंसी|अस्पताल|हॉस्पिटल|एक्सीडेंट|जल्दी|तुरंत|ज़रूरी|जरूरी|फोन करो|कॉल करो",
+        java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static final class Burst {
+        final String packageName;
+        String title;
+        final List<String> texts = new ArrayList<>();
+        NotificationReply quickReply;
+        final long firstAt;
+        long lastAt;
+        java.util.concurrent.ScheduledFuture<?> fire;
+
+        Burst(String packageName, String title, long now) {
+            this.packageName = packageName;
+            this.title = title;
+            this.firstAt = now;
+            this.lastAt = now;
+        }
+    }
+
+    private final Map<String, Burst> bursts = new HashMap<>();
+    /** When the user themself last wrote in a chat (so Momo doesn't talk over them). */
+    private final Map<String, Long> userWroteAt = new ConcurrentHashMap<>();
+    /** "Kab tak": target key → time the auto-reply ends (absent = always). */
+    private final Map<String, Long> untilByKey = new ConcurrentHashMap<>();
+
     private AutoReplyManager() {
         // Default monitored apps
         monitoredApps.add("com.whatsapp");
@@ -174,6 +213,48 @@ public class AutoReplyManager {
         monitoredApps.add("com.google.android.apps.messaging");
         monitoredApps.add("jp.naver.line.android");
         monitoredApps.add("com.tencent.mm");
+        screenExecutor.scheduleAtFixedRate(() -> {
+            try { expireTargets(); } catch (Exception e) { XLog.w(TAG, "expiry check failed", e); }
+        }, 1, 1, TimeUnit.MINUTES);
+    }
+
+    /**
+     * "Kab tak" for one target: [untilMs] is the wall-clock end, 0 = always (Hamesha).
+     * Call after [addTarget] with the same name and app.
+     */
+    public void setUntil(String name, String appName, long untilMs) {
+        MonitorTarget probe = buildTarget(name, appName, "Casual");
+        if (probe == null) return;
+        if (untilMs <= 0) untilByKey.remove(probe.getKey()); else untilByKey.put(probe.getKey(), untilMs);
+        XLog.i(TAG, "setUntil: " + probe.getDisplayLabel() + " → " + (untilMs <= 0 ? "always" : new java.util.Date(untilMs)));
+    }
+
+    /** When [target]'s auto-reply ends, or 0 for always. */
+    public long untilFor(MonitorTarget target) {
+        Long until = untilByKey.get(target.getKey());
+        return until == null ? 0L : until;
+    }
+
+    private void expireTargets() {
+        long now = System.currentTimeMillis();
+        List<String> ended = new ArrayList<>();
+        synchronized (this) {
+            for (Map.Entry<String, Long> e : untilByKey.entrySet()) {
+                if (e.getValue() > now) continue;
+                MonitorTarget t = monitoredTargets.remove(e.getKey());
+                if (t != null) ended.add(t.getDisplayName());
+            }
+            for (String key : new ArrayList<>(untilByKey.keySet())) {
+                if (untilByKey.get(key) <= now) untilByKey.remove(key);
+            }
+            if (monitoredTargets.isEmpty() && !ended.isEmpty()) enabled = false;
+        }
+        if (ended.isEmpty()) return;
+        XLog.i(TAG, "kab tak: auto-reply ended for " + ended);
+        syncForegroundNotification();
+        site.bhavishya.agent.floating.FloatingCircleManager.INSTANCE.peek(
+            site.bhavishya.agent.ui.momo.MomoLocale.INSTANCE.text(BhavishyaApplication.Companion.getInstance(),
+                site.bhavishya.agent.R.string.ar_expired, String.join(", ", ended)));
     }
 
     public static synchronized AutoReplyManager getInstance() {
@@ -207,6 +288,9 @@ public class AutoReplyManager {
     public synchronized void stopAll() {
         enabled = false;
         pending.clear();
+        for (Burst b : bursts.values()) if (b.fire != null) b.fire.cancel(false);
+        bursts.clear();
+        untilByKey.clear();
         monitoredTargets.clear();
         XLog.i(TAG, "Auto-reply stopped and all contacts cleared");
         syncForegroundNotification();
@@ -304,6 +388,9 @@ public class AutoReplyManager {
         if (quickReply == null && !isAccessibilityHealthyForReply()) return;
 
         XLog.d(TAG, "Notification from " + packageName + ": title='" + title + "' text='" + text + "'");
+        if (quickReply != null && quickReply.newestIsOwn && !ownSentMessages.contains(text)) {
+            noteUserWrote(packageName, title);
+        }
         handleIncomingMessage(packageName, title, text, false, quickReply);
     }
 
@@ -387,6 +474,10 @@ public class AutoReplyManager {
             String text = message.substring(1);
             if (message.charAt(0) == ChatScreenReader.INCOMING && !text.equals(lastSentReply.get(target.key))) {
                 incoming = text;
+            } else if (message.charAt(0) == ChatScreenReader.OUTGOING && !text.equals(lastSentReply.get(target.key))
+                    && !ownSentMessages.contains(text)) {
+                userWroteAt.put(target.key, System.currentTimeMillis());
+                XLog.i(TAG, "user wrote in " + target.getDisplayLabel() + " themself");
             }
         }
         if (incoming != null) handleIncomingMessage(target.packageName, target.displayName, incoming);
@@ -451,12 +542,20 @@ public class AutoReplyManager {
     }
 
     private void handleIncomingMessage(String packageName, String title, String text) {
-        handleIncomingMessage(packageName, title, text, false, null);
+        handleIncomingMessage(packageName, title, text, false, null, false);
     }
 
-    /** @param queued a message that waited for the previous reply; already de-duplicated. */
+    private void handleIncomingMessage(String packageName, String title, String text, boolean queued,
+                                       NotificationReply quickReply) {
+        handleIncomingMessage(packageName, title, text, queued, quickReply, false);
+    }
+
+    /**
+     * @param queued a message that waited for the previous reply; already de-duplicated.
+     * @param burstDone the sender's burst is complete ([text] holds all of it): reply now.
+     */
     private synchronized void handleIncomingMessage(String packageName, String title, String text, boolean queued,
-                                                    NotificationReply quickReply) {
+                                                    NotificationReply quickReply, boolean burstDone) {
 
         if (!enabled) return;
         // A chosen contact wins over the "Unknown numbers" catch-all.
@@ -479,12 +578,13 @@ public class AutoReplyManager {
         }
 
         if (matchedTarget.unknown) {
-            // Strangers are only answered through the notification, never in groups.
-            if (quickReply == null) {
+            // Strangers are answered through the notification, never in groups. Q169: a sender WhatsApp shows only
+            // as a number, whose notification has no Reply box, is answered by opening that chat directly.
+            if (quickReply == null && !openableNumber(packageName, unsavedNumber(title))) {
                 reportIssue(unsavedNumber(title), "Its notification has no Reply button.");
                 return;
             }
-            if (quickReply.group || (!queued && quickReply.newestIsOwn)) return;
+            if (quickReply != null && (quickReply.group || (!queued && quickReply.newestIsOwn))) return;
             if (SECRET_TALK.matcher(text).find()) {
                 reportIssue(unsavedNumber(title), "It mentions a code or password, so it is left for you.");
                 return;
@@ -507,7 +607,18 @@ public class AutoReplyManager {
         long now = System.currentTimeMillis();
         String messageKey = matchedTarget.getKey() + "|" + text.trim();
         recentMessages.values().removeIf(at -> now - at >= SAME_MESSAGE_MS);
-        if (!queued && recentMessages.containsKey(messageKey)) return;
+        if (!queued && recentMessages.containsKey(messageKey)) {
+            // Q128: the same message again, now with the notification's Reply box (WhatsApp often posts a group's
+            // summary without one first). Give the waiting reply that box, so it goes out without opening the app.
+            if (quickReply != null) {
+                Burst waiting = bursts.get(matchedTarget.getKey());
+                if (waiting != null && waiting.quickReply == null) {
+                    waiting.quickReply = quickReply;
+                    XLog.i(TAG, "reply box found for the waiting reply to " + matchedTarget.getDisplayLabel());
+                }
+            }
+            return;
+        }
 
         if (quickReply == null && !isAccessibilityHealthyForReply()) {
             failAutoReply(
@@ -522,8 +633,15 @@ public class AutoReplyManager {
 
         recentMessages.put(messageKey, now);
 
+        if (!burstDone) {
+            gather(matchedTarget, packageName, title, text, quickReply, now);
+            return;
+        }
+
         if (!replying.compareAndSet(false, true)) {
-            pending.put(matchedTarget.getKey(), new Pending(packageName, title, text, quickReply));
+            Pending before = pending.get(matchedTarget.getKey());
+            String all = before == null ? text : before.text + "\n" + text;
+            pending.put(matchedTarget.getKey(), new Pending(packageName, title, all, quickReply));
             XLog.d(TAG, "Already replying, queued message from " + matchedTarget.getDisplayLabel());
             return;
         }
@@ -551,7 +669,7 @@ public class AutoReplyManager {
                 }
                 // The notification's Reply box needs no navigation between chats, so it comes first.
                 if (quickReply != null && replyFromNotification(finalTarget, incomingMessage, quickReply)) return;
-                if (finalTarget.unknown) {
+                if (finalTarget.unknown && !openableNumber(packageName, finalContact)) {
                     failAutoReply(finalTarget, incomingMessage, AutoReplyFailureStage.SEND_FAILED,
                         "Reply box of the notification was not usable", null);
                     return;
@@ -634,6 +752,7 @@ public class AutoReplyManager {
                     logAutoReplyStep(finalTarget, "send-success", reply);
                     // Kaam → "Recently done" (a local record only).
                     site.bhavishya.agent.ui.momo.MomoLog.addReply(finalContact, reply, appName);
+                    peekSent(finalTarget.getPackageName(), finalContact, reply);
 
                     // Dismiss the messaging app's notifications so the next message
                     // triggers a fresh notification event (not an update to existing one).
@@ -675,6 +794,11 @@ public class AutoReplyManager {
                 "LLM did not produce a safe auto-reply", null);
             return true;
         }
+        // Labs (off by default): 5 s Undo window before an auto-reply goes out.
+        if (site.bhavishya.agent.labs.Labs.undoAutoReply(target.getDisplayName(), reply)) {
+            logAutoReplyStep(target, "undo", "user cancelled before send");
+            return true;
+        }
         // Remember it first: the app re-posts the notification with our reply in it.
         ownSentMessages.add(reply);
         lastSentReply.put(target.key, reply);
@@ -688,6 +812,8 @@ public class AutoReplyManager {
         recentMessages.put(target.key + "|" + reply.trim(), sentAt);
         clearIssue(target.getDisplayName());
         logAutoReplyStep(target, "send-success", "via notification: " + reply);
+        site.bhavishya.agent.ui.momo.MomoLog.addReply(target.getDisplayName(), reply, target.getAppName());
+        peekSent(target.getPackageName(), target.getDisplayName(), reply);
         return true;
     }
 
@@ -716,6 +842,110 @@ public class AutoReplyManager {
         return !pending.isEmpty();
     }
 
+    // ==================== Bursts (Momo v2) ====================
+
+    private void noteUserWrote(String packageName, String title) {
+        for (MonitorTarget target : monitoredTargets.values()) {
+            if (target.matches(packageName, title)) {
+                userWroteAt.put(target.getKey(), System.currentTimeMillis());
+                XLog.i(TAG, "user wrote to " + target.getDisplayLabel() + " themself");
+                return;
+            }
+        }
+    }
+
+    /** Collects one sender's messages; [fireBurst] runs once they go quiet. */
+    private void gather(MonitorTarget target, String packageName, String title, String text,
+                        NotificationReply quickReply, long now) {
+        String key = target.getKey();
+        Burst b = bursts.get(key);
+        if (b == null) {
+            b = new Burst(packageName, title, now);
+            bursts.put(key, b);
+        }
+        b.texts.add(text);
+        b.title = title;
+        if (quickReply != null) b.quickReply = quickReply;
+        b.lastAt = now;
+        if (b.fire != null) b.fire.cancel(false);
+        long wait = Math.max(0, Math.min(now + BURST_QUIET_MS, b.firstAt + BURST_MAX_MS) - now);
+        final Burst burst = b;
+        b.fire = screenExecutor.schedule(() -> fireBurst(key, burst), wait, TimeUnit.MILLISECONDS);
+        XLog.d(TAG, "burst " + target.getDisplayLabel() + ": " + b.texts.size() + " message(s), reply in " + wait + " ms");
+    }
+
+    private void fireBurst(String key, Burst b) {
+        synchronized (this) {
+            if (bursts.get(key) != b) return;
+            bursts.remove(key);
+        }
+        if (!enabled) return;
+        Long wrote = userWroteAt.get(key);
+        if (wrote != null && wrote >= b.firstAt - 1_000) {
+            XLog.i(TAG, "burst dropped: the user replied themself (" + b.title + ")");
+            return;
+        }
+        String all = String.join("\n", b.texts);
+        String sender = cleanTitle(b.title);
+        // Q212: many messages at once (they arrive joined by new lines) is only a trigger for the urgent check in
+        // generateReply; the reply call decides if it is urgent.
+        XLog.i(TAG, "burst from " + sender + ": answering " + b.texts.size() + " message(s) together");
+        handleIncomingMessage(b.packageName, b.title, all, true, b.quickReply, true);
+    }
+
+    private static final String URGENT_CHANNEL = "bhavishya_urgent_message";
+
+    /** Something important: Momo comes out with an Open button, plus a high-priority notification. */
+    private void raiseAlarm(String sender, String packageName, String lastText) {
+        Context context = BhavishyaApplication.Companion.getInstance();
+        String title = site.bhavishya.agent.ui.momo.MomoLocale.INSTANCE.text(context,
+            site.bhavishya.agent.R.string.ar_urgent, sender);
+        String body = lastText.length() > 120 ? lastText.substring(0, 120) + "…" : lastText;
+        Runnable open = () -> {
+            try {
+                Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(launch);
+                }
+            } catch (Exception e) {
+                XLog.w(TAG, "Could not open " + packageName, e);
+            }
+        };
+        site.bhavishya.agent.floating.FloatingCircleManager.INSTANCE.urgentNotice(title, body, open);
+        try {
+            android.app.NotificationManager manager = context.getSystemService(android.app.NotificationManager.class);
+            manager.createNotificationChannel(new android.app.NotificationChannel(
+                URGENT_CHANNEL, "Urgent message", android.app.NotificationManager.IMPORTANCE_HIGH));
+            Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
+            android.app.PendingIntent pi = launch == null ? null : android.app.PendingIntent.getActivity(context,
+                sender.hashCode(), launch, android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            androidx.core.app.NotificationCompat.Builder nb = new androidx.core.app.NotificationCompat.Builder(context, URGENT_CHANNEL)
+                .setSmallIcon(site.bhavishya.agent.R.drawable.ic_momo_mask)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                .setCategory(androidx.core.app.NotificationCompat.CATEGORY_MESSAGE)
+                .setAutoCancel(true);
+            if (pi != null) nb.setContentIntent(pi);
+            manager.notify(URGENT_CHANNEL, sender.hashCode(), nb.build());
+        } catch (Exception e) {
+            XLog.w(TAG, "Could not post urgent notification", e);
+        }
+    }
+
+    /** Momo peeks out with the reply drawn as the app's own bubble: "To: Mom" + the message. */
+    private void peekSent(String packageName, String contact, String reply) {
+        try {
+            site.bhavishya.agent.ui.momo.MomoSounds.INSTANCE.playOver(site.bhavishya.agent.ui.momo.MomoSound.Sent);
+            String shortReply = reply.length() > 120 ? reply.substring(0, 120) + "…" : reply;
+            site.bhavishya.agent.floating.FloatingCircleManager.INSTANCE.peekSent(
+                packageName == null ? "" : packageName, contact, shortReply);
+        } catch (Exception e) {
+            XLog.w(TAG, "peek failed", e);
+        }
+    }
+
     /** Frees the reply slot and starts the next waiting sender. */
     private synchronized void finishReply() {
         replying.set(false);
@@ -724,7 +954,7 @@ public class AutoReplyManager {
         if (!waiting.hasNext()) return;
         Pending next = waiting.next();
         waiting.remove();
-        handleIncomingMessage(next.packageName, next.title, next.text, true, next.reply);
+        handleIncomingMessage(next.packageName, next.title, next.text, true, next.reply, true);
         // If it was not taken up (target removed meanwhile), move on to the one after.
         if (!replying.get()) finishReply();
     }
@@ -826,11 +1056,22 @@ public class AutoReplyManager {
         "Reply in the same language as the incoming message. " +
         "Do NOT use emojis excessively. Sound like a real person texting.";
 
+    /** Q212: what the reply call is told when a trigger word or a burst asks for the urgent check. */
+    private static final String URGENT_CHECK_PROMPT =
+        " FIRST write one line exactly \"URGENT: yes\" or \"URGENT: no\", then the reply on the next line." +
+        " yes ONLY when someone's life or health is at risk (accident, hospital, ambulance, very ill), police are involved," +
+        " or they say something serious happened and the user must call right now." +
+        " Everyday hurry is NOT urgent: 'jaldi bata', 'zaroori kaam hai', money or loans, 'call kar lena', 'asap reply'." +
+        " If yes, the reply says the user is not on the phone right now, has been told, and will call soon.";
+
     private String generateReply(MonitorTarget target, String incomingMessage, String conversationContext) {
         String sender = target.displayName;
+        boolean check = incomingMessage != null && (URGENT_TALK.matcher(incomingMessage).find()
+            || incomingMessage.split("\n").length > BURST_URGENT_COUNT);
         String system = REPLY_SYSTEM_PROMPT + " Tone: " + target.tone + "."
             + (target.unknown ? " The sender is not in the user's contacts: share no personal details, "
-                + "money, codes or addresses, and promise nothing." : "");
+                + "money, codes or addresses, and promise nothing." : "")
+            + (check ? URGENT_CHECK_PROMPT : "");
         try {
             String prompt;
             if (conversationContext != null && !conversationContext.isEmpty()) {
@@ -842,6 +1083,23 @@ public class AutoReplyManager {
 
             // One gateway: the Bhavishya backend (plan + daily quota enforced server-side).
             String reply = generateReplyCloud(system, prompt);
+            if (check && reply != null) {
+                // Q212: "URGENT: yes|no" on the first line; only a clear yes raises the popup and alarm.
+                // The line may come anywhere (even after "Your reply:"); it is always removed so it never reaches the chat.
+                java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?im)^[\\s\"'*]*URGENT\\s*:\\s*(yes|no)\\b.*$")
+                    .matcher(reply);
+                boolean urgent = false;
+                if (m.find()) {
+                    urgent = m.group(1).equalsIgnoreCase("yes");
+                    reply = (reply.substring(0, m.start()) + reply.substring(m.end())).trim();
+                    if (reply.startsWith("Your reply:")) reply = reply.substring(11).trim();
+                    reply = reply.replaceAll("^[\"']|[\"']$", "").trim();
+                }
+                XLog.i(TAG, "urgent check for " + sender + ": " + (urgent ? "URGENT" : "not urgent"));
+                site.bhavishya.agent.utils.SessionTrace.eventKV("auto_reply_urgent_check", "who", sender, "urgent", urgent);
+                if (urgent) raiseAlarm(sender, target.packageName, incomingMessage);
+            }
 
             if (reply == null || reply.isEmpty() || reply.length() > 200) {
                 XLog.w(TAG, "generateReply: LLM reply invalid, skipping auto-reply");
@@ -926,7 +1184,27 @@ public class AutoReplyManager {
     }
 
     /** Navigation only: shared by monitoring and idle-gated debug QA; never generates or sends. */
+    /** A real phone number on WhatsApp: its chat can be opened directly by link (no search, no contacts). */
+    private static boolean openableNumber(String packageName, String who) {
+        return "com.whatsapp".equals(packageName) && who != null && !who.startsWith("~") && digitsOnly(who).length() >= 10;
+    }
+
     public boolean navigateToContactChat(BhavishyaAccessibilityService service, String packageName, String contact) throws InterruptedException {
+        if (openableNumber(packageName, contact)) {
+            String digits = digitsOnly(contact);
+            if (digits.length() == 10) digits = "91" + digits;
+            try {
+                android.content.Intent open = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://wa.me/" + digits)).setPackage(packageName)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                service.startActivity(open);
+                Thread.sleep(2500);
+                XLog.i(TAG, "navigateToContactChat: opened the number's chat by link");
+                return true;
+            } catch (Exception e) {
+                XLog.w(TAG, "navigateToContactChat: link failed: " + e.getMessage());
+            }
+        }
         if (isInChatroom(service, packageName, contact)) {
             XLog.i(TAG, "navigateToContactChat: already-open; skipping app relaunch and search");
             return true;
@@ -966,6 +1244,7 @@ public class AutoReplyManager {
 
     private void logAutoReplyStep(MonitorTarget target, String step, String detail) {
         XLog.i(TAG, "[trace] " + target.getDisplayLabel() + " :: " + step + " :: " + detail);
+        site.bhavishya.agent.utils.SessionTrace.eventKV("auto_reply", "who", target.getDisplayLabel(), "step", step, "detail", detail);
     }
 
     private static final String ISSUE_CHANNEL = "bhavishya_auto_reply_issues";
@@ -973,6 +1252,11 @@ public class AutoReplyManager {
     /** A message left unanswered is said out loud, with the reason, instead of only logged. */
     private void reportIssue(String sender, String reason) {
         XLog.w(TAG, "Not replied to " + sender + ": " + reason);
+        try {
+            site.bhavishya.agent.ui.momo.MomoSounds.INSTANCE.playOver(site.bhavishya.agent.ui.momo.MomoSound.UhOh);
+        } catch (Exception e) {
+            XLog.w(TAG, "uh-oh sound failed", e);
+        }
         try {
             Context context = BhavishyaApplication.Companion.getInstance();
             android.app.NotificationManager manager = context.getSystemService(android.app.NotificationManager.class);

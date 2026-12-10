@@ -65,6 +65,15 @@ object MomoIdeas {
             out += MomoIdea("shake", s(R.string.idea_shake), s(R.string.idea_see), action = "shake")
         }
 
+        // Q119: tips live in the app now (no tips over other apps): one a day, he walks down and tells it.
+        runCatching {
+            val tips = context.resources.getStringArray(R.array.momo_tips)
+            if (tips.isNotEmpty()) {
+                val i = ((System.currentTimeMillis() / 86_400_000L) % tips.size).toInt()
+                out += MomoIdea("tip_$i", tips[i], s(R.string.idea_ok))
+            }
+        }
+
         // Pet tricks: taught once, never again after he's seen it done. (Throwing is never taught.)
         out += MomoIdea("trick_pet", s(R.string.trick_pet), s(R.string.idea_ok), trick = true)
         out += MomoIdea("trick_tickle", s(R.string.trick_tickle), s(R.string.idea_ok), trick = true)

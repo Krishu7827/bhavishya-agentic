@@ -133,6 +133,26 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         paymentAppGuard.onConnected();
         // Back on after a payment-app pause: bring the notch island back.
         site.bhavishya.agent.floating.FloatingCircleManager.INSTANCE.resumeAfterSecureApp();
+        registerShortcutButton();
+    }
+
+    /** The accessibility shortcut button (nav bar / floating button) calls Momo with the mic open. */
+    private final android.accessibilityservice.AccessibilityButtonController.AccessibilityButtonCallback shortcutButton =
+        new android.accessibilityservice.AccessibilityButtonController.AccessibilityButtonCallback() {
+            @Override
+            public void onClicked(android.accessibilityservice.AccessibilityButtonController controller) {
+                XLog.i(TAG, "accessibility shortcut button → Momo + mic");
+                site.bhavishya.agent.floating.FloatingCircleManager.INSTANCE.startVoiceFromShortcut();
+            }
+        };
+
+    private void registerShortcutButton() {
+        try {
+            getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcutButton);
+            getAccessibilityButtonController().registerAccessibilityButtonCallback(shortcutButton);
+        } catch (Exception e) {
+            XLog.w(TAG, "accessibility button unavailable", e);
+        }
     }
 
     @Override
@@ -148,12 +168,32 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         if (event != null && event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             XLog.d(TAG, "Notification event from: " + event.getPackageName());
         }
+        // Momo stays above the keyboard (v4).
+        if (event != null) KeyboardWatch.INSTANCE.onEvent(event.getEventType());
+        // Q167/Q178: ads in the player Bhavishya just started are skipped or muted, with no AI.
+        site.bhavishya.agent.media.AdWatch.INSTANCE.onEvent(event);
+        // Test report: which app is in front (only when it changes).
+        if (event != null && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.getPackageName() != null) {
+            String pkg = event.getPackageName().toString();
+            if (!pkg.equals(lastFrontPackage)) {
+                lastFrontPackage = pkg;
+                site.bhavishya.agent.utils.SessionTrace.eventKV("app_in_front", "package", pkg,
+                    "screen", event.getClassName() == null ? null : event.getClassName().toString());
+            }
+        }
         // Auto-reply: check incoming messaging notifications
         try {
             AutoReplyManager.getInstance().onAccessibilityEvent(event);
         } catch (Exception e) {
             XLog.e(TAG, "AutoReplyManager error in onAccessibilityEvent", e);
         }
+    }
+
+    private String lastFrontPackage = "";
+
+    /** The app that last came to the front (for plain "what blocked me" lines). */
+    public String getFrontPackage() {
+        return lastFrontPackage;
     }
 
     @Override
@@ -168,6 +208,14 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     public boolean onUnbind(Intent intent) {
         if (paymentAppGuard != null) paymentAppGuard.stop();
         TapHighlight.release(this);
+        try { getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcutButton); } catch (Exception ignored) {}
+        // After the payment-app pause (disableSelf) Android unbinds but may not destroy us right away.
+        // Forget this instance now, so the app never reports "on" for a service that is gone and a
+        // re-enable from Settings is seen as a fresh connection (the toggle used to look stuck).
+        if (instance == this) {
+            instance = null;
+            KVUtils.INSTANCE.noteAccessibilityDisconnected();
+        }
         return super.onUnbind(intent);
     }
 
@@ -1009,6 +1057,9 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
      */
     public boolean sendKeyEvent(int keyCode) {
         requireOrdinaryScreen();
+        // Session log: "System Key Failed to execute enter" — an app can't run `input keyevent` (shell only).
+        // Enter is the keyboard's own action (search / send / go) on the focused text field (Android 11+).
+        if (keyCode == android.view.KeyEvent.KEYCODE_ENTER && pressImeEnter()) return true;
         try {
             Process process = Runtime.getRuntime().exec(
                     new String[]{"input", "keyevent", String.valueOf(keyCode)});
@@ -1016,6 +1067,26 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
             return exitCode == 0;
         } catch (Exception e) {
             XLog.e(TAG, "Failed to send key event: " + keyCode, e);
+            return false;
+        }
+    }
+
+    /** Presses the keyboard's action key (search / send / go / done) on the focused text field. */
+    public boolean pressImeEnter() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return false;
+        try {
+            android.view.accessibility.AccessibilityNodeInfo focused = findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
+            if (focused == null) {
+                android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();
+                if (root != null) focused = root.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT);
+            }
+            if (focused == null) return false;
+            boolean ok = focused.performAction(
+                    android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+            XLog.i(TAG, "ime enter on focused field: " + ok);
+            return ok;
+        } catch (Exception e) {
+            XLog.w(TAG, "ime enter failed: " + e.getMessage());
             return false;
         }
     }

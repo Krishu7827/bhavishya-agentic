@@ -75,7 +75,7 @@ class ReferralActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val colors = ThemeManager.getColors()
-        window.statusBarColor = colors.toolbarBg
+        window.statusBarColor = colors.bg
         window.decorView.setBackgroundColor(colors.bg)
         prefill = codeFromLink(intent)
 
@@ -85,7 +85,7 @@ class ReferralActivity : BaseActivity() {
             setTitle(getString(if (welcome) R.string.ref_title_welcome else R.string.set_invite))
             setTitleColor(colors.textPrimary)
             showBackButton(true) { if (welcome) continueToApp() else finish() }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(56)))
 
         progressBar = ProgressBar(this).apply { visibility = View.GONE }
         root.addView(progressBar, LinearLayout.LayoutParams(
@@ -371,10 +371,17 @@ class ReferralActivity : BaseActivity() {
         }
     }
 
+    /**
+     * Same soft surfaces as the Compose screens (Q224): cards are a filled soft panel with no grey border,
+     * grey-outlined buttons become soft filled pills; an accent border still marks "selected / important".
+     */
     private fun rounded(fill: Int, stroke: Int?, strokeDp: Int, radiusDp: Int = 12) = GradientDrawable().apply {
-        setColor(fill)
-        cornerRadius = dp(radiusDp).toFloat()
-        if (stroke != null && strokeDp > 0) setStroke(dp(strokeDp), stroke)
+        val c = ThemeManager.getColors()
+        val greyLine = stroke != null && (stroke == c.textSecondary || stroke == c.divider)
+        val outlineButton = fill == android.graphics.Color.TRANSPARENT && greyLine
+        setColor(when { outlineButton -> c.surface2; fill == c.cardBg -> c.aiBubble; else -> fill })
+        cornerRadius = dp(if (outlineButton) 22 else if (fill == c.cardBg) maxOf(radiusDp, 16) else radiusDp).toFloat()
+        if (stroke != null && strokeDp > 0 && !greyLine) setStroke(dp(strokeDp), stroke)
     }
 
     private fun spacer(heightDp: Int) = View(this).apply {

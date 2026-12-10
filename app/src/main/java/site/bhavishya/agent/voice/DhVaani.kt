@@ -35,6 +35,10 @@ object DhVaani {
         "text_encoder_int8.onnx", "vocoder_backbone.onnx", "fm_decoder_int8.onnx",
     )
     private const val KEY_SELECTED = "voice_dhvaani_selected"
+    /** How many times slower than real time the last synthesis was (x10, so 553 = 55.3×). 0 = never measured. */
+    private const val KEY_SLOWNESS = "voice_dhvaani_slowness_x10"
+    /** Slower than this (6× real time) and live replies can't wait for it (Q231). */
+    private const val TOO_SLOW_X10 = 60
     const val REFERENCE_TEXT = "नमस्ते, मेरा नाम भविष्य है और मैं आपकी मदद के लिए हमेशा तैयार हूँ।"
     private const val STEPS = 8
     private const val FEATURE_SCALE = 0.1f
@@ -54,6 +58,16 @@ object DhVaani {
     fun select(on: Boolean) {
         XLog.i(TAG, "selected=$on")
         KVUtils.putBoolean(KEY_SELECTED, on)
+        if (on) { KVUtils.putInt(KEY_SLOWNESS, 0); warmUp() }   // measure again on this choice
+    }
+
+    /** Measured on this phone: e.g. 9 Dec, HMD Vibe2: 1.2 s of audio took 66 s (55× slower than real time). */
+    fun slowness(): Float = KVUtils.getInt(KEY_SLOWNESS, 0) / 10f
+    fun tooSlow(): Boolean = KVUtils.getInt(KEY_SLOWNESS, 0) > TOO_SLOW_X10
+
+    /** The first sentence was not ready within the watchdog time: count it as too slow (re-selecting retries). */
+    fun markTooSlow() {
+        if (KVUtils.getInt(KEY_SLOWNESS, 0) <= TOO_SLOW_X10) KVUtils.putInt(KEY_SLOWNESS, TOO_SLOW_X10 * 10)
     }
 
     /** Blocking. Returns null on success, otherwise a message for the user. */
@@ -135,10 +149,21 @@ object DhVaani {
 
     private fun load(): Engine {
         engine?.let { return it }
-        val options = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(2, 4))
+        val t0 = System.currentTimeMillis()
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+        fun options(xnn: Boolean) = OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(if (xnn) 1 else threads)
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            // Q233: XNNPACK runs the float layers 1.5–3× faster on ARM; nodes it can't run stay on the CPU provider.
+            if (xnn) addXnnpack(mapOf("intra_op_num_threads" to threads.toString()))
         }
-        fun session(name: String) = env.createSession(File(dir, name).absolutePath, options)
+        fun session(name: String): OrtSession {
+            val path = File(dir, name).absolutePath
+            return try { env.createSession(path, options(true)) } catch (e: Throwable) {
+                XLog.w(TAG, "xnnpack failed for $name (${e.javaClass.simpleName}); plain CPU")
+                env.createSession(path, options(false))
+            }
+        }
         val mel = DhVaaniDsp.readNpz(File(dir, "mel_fb.npz"))
         val head = DhVaaniDsp.readNpz(File(dir, "vocos_head.npz"))
         require(head.getValue("n_fft").data[0].toInt() == DhVaaniDsp.N_FFT &&
@@ -152,7 +177,23 @@ object DhVaani {
             session("text_encoder_int8.onnx"), session("fm_decoder_int8.onnx"), session("vocoder_backbone.onnx"),
             tokens, mel.getValue("fb").data, mel.getValue("window").data,
             head.getValue("linear_weight").data, head.getValue("linear_bias").data, head.getValue("window").data,
-        ).also { engine = it }
+        ).also { engine = it; XLog.i(TAG, "load: ${System.currentTimeMillis() - t0} ms, threads=$threads") }
+    }
+
+    fun loaded() = engine != null
+
+    /** Loads the model in the background (on select / app start), so the first reply doesn't pay ~10 s (Q233). */
+    fun warmUp() {
+        if (!isReady() || engine != null) return
+        Thread({
+            runCatching {
+                synchronized(this) { load() }
+                // Q234: one short silent test right after loading, so this phone's real speed (with the encoder /
+                // decoder / vocoder split) is in the log and decides "too slow" before anyone waits for a reply.
+                synthesize("नमस्ते।") { false }
+                XLog.i(TAG, "benchmark done: ${slowness()}x slower than speech")
+            }.onFailure { XLog.w(TAG, "warm-up failed: ${it.javaClass.simpleName}: ${it.message.orEmpty().take(120)}") }
+        }, "DhVaaniWarm").start()   // normal priority: a low-priority test would measure the phone as slower than it is
     }
 
     @Synchronized
@@ -164,8 +205,8 @@ object DhVaani {
     /** Blocking. Returns 16-bit mono PCM at 24 kHz, or null when [cancelled]. Throws on failure. */
     @Synchronized
     fun synthesize(text: String, cancelled: () -> Boolean): ByteArray? {
-        val started = System.currentTimeMillis()
         val e = load()
+        val started = System.currentTimeMillis()   // after loading: the speed of speaking, not of the first load
         val reference = toFloats(referenceFile.readBytes())
         val level = DhVaaniDsp.rms(reference)
         if (level > 0f && level < TARGET_RMS) for (i in reference.indices) reference[i] *= TARGET_RMS / level
@@ -187,6 +228,7 @@ object DhVaani {
                 }
             }
         }
+        val encMs = System.currentTimeMillis() - started
         val (condition, shape) = encoded
         val frames = shape[1].toInt()
         val width = shape[2].toInt()
@@ -217,6 +259,7 @@ object DhVaani {
             }
         }
         if (cancelled()) return null
+        val decMs = System.currentTimeMillis() - started - encMs
 
         // Drop the prompt frames; the vocoder wants (1, MELS, frames).
         val outFrames = frames - promptFrames
@@ -244,7 +287,11 @@ object DhVaani {
         val gain = if (level < TARGET_RMS) level / TARGET_RMS else 1f
         val pcm = ByteBuffer.allocate(wave.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (v in wave) pcm.putShort(((v * gain).coerceIn(-1f, 1f) * 32767).toInt().toShort())
-        XLog.i(TAG, "synthesize: chars=${text.length} audioMs=${wave.size * 1000L / DhVaaniDsp.SAMPLE_RATE} tookMs=${System.currentTimeMillis() - started}")
+        val audioMs = wave.size * 1000L / DhVaaniDsp.SAMPLE_RATE
+        val tookMs = System.currentTimeMillis() - started
+        XLog.i(TAG, "synthesize: chars=${text.length} audioMs=$audioMs tookMs=$tookMs encoderMs=$encMs " +
+            "decoderMs=$decMs (${STEPS} steps, frames=$frames of which prompt=$promptFrames) vocoderMs=${tookMs - encMs - decMs}")
+        if (audioMs > 0) KVUtils.putInt(KEY_SLOWNESS, (tookMs * 10 / audioMs).toInt().coerceAtMost(100_000))
         return pcm.array()
     }
 

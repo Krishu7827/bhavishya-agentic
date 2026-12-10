@@ -198,6 +198,10 @@ object AppCapabilityCoordinator {
     private const val RETURN_WAIT_MS = 3 * 60_000L
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var visibleScreens = 0
+
+    /** Momo's questions show inline in the chat, so the chat being on top is enough to ask (even without overlay). */
+    @JvmStatic
+    fun appInFront(): Boolean = site.bhavishya.agent.floating.FloatingCircleManager.chatScreenVisible
     /** Our full screens on display (not the tiny voice/clipboard helpers that sit over other apps). */
     private var appScreens = 0
     private val HELPER_SCREENS = setOf("VoiceInputActivity", "VoiceShortcutActivity", "ClipboardReaderActivity", "ExternalAutomationActivity")
@@ -208,6 +212,7 @@ object AppCapabilityCoordinator {
         app.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 visibleScreens++
+                site.bhavishya.agent.utils.SessionTrace.event("bhavishya_screen", "screen" to activity.javaClass.simpleName)
                 site.bhavishya.agent.service.KeyboardSuppressor.onAppVisibility(true)
                 if (activity.javaClass.simpleName !in HELPER_SCREENS && appScreens++ == 0) {
                     // Momo is already on screen inside the app: the notch island steps aside.

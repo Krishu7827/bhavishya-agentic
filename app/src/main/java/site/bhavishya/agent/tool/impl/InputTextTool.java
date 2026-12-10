@@ -45,7 +45,9 @@ public class InputTextTool extends BaseTool {
                 + "then types the text — use this to target a specific field (e.g. To, Subject, Body). "
                 + "If node_id is omitted, types into the currently focused field. "
                 + "By default clears existing content before inputting (clear_first=true). "
-                + "Set clear_first=false to append text without clearing.";
+                + "Set clear_first=false to append text without clearing. "
+                + "Set submit=true to press the keyboard's search/send/go key right after typing (use this for search boxes "
+                + "instead of tapping icons: an icon next to a search box is often the voice-search mic).";
     }
 
     @Override
@@ -60,12 +62,24 @@ public class InputTextTool extends BaseTool {
         return Arrays.asList(
                 new ToolParameter("text", "string", "The text to input", true),
                 new ToolParameter("node_id", "string", "Optional: node ID from get_screen_info (e.g. 'n5') to target a specific text field", false),
-                new ToolParameter("clear_first", "boolean", "Whether to clear existing text before input (default true)", false)
+                new ToolParameter("clear_first", "boolean", "Whether to clear existing text before input (default true)", false),
+                new ToolParameter("submit", "boolean", "Press the keyboard's search/send/go key after typing (default false)", false)
         );
     }
 
     @Override
     public ToolResult execute(Map<String, Object> params) {
+        ToolResult typed = type(params);
+        if (!typed.isSuccess() || !optionalBoolean(params, "submit", false)) return typed;
+        BhavishyaAccessibilityService service = requireAccessibilityService();
+        try { Thread.sleep(150); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        boolean sent = service != null && service.pressImeEnter();
+        return sent ? ToolResult.success(typed.getData() + " — and pressed the keyboard's search/send key.")
+                : ToolResult.success(typed.getData() + " — but the keyboard's search/send key could not be pressed; "
+                    + "tap the search button (a magnifier or arrow, not a microphone).");
+    }
+
+    private ToolResult type(Map<String, Object> params) {
         BhavishyaAccessibilityService service = requireAccessibilityService();
         if (service == null) {
             return ToolResult.error("Accessibility service is not running");

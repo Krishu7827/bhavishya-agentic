@@ -81,11 +81,19 @@ public class AutoReplyTool extends BaseTool {
                 return ToolResult.error("Contact name is required when enabling auto-reply.");
             }
             String tone = params.containsKey("tone") ? String.valueOf(params.get("tone")).trim() : "Casual";
+            // The real chat/contact name (asks when several people match).
+            String picked = AutoReplyContactPicker.pick(contact, app);
+            if (picked == null) return ToolResult.success("The user chose nobody; auto-reply was not turned on.");
+            contact = picked;
             manager.addTarget(contact, app, tone);
             manager.setEnabled(true);
             ForegroundService.Companion.showMonitorStatus(BhavishyaApplication.Companion.getInstance());
+            String note = AutoReplyContactPicker.getLastUnverified()
+                    ? " The name was not found in recent chats and contacts access was not given, so it is kept as said"
+                    + " and may not match the chat's exact name: tell the user this in one line."
+                    : "";
             return ToolResult.success("Auto-reply enabled for " + contact + " on " + app +
-                    ". Monitoring incoming messages and will reply automatically.");
+                    ". Monitoring incoming messages and will reply automatically." + note);
         }
 
         return ToolResult.error("Unknown action: " + action + ". Use 'on' or 'off'.");

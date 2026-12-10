@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -55,10 +56,12 @@ enum class MomoMood {
     Reading,
     /** Saying hi: one little arm waves. */
     Waving,
+    /** Guarding a payment page: holds up a little shield with a lock. */
+    Guarding,
 }
 
 /** Short-lived reactions to touch and to what happened. */
-enum class MomoReact { None, Wink, Happy, Blush, Giggle, Pet, Dizzy, Angry, Back, Sulk, Held, Flying, Oof, Sniff }
+enum class MomoReact { None, Wink, Happy, Blush, Giggle, Pet, Dizzy, Angry, Back, Sulk, Held, Flying, Oof, Sniff, Yawn, Hiccup, Sneeze, Burp }
 
 @Immutable
 data class MomoFx(
@@ -131,6 +134,15 @@ internal class MomoPaths {
     val question = p("M96 26 Q96 21 100.5 21 Q105 21 105 25.5 Q105 28.5 101 30 L101 33")
     val tick = p("M94 32 L98.5 36.5 L106 28")
     val zz = p("M92 22 H101 L92 32 H101 M104 8 H110 L104 15 H110")
+    // Momo v2 props
+    val headband = p("M18 70 C18 30 102 30 102 70")
+    val bookLeft = p("M60 92 L36 88 L36 108 L60 112 Z")
+    val bookRight = p("M60 92 L84 88 L84 108 L60 112 Z")
+    val shield = p("M60 86 L76 91 L76 101 C76 109 68 114 60 117 C52 114 44 109 44 101 L44 91 Z")
+    val lockLoop = p("M56 99 L56 96 C56 92 64 92 64 96 L64 99")
+    val chinHand = p("M66 96 C70 92 76 92 77 97")
+    val tear = p("M0 0 C2 3 3 5 1.5 6.5 C0 7.5 -2 6.5 -1.6 4.5 Z")
+    val laptop = p("M34 94 L86 94 L82 112 L38 112 Z")
 }
 
 @Composable
@@ -195,7 +207,10 @@ fun Momo(
         }
     }
     val isError = mood == MomoMood.Error
-    val wiggle = when (fx.react) {
+    // Calm = still: only the blink stays (no breathing, bobbing, wiggles or waving).
+    val calm = MomoPrefs.level == MomoLevel.Calm
+    val moving = animate && !calm
+    val wiggle = if (calm) 0f else when (fx.react) {
         MomoReact.Giggle -> sin(cycle * 2 * Math.PI.toFloat() * 9f) * 7f
         MomoReact.Dizzy -> sin(cycle * 2 * Math.PI.toFloat() * 2.5f) * 10f
         MomoReact.Pet -> sin(cycle * 2 * Math.PI.toFloat()) * 3f
@@ -207,8 +222,8 @@ fun Momo(
             .semantics { contentDescription = "Momo" }
             .graphicsLayer {
                 transformOrigin = TransformOrigin(0.5f, 0.9f)
-                rotationZ = if (animate) wiggle else 0f
-                if (animate) {
+                rotationZ = if (moving) wiggle else 0f
+                if (moving) {
                     scaleY = breathe
                     scaleX = 2f - breathe
                     translationY = (if (busy) bob else 0f) * density + (if (!isError) hop.value * density else 0f)
@@ -224,9 +239,9 @@ fun Momo(
             drawMomo(
                 mood, paths,
                 blinking = animate && blink > 0.5f,
-                waveDeg = if (animate) wave else 0f,
+                waveDeg = if (moving) wave else 0f,
                 fx = fx,
-                cycle = if (animate) cycle else 0.3f,
+                cycle = if (moving) cycle else 0.3f,
             )
         }
     }
@@ -245,20 +260,30 @@ internal fun DrawScope.drawMomo(
     val back = r == MomoReact.Back || r == MomoReact.Sulk
     // Shadow (fainter while he is in the air)
     val inAir = r == MomoReact.Held || r == MomoReact.Flying
-    drawOval(Color.Black.copy(alpha = if (inAir) 0.03f else 0.08f), topLeft = Offset(26f, 104f), size = Size(68f, 10f))
+    drawOval(
+        Brush.radialGradient(
+            0f to Color(0xFF6B4A2B).copy(alpha = if (inAir) 0.06f else 0.18f), 1f to Color.Transparent,
+            center = Offset(60f, 108f), radius = 38f,
+        ),
+        topLeft = Offset(20f, 102f), size = Size(80f, 12f),
+    )
     // Kicking feet when held or flying
     if (inAir) {
         val kick = sin(cycle * 2 * Math.PI.toFloat() * 6f) * 20f
         rotate(kick, pivot = Offset(47f, 100f)) { drawOval(Color(0xFFEFD5B2), Offset(40f, 99f), Size(14f, 10f)) }
         rotate(-kick, pivot = Offset(73f, 100f)) { drawOval(Color(0xFFEFD5B2), Offset(66f, 99f), Size(14f, 10f)) }
     }
-    // Dough body
+    // Dough body: warm painted look — soft light from the top-left, a baked shadow underneath.
     drawPath(
         s.body,
         Brush.radialGradient(
-            0f to Color(0xFFFFFEFA), 0.7f to Color(0xFFFBEBD3), 1f to Color(0xFFEFD5B2),
-            center = Offset(48f, 46f), radius = 84f,
+            0f to Color(0xFFFFFDF6), 0.55f to Color(0xFFFCEBD0), 0.85f to Color(0xFFF2D3A8), 1f to Color(0xFFE5BE8C),
+            center = Offset(46f, 50f), radius = 80f,
         ),
+    )
+    drawPath(
+        s.body,
+        Brush.verticalGradient(0f to Color.Transparent, 0.65f to Color.Transparent, 1f to Color(0x40C98F55), startY = 26f, endY = 106f),
     )
     // Heat (and temper) shows as a red top
     val red = maxOf(
@@ -275,12 +300,28 @@ internal fun DrawScope.drawMomo(
             alpha = red,
         )
     }
-    drawPath(s.body, Color(0xFFE6CBA6), style = line(1.5f))
-    s.pleats.forEach { drawPath(it, Pleat, style = line(2.2f)) }
-    drawOval(Color(0xFFF6E2C4), topLeft = Offset(53.5f, 21.5f), size = Size(13f, 9f))
-    drawOval(Pleat, topLeft = Offset(53.5f, 21.5f), size = Size(13f, 9f), style = line(1.5f))
-    rotate(-25f, pivot = Offset(34f, 62f)) {
-        drawOval(Color.White.copy(alpha = 0.7f), topLeft = Offset(26f, 57.5f), size = Size(16f, 9f))
+    // Soft outline and a rim of light on the left edge.
+    drawPath(s.body, Color(0xFFD9AE7C), style = line(1.4f))
+    clipPath(s.body) {
+        drawPath(s.body, Color.White.copy(alpha = 0.35f), style = line(5f), blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+    }
+    // Pleats with a light edge beside each fold.
+    s.pleats.forEach {
+        drawPath(it, Color(0xFFD7AF7F), style = line(2.4f))
+        translate(-1.2f, 1f) { drawPath(it, Color.White.copy(alpha = 0.55f), style = line(1.2f)) }
+    }
+    drawOval(
+        Brush.radialGradient(0f to Color(0xFFFFF4E2), 1f to Color(0xFFEFCFA2), center = Offset(58f, 24f), radius = 9f),
+        topLeft = Offset(53.5f, 21f), size = Size(13f, 9.5f),
+    )
+    drawOval(Color(0xFFD7AF7F), topLeft = Offset(53.5f, 21f), size = Size(13f, 9.5f), style = line(1.3f))
+    // Shine: one soft glow and one crisp highlight.
+    rotate(-25f, pivot = Offset(34f, 60f)) {
+        drawOval(
+            Brush.radialGradient(0f to Color.White.copy(alpha = 0.85f), 1f to Color.White.copy(alpha = 0f), center = Offset(34f, 60f), radius = 12f),
+            topLeft = Offset(22f, 54f), size = Size(24f, 13f),
+        )
+        drawOval(Color.White.copy(alpha = 0.9f), topLeft = Offset(29f, 57f), size = Size(8f, 4f))
     }
 
     if (back) {
@@ -293,8 +334,12 @@ internal fun DrawScope.drawMomo(
             MomoReact.Giggle, MomoReact.Happy -> Triple(14f, 8f, Color(0xD9FF9E80))
             else -> Triple(14f, 8f, Cheek)
         }
-        drawOval(cc, topLeft = Offset(38f - cw / 2, 82f - ch / 2), size = Size(cw, ch))
-        drawOval(cc, topLeft = Offset(82f - cw / 2, 82f - ch / 2), size = Size(cw, ch))
+        listOf(38f, 82f).forEach { cx ->
+            drawOval(
+                Brush.radialGradient(0f to cc, 1f to cc.copy(alpha = 0f), center = Offset(cx, 82f), radius = cw * 0.62f),
+                topLeft = Offset(cx - cw * 0.62f, 82f - ch * 0.62f), size = Size(cw * 1.24f, ch * 1.24f),
+            )
+        }
 
         if (mood == MomoMood.Waving) {
             rotate(waveDeg, pivot = Offset(98f, 76f)) {
@@ -308,8 +353,9 @@ internal fun DrawScope.drawMomo(
         when {
             r == MomoReact.Happy || r == MomoReact.Pet || r == MomoReact.Blush ->
                 drawPath(s.happyEyes, Ink, style = line(3f))
-            r == MomoReact.Giggle || r == MomoReact.Flying || r == MomoReact.Oof ->
+            r == MomoReact.Giggle || r == MomoReact.Flying || r == MomoReact.Oof || r == MomoReact.Sneeze || r == MomoReact.Hiccup ->
                 drawPath(s.squeezeEyes, Ink, style = line(3f))
+            r == MomoReact.Yawn || r == MomoReact.Burp -> drawPath(s.sleepEyes, Ink, style = line(3f))
             r == MomoReact.Dizzy -> drawPath(s.swirl, Ink, style = line(2f))
             r == MomoReact.Sniff -> drawPath(s.blinkEyes, Ink, style = line(3f))
             r == MomoReact.Wink -> {
@@ -323,8 +369,15 @@ internal fun DrawScope.drawMomo(
                 val base = when (mood) { MomoMood.Thinking -> 71f; MomoMood.Reading -> 76.5f; else -> 74f }
                 val dx = (if (mood == MomoMood.Reading) 1.2f else 0f) + fx.lookX.coerceIn(-1f, 1f) * 2.2f
                 val y = base + fx.lookY.coerceIn(-1f, 1f) * 2f
-                drawCircle(Ink, 4.6f, Offset(47f + dx, y)); drawCircle(Ink, 4.6f, Offset(73f + dx, y))
-                drawCircle(Color.White, 1.5f, Offset(48.6f + dx, y - 1.5f)); drawCircle(Color.White, 1.5f, Offset(74.6f + dx, y - 1.5f))
+                listOf(47f, 73f).forEach { ex ->
+                    val c = Offset(ex + dx, y)
+                    drawOval(
+                        Brush.radialGradient(0f to Color(0xFF4A3048), 1f to Ink, center = Offset(c.x, c.y + 1.5f), radius = 6f),
+                        topLeft = Offset(c.x - 5f, c.y - 5.6f), size = Size(10f, 11.2f),
+                    )
+                    drawCircle(Color.White, 1.9f, Offset(c.x + 1.6f, c.y - 2.2f))
+                    drawCircle(Color.White.copy(alpha = 0.8f), 0.9f, Offset(c.x - 1.7f, c.y + 2.2f))
+                }
             }
         }
         if (r == MomoReact.Angry) drawPath(s.angryBrows, Ink, style = line(2.8f))
@@ -333,8 +386,10 @@ internal fun DrawScope.drawMomo(
             r == MomoReact.Happy || r == MomoReact.Giggle -> {
                 drawPath(s.grin, Ink); drawPath(s.tongue, Color(0xFFFF8A73))
             }
-            r == MomoReact.Held || r == MomoReact.Flying || r == MomoReact.Oof ->
+            r == MomoReact.Held || r == MomoReact.Flying || r == MomoReact.Oof || r == MomoReact.Hiccup ->
                 drawOval(Ink, topLeft = Offset(56.6f, 82f), size = Size(6.8f, 8f))
+            r == MomoReact.Yawn -> drawOval(Ink, topLeft = Offset(55f, 81f), size = Size(10f, 12f))
+            r == MomoReact.Sneeze || r == MomoReact.Burp -> drawPath(s.pout, Ink, style = line(2.6f))
             r == MomoReact.Angry -> drawPath(s.pout, Ink, style = line(2.6f))
             r == MomoReact.Dizzy -> drawPath(s.worryMouth, Ink, style = line(2.4f))
             r == MomoReact.Sniff || fx.heat >= 3 -> drawPath(s.flat, Ink, style = line(2.6f))
@@ -343,6 +398,7 @@ internal fun DrawScope.drawMomo(
             mood == MomoMood.Error -> {
                 drawPath(s.worryMouth, Ink, style = line(2.4f))
                 drawPath(s.worryBrows, Ink, style = line(2.4f))
+                listOf(41f, 79f).forEach { tx -> translate(tx, 80f + cycle * 6f) { drawPath(s.tear, Drop.copy(alpha = 1f - cycle * 0.6f)) } }
             }
             else -> drawPath(s.smile, Ink, style = line(2.6f))
         }
@@ -387,11 +443,54 @@ internal fun DrawScope.drawMomo(
         drawPath(s.cloud, Color(0xFFD9D3DB))
         drawPath(s.scribble, Color(0xFF7D6F80), style = line(1.6f))
     }
+    // Little dough hands in front (the sheet's look); props cover them where held.
+    if (!back && mood != MomoMood.Sleeping && !inAir) {
+        val hand = Brush.radialGradient(0f to Color(0xFFFFF6E8), 1f to Color(0xFFF0D2A6), center = Offset(0f, -1f), radius = 7f)
+        listOf(44f, 76f).forEach { hx ->
+            translate(hx, 100f) {
+                drawOval(hand, topLeft = Offset(-7f, -5f), size = Size(14f, 10f))
+                drawOval(Color(0xFFD9AE7C), topLeft = Offset(-7f, -5f), size = Size(14f, 10f), style = line(1.1f))
+            }
+        }
+    }
     if (back || r != MomoReact.None) return
-    // Mood extras
+    // Mood extras (props from the reference sheet)
     when (mood) {
-        MomoMood.Listening -> drawPath(s.listen, Listen, style = line(2.6f))
-        MomoMood.Working -> { drawPath(s.bigStar, Spark); drawPath(s.smallStar, Spark) }
+        MomoMood.Reading -> {
+            drawPath(s.bookLeft, Color(0xFF4FA3D9)); drawPath(s.bookRight, Color(0xFF3B8FC6))
+            drawPath(s.bookLeft, Color(0xFF2C6E99), style = line(1.4f)); drawPath(s.bookRight, Color(0xFF2C6E99), style = line(1.4f))
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(42f, 96f), Offset(55f, 98f), strokeWidth = 1.2f)
+            drawLine(Color.White.copy(alpha = 0.7f), Offset(65f, 98f), Offset(78f, 96f), strokeWidth = 1.2f)
+        }
+        MomoMood.Guarding -> {
+            drawPath(s.shield, Brush.verticalGradient(0f to Color(0xFF7CC4FF), 1f to Color(0xFF3B8FC6), startY = 86f, endY = 117f))
+            drawPath(s.shield, Color(0xFF2C6E99), style = line(1.6f))
+            drawRoundRect(Color(0xFFFFD36B), topLeft = Offset(54f, 99f), size = Size(12f, 9f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f))
+            drawPath(s.lockLoop, Color(0xFFFFD36B), style = line(2f))
+        }
+        MomoMood.Thinking -> {
+            drawPath(s.chinHand, Color(0xFFD9AE7C), style = line(7f))
+            drawPath(s.chinHand, Color(0xFFFCEBD0), style = line(5f))
+        }
+        else -> Unit
+    }
+    when (mood) {
+        MomoMood.Listening -> {
+            // Headphones
+            drawPath(s.headband, Color(0xFF3B6FD9), style = line(5f))
+            drawPath(s.headband, Color(0xFF7FA6F2), style = line(1.6f))
+            listOf(14f, 106f).forEach { cx ->
+                drawRoundRect(Color(0xFF3B6FD9), topLeft = Offset(cx - 7f, 62f), size = Size(14f, 22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(7f))
+                drawRoundRect(Color(0xFF7FA6F2), topLeft = Offset(cx - 3f, 66f), size = Size(4f, 12f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f))
+            }
+        }
+        MomoMood.Working -> {
+            // Laptop in front, with a tiny Momo logo.
+            drawPath(s.laptop, Color(0xFF8E8A99))
+            drawRoundRect(Color(0xFF5E5A6B), topLeft = Offset(30f, 110f), size = Size(60f, 4f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f))
+            drawCircle(Color.White.copy(alpha = 0.85f), 3f, Offset(60f, 103f))
+            drawPath(s.smallStar, Spark)
+        }
         MomoMood.Asking -> {
             drawCircle(Color.White, 13f, Offset(100f, 30f))
             drawCircle(Ink, 13f, Offset(100f, 30f), style = Stroke(2f))
@@ -401,6 +500,11 @@ internal fun DrawScope.drawMomo(
         MomoMood.Done -> {
             drawCircle(DoneGreen, 13f, Offset(100f, 32f))
             drawPath(s.tick, Color.White, style = line(3f))
+            // Confetti
+            listOf(Offset(20f, 30f) to Color(0xFFFF8BA7), Offset(30f, 14f) to Color(0xFFFFC24B), Offset(84f, 10f) to Color(0xFF7FA6F2),
+                Offset(12f, 50f) to Color(0xFF8BD3A8)).forEachIndexed { i, (o, c) ->
+                translate(o.x, o.y + ((cycle + i * 0.25f) % 1f) * 6f) { drawRect(c, topLeft = Offset(-2f, -1f), size = Size(4f, 2.5f)) }
+            }
         }
         MomoMood.Sleeping -> drawPath(s.zz, Sleepy, style = line(2.4f))
         else -> Unit

@@ -2,4 +2,6 @@
 <paths>
     <external-files-path name="downloads" path="Download" />
     <cache-path name="cache" path="." />
+    <!-- Files Bhavishya keeps (Q140): attachments, made and sent files, unpacked zips, mini apps. -->
+    <files-path name="bhavishya_files" path="bhavishya_files/" />
 </paths>

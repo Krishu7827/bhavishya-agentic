@@ -52,6 +52,12 @@ class WakeWordEngine(
         const val DEFAULT_THRESHOLD = 0.975f
         const val DEFAULT_CONSECUTIVE = 3
         private const val ASSET_DIR = "wakeword"
+        // Start-of-sentence check (Q124): look at hops 2.24 s … 1.44 s before the detection.
+        private const val ENERGY_HOPS = 36
+        private const val BEFORE_FROM_HOPS = 28
+        private const val BEFORE_TO_HOPS = 18
+        private const val BEFORE_MAX_LOUD = 4
+        private const val LOUD_MIN = 350f
 
         fun hasMicPermission(context: Context) =
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -86,8 +92,16 @@ class WakeWordEngine(
 
     /** True when the mic was opened with echo cancellation (phone is playing audio, e.g. our TTS). */
     @Volatile var echoCancel = false
+    /** The phone's echo canceller really attached to this mic (trace: does this phone have one?). */
+    @Volatile var aecActive = false
+        private set
+    /** Something plays from the phone's speaker (music, video, Momo): set by the service while it lasts. */
+    @Volatile var musicMode = false
+    /** The mic-test mode this mic was opened in (Q220), or null for the normal way. */
+    @Volatile var openedTest: WakeSampleRecorder.MicTest? = null
         private set
     private var aec: AcousticEchoCanceler? = null
+    private var ns: android.media.audiofx.NoiseSuppressor? = null
 
     /**
      * Opens the mic and starts listening. False if the mic can't be used right now.
@@ -103,7 +117,7 @@ class WakeWordEngine(
         this.echoCancel = echoCancel
         running = true
         worker = Thread({ loop(record) }, "HeyBhavishya").apply { start() }
-        XLog.i(TAG, "listening (threshold=${threshold()}, echoCancel=$echoCancel, aec=${aec?.enabled})")
+        XLog.i(TAG, "listening (threshold=${threshold()}, echoCancel=$echoCancel, aec=${aec?.enabled}, ns=${ns?.enabled})")
         return true
     }
 
@@ -123,17 +137,38 @@ class WakeWordEngine(
         val min = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (min <= 0) { XLog.e(TAG, "getMinBufferSize=$min"); return null }
         val size = maxOf(min, HOP * 2 * 4)
-        val sources = if (echoCancel) intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.VOICE_RECOGNITION)
-                      else intArrayOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
+        val test = WakeSampleRecorder.micTest()
+        val sources = when (test) {
+            WakeSampleRecorder.MicTest.CallAecNs, WakeSampleRecorder.MicTest.CallAecNoNs ->
+                intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+            WakeSampleRecorder.MicTest.PlainMic -> intArrayOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
+            null -> if (echoCancel) intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.VOICE_RECOGNITION)
+                    else intArrayOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)
+        }
+        // Q220: in the test, which clean-up runs depends on the mode; outside it, both as before (Q170).
+        val wantAec = test == null || test != WakeSampleRecorder.MicTest.PlainMic
+        val wantNs = test == null || test == WakeSampleRecorder.MicTest.CallAecNs
+        openedTest = test
         for (source in sources) {
             try {
                 val r = AudioRecord(source, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
                 if (r.state == AudioRecord.STATE_INITIALIZED) {
-                    if (echoCancel && AcousticEchoCanceler.isAvailable()) {
+                    // Q170: the phone's own clean-up on every wake mic — echo canceller (removes Bhavishya's voice and
+                    // music from the speaker) and noise suppressor. Automatic gain is left off on purpose: it lifts
+                    // background noise, and the start-of-sentence gate (startsFresh) works on loudness.
+                    if (wantAec && AcousticEchoCanceler.isAvailable()) {
                         aec = runCatching { AcousticEchoCanceler.create(r.audioSessionId)?.apply { enabled = true } }.getOrNull()
                     }
+                    if (wantNs && android.media.audiofx.NoiseSuppressor.isAvailable()) {
+                        ns = runCatching { android.media.audiofx.NoiseSuppressor.create(r.audioSessionId)?.apply { enabled = true } }.getOrNull()
+                    }
                     r.startRecording()
-                    if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) return r
+                    if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        aecActive = aec?.enabled == true
+                        site.bhavishya.agent.utils.SessionTrace.event("wake_mic", "source" to source, "echoCancel" to echoCancel,
+                            "aec" to aecActive, "ns" to (ns?.enabled == true), "test" to test?.label)
+                        return r
+                    }
                 }
                 r.release()
             } catch (e: Exception) {
@@ -181,8 +216,18 @@ class WakeWordEngine(
         val embBuf = ByteBuffer.allocateDirect(MEL_WINDOW * 32 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         val headBuf = ByteBuffer.allocateDirect(N_FRAMES * 96 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         var above = 0
+        // Q124: loudness of each 80 ms hop for the last ~3 s — "Hey Bhavishya" must start a sentence.
+        val energy = ArrayDeque<Float>()
+        // Q219: the hop just heard and its score, written to the sample recorder before the next read.
+        var pending = false
+        var pendingScore: Float? = null
+        fun flushSample() {
+            if (pending) WakeSampleRecorder.write(pcm, HOP, pendingScore, musicMode, aecActive)
+            pending = false
+        }
         try {
             while (running) {
+                flushSample()
                 var got = 0
                 while (got < HOP && running) {
                     val n = record.read(pcm, got, HOP - got)
@@ -190,6 +235,12 @@ class WakeWordEngine(
                     got += n
                 }
                 if (!running) break
+                pending = WakeSampleRecorder.on
+                pendingScore = null
+                var sum = 0.0
+                for (i in 0 until HOP) { val v = pcm[i].toDouble(); sum += v * v }
+                energy.addLast(kotlin.math.sqrt(sum / HOP).toFloat())
+                while (energy.size > ENERGY_HOPS) energy.removeFirst()
 
                 // slide the 1760-sample window
                 System.arraycopy(raw, HOP, raw, 0, MEL_INPUT - HOP)
@@ -226,9 +277,22 @@ class WakeWordEngine(
                     head!!.run(mapOf("input" to t)).use { out -> (out[0] as OnnxTensor).floatBuffer.get(0) }
                 }
                 onScore?.invoke(score)
+                pendingScore = score
                 above = if (score >= threshold()) above + 1 else 0
+                // While the speaker plays, the loudness check can't tell a song from talking: there the KWS score
+                // (trained with music) decides alone. In a quiet room the check still blocks "…mera bhavishya…".
+                if (above >= consecutive() && !musicMode && !startsFresh(energy)) {
+                    // "…Bhavishya app…" in the middle of talking: not a call to Momo.
+                    XLog.i(TAG, "ignored score=$score: speech right before it (not the start of a sentence)")
+                    site.bhavishya.agent.utils.SessionTrace.event("wake_ignored", "score" to score, "why" to "mid-sentence")
+                    above = 0
+                    continue
+                }
                 if (above >= consecutive()) {
+                    flushSample()
                     XLog.i(TAG, "detected score=$score at ${SystemClock.elapsedRealtime()}")
+                    site.bhavishya.agent.utils.SessionTrace.event("wake_detected", "score" to score, "music" to musicMode,
+                        "aec" to aecActive, "threshold" to threshold(), "hops" to consecutive())
                     running = false                        // hand the mic over right away
                     releaseMic(record)
                     onDetected(score)
@@ -243,8 +307,25 @@ class WakeWordEngine(
         }
     }
 
+    /**
+     * True when the ~0.9 s before the wake phrase was quiet: the phrase began a sentence ("Hey Bhavishya…")
+     * rather than sitting in the middle of one. Loud = well above the room's own noise.
+     */
+    private fun startsFresh(energy: ArrayDeque<Float>): Boolean {
+        val n = energy.size
+        if (n < ENERGY_HOPS) return true // just opened: nothing heard before
+        val sorted = energy.sorted()
+        val floor = sorted[sorted.size / 5].coerceAtLeast(1f)
+        val loud = maxOf(floor * 3f, LOUD_MIN)
+        val before = energy.toList().subList(n - BEFORE_FROM_HOPS, n - BEFORE_TO_HOPS)
+        val talking = before.count { it > loud }
+        return talking <= BEFORE_MAX_LOUD
+    }
+
     private fun releaseMic(record: AudioRecord) {
+        WakeSampleRecorder.pause()
         runCatching { aec?.release() }; aec = null
+        runCatching { ns?.release() }; ns = null
         runCatching { if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) record.stop() }
         runCatching { record.release() }
     }

@@ -13,7 +13,7 @@ object ContactActions {
     private const val TAG = "ContactActions"
 
     const val NO_CONTACTS =
-        "Phone contacts cannot be read here. Do not ask for any permission or number. Open the Phone app, search " +
+        "Phone contacts cannot be read: the user was asked and did not give contacts access. Don't ask again or ask for a number. Open the Phone app, search " +
             "the name, offer the matches with ask_user, then tap the chosen one's call button."
 
     @JvmStatic

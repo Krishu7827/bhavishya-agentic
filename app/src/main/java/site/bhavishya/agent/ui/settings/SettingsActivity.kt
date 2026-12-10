@@ -44,6 +44,25 @@ import kotlinx.coroutines.launch
  */
 class SettingsActivity : BaseActivity() {
 
+    companion object {
+        /** Open Settings on one page (see [SettingsPage] ids); without it, Settings home. */
+        const val EXTRA_PAGE = "page"
+
+        fun start(context: android.content.Context, page: SettingsPage = SettingsPage.Home) {
+            context.startActivity(Intent(context, SettingsActivity::class.java).putExtra(EXTRA_PAGE, page.id))
+            // Rises like a sheet over the chat (Q116).
+            @Suppress("DEPRECATION")
+            (context as? android.app.Activity)?.overridePendingTransition(R.anim.sheet_up, R.anim.stay)
+        }
+    }
+
+    override fun finish() {
+        super.finish()
+        @Suppress("DEPRECATION")
+        overridePendingTransition(R.anim.stay, R.anim.sheet_down)
+    }
+
+
     // Poll permissions every second (same as original HomeActivity)
     private val handler = Handler(Looper.getMainLooper())
     private val permPoller = object : Runnable {
@@ -122,7 +141,13 @@ class SettingsActivity : BaseActivity() {
                 site.bhavishya.agent.ui.momo.MomoLocale.apply(lang)
                 tick.intValue++
             },
+            afterAccountDeleted = {
+                XLog.i("SettingsActivity", "account deleted on the server: signing out this phone")
+                Toast.makeText(this, getString(R.string.sp_deleted_toast), Toast.LENGTH_LONG).show()
+                signOut()
+            },
         )
+        val startPage = SettingsPage.of(intent?.getStringExtra(EXTRA_PAGE))
         setContent {
             val items by viewModel.settingItems.collectAsState()
             val data = SettingsData(
@@ -139,7 +164,7 @@ class SettingsActivity : BaseActivity() {
                     androidx.compose.ui.text.TextStyle(fontFamily = site.bhavishya.agent.ui.momo.MomoType.Body)
                 )
             ) {
-                MomoSettingsScreen(data = data, actions = actions, colors = composeColors)
+                MomoSettingsScreen(data = data, actions = actions, colors = composeColors, startPage = startPage)
             }
         }
         observeViewModel()

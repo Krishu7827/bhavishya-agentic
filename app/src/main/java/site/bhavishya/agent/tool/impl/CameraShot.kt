@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
  * One photo or selfie: the phone's camera app is opened on the wanted lens and its shutter is
  * tapped straight away. Android reports which lens is open, so the choice is checked, not assumed.
  */
+// Q171: no longer used by take_photo (PhotoActivity takes the photo itself); kept for reference.
 internal object CameraShot {
     private const val TAG = "CameraShot"
     private const val OPEN_MS = 5_000L

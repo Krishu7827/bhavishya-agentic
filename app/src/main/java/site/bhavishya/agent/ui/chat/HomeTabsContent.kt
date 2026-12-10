@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -168,6 +169,10 @@ fun KaamTab(
     onOpenChat: () -> Unit,
     snackbar: SnackbarHostState,
     colors: BhavishyaColors,
+    /** "New task" button (ChatGPT Scheduled style): back to the chat, input focused. */
+    onNewTask: () -> Unit = {},
+    /** A recommended task was tapped: put it in the chat box. */
+    onTry: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -179,7 +184,7 @@ fun KaamTab(
             schedules = runCatching { Schedules.list() }.getOrElse {
                 XLog.e(TAG, "schedules load failed", it); emptyList()
             }
-            done = site.bhavishya.agent.ui.momo.MomoLog.recent(5)
+            done = site.bhavishya.agent.ui.momo.MomoLog.recent(30)
             delay(15_000)
         }
     }
@@ -208,14 +213,37 @@ fun KaamTab(
         scope.launch { snackbar.showSnackbar(context.getString(R.string.kaam_autoreply_off, contact), duration = SnackbarDuration.Short) }
     }
 
+    // ChatGPT "Scheduled" layout (Q108): tabs, what's on, recommended, and a floating New task.
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 Active · 1 Done
+    var recommend by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tab) { if (tab == 1) done = site.bhavishya.agent.ui.momo.MomoLog.recent(30) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // Tabs
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(R.string.kaam_tab_active, R.string.kaam_tab_done).forEachIndexed { i, label ->
+                Text(
+                    stringResource(label),
+                    fontSize = 14.5.sp,
+                    fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (tab == i) colors.textPrimary else colors.textTertiary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (tab == i) colors.surface2 else Color.Transparent)
+                        .clickable { tab = i }
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (tab == 0) {
+        GuideTip("kaam", stringResource(R.string.guide_kaam))
         // ---- Now ----
         Column {
             SectionLabel(stringResource(R.string.kaam_now), colors)
@@ -271,6 +299,38 @@ fun KaamTab(
                         )
                     }
                 }
+            }
+        }
+
+        // ---- Auto-reply: always on top, easy to find (Momo v2) ----
+        MomoCard(colors) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onAddAutoReply)
+                    .padding(12.dp),
+            ) {
+                Momo(mood = MomoMood.Reading, size = 46.dp, animate = monitors.isNotEmpty())
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.kaam_ar_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                    Text(
+                        if (monitors.isEmpty()) stringResource(R.string.kaam_ar_off)
+                        else stringResource(R.string.kaam_ar_on, monitors.take(3).joinToString(", ")),
+                        fontSize = 13.sp,
+                        color = if (monitors.isEmpty()) colors.textSecondary else colors.accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                PillButton(
+                    stringResource(if (monitors.isEmpty()) R.string.kaam_ar_setup else R.string.kaam_ar_change),
+                    colors,
+                    primary = monitors.isEmpty(),
+                    onClick = onAddAutoReply,
+                )
             }
         }
 
@@ -333,7 +393,38 @@ fun KaamTab(
             }
         }
 
+
+        // ---- Recommended (Phosphor duotone icons, soft colours, no emojis) ----
+        Column {
+            SectionLabel(stringResource(R.string.kaam_recommended), colors)
+            MomoCard(colors) {
+                RECOMMENDED.forEachIndexed { i, (icon, tint, text) ->
+                    val label = stringResource(text)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { recommend = label; adding = true }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(tint).copy(alpha = 0.14f)),
+                        ) {
+                            site.bhavishya.agent.ui.theme.PhIcon(icon, tint = Color(tint), size = 20.dp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, fontSize = 15.sp, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                    }
+                    if (i < RECOMMENDED.size - 1) Box(Modifier.fillMaxWidth().padding(start = 60.dp).height(0.5.dp).background(colors.divider))
+                }
+            }
+        }
+        } else {
         // ---- Recently done: what Momo did on his own (auto-replies)
+        if (done.isEmpty()) {
+            Text(stringResource(R.string.kaam_done_empty), fontSize = 14.sp, color = colors.textTertiary, modifier = Modifier.padding(6.dp))
+        }
         if (done.isNotEmpty()) {
             Column {
                 SectionLabel(stringResource(R.string.kaam_log), colors)
@@ -354,15 +445,30 @@ fun KaamTab(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillButton(stringResource(R.string.kaam_add_daily), colors, primary = false, onClick = { adding = true }, icon = Icons.Default.Add)
-            PillButton(stringResource(R.string.kaam_add_autoreply), colors, primary = false, onClick = onAddAutoReply, icon = Icons.Default.Add)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(72.dp))
+    }
+    // Floating "New task" (ChatGPT Scheduled): a task that runs on its own, daily or once.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .navigationBarsPadding()
+            .padding(end = 18.dp, bottom = 18.dp)
+            .shadow(8.dp, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(colors.accent)
+            .clickable { recommend = null; adding = true }
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        site.bhavishya.agent.ui.theme.PhIcon(R.drawable.ph_plus, tint = colors.onAccent, size = 18.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.kaam_new_task), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onAccent)
+    }
     }
 
     if (adding) {
-        AddScheduleSheet(colors = colors, onDismiss = { adding = false }) { prompt, hour, minute, repeat ->
+        AddScheduleSheet(colors = colors, initialPrompt = recommend.orEmpty(), onDismiss = { adding = false }) { prompt, hour, minute, repeat ->
             runCatching { ScheduledTasksSheet.add(prompt, hour, minute, repeat) }
                 .onSuccess {
                     reloadKey++
@@ -387,6 +493,16 @@ fun KaamTab(
     }
 }
 
+/** Recommended tasks for Kaam: Phosphor duotone icon, its soft colour, the task. */
+private val RECOMMENDED = listOf(
+    Triple(R.drawable.ph_newspaper_duo, 0xFF4C8DF6, R.string.rec_news),
+    Triple(R.drawable.ph_sun_duo, 0xFFE8A33A, R.string.rec_weather),
+    Triple(R.drawable.ph_wallet_duo, 0xFF2EAD6B, R.string.rec_budget),
+    Triple(R.drawable.ph_film_strip_duo, 0xFFB45CE0, R.string.rec_watch),
+    Triple(R.drawable.ph_book_open_duo, 0xFFE0565B, R.string.rec_book),
+    Triple(R.drawable.ph_heartbeat_duo, 0xFF1FA7A0, R.string.rec_water),
+)
+
 // ======================== SCHEDULE SHEETS (theme-coloured) ========================
 
 private val REPEATS = listOf(
@@ -398,11 +514,12 @@ private val REPEATS = listOf(
 @Composable
 private fun AddScheduleSheet(
     colors: BhavishyaColors,
+    initialPrompt: String = "",
     onDismiss: () -> Unit,
     onSave: (prompt: String, hour: Int, minute: Int, repeat: Repeat) -> Unit,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var prompt by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf(initialPrompt) }
     var repeat by remember { mutableStateOf(Repeat.DAILY) }
     val time = rememberTimePickerState(initialHour = 8, initialMinute = 0, is24Hour = false)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = colors.aiBubble) {
@@ -509,7 +626,7 @@ private fun ScheduleDetailSheet(
                 }
                 Surface(onClick = onRemove, shape = RoundedCornerShape(50), color = colors.surface2, modifier = Modifier.weight(1f).heightIn(min = 50.dp)) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 13.dp)) {
-                        Text(stringResource(R.string.common_delete), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color(0xFFD4483B))
+                        Text(stringResource(R.string.common_delete), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = site.bhavishya.agent.ui.theme.Chrome.Danger)
                     }
                 }
             }
@@ -538,7 +655,7 @@ private fun SwipeAwayRow(rowKey: String, colors: BhavishyaColors, onSwiped: () -
         backgroundContent = {
             Box(
                 contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier.fillMaxSize().background(Color(0xFFD4483B)).padding(end = 20.dp),
+                modifier = Modifier.fillMaxSize().background(site.bhavishya.agent.ui.theme.Chrome.Danger).padding(end = 20.dp),
             ) {
                 Icon(Icons.Outlined.DeleteOutline, contentDescription = stringResource(R.string.common_stop), tint = Color.White)
             }

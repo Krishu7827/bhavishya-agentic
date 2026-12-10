@@ -123,7 +123,11 @@ object VoiceTts {
     fun isEnabled(): Boolean = settings() != null
 
     /** "Gemini" / "ElevenLabs" for the Settings row, or null when off. */
-    fun activeLabel(): String? = if (DhVaani.isSelected()) "DhVaani" else settings()?.provider?.label
+    fun activeLabel(): String? = when {
+        runCatching { PiperTts.isActive() }.getOrDefault(false) -> "Piper · " + (PiperTts.selected()?.name ?: "")
+        DhVaani.isSelected() -> "DhVaani"
+        else -> settings()?.provider?.label
+    }
 
     /** Shows the key as AIza…wxyz so the user can recognise it without exposing it. */
     fun maskedKey(): String? = settings()?.apiKey?.let { k -> if (k.length > 10) k.take(4) + "…" + k.takeLast(4) else "••••" }
@@ -131,15 +135,46 @@ object VoiceTts {
     fun voiceLabel(s: Settings): String = when {
         s.provider == Provider.GEMINI -> s.voice
         s.voice == ELEVEN_VOICE -> "George"
-        else -> "custom"
+        else -> "ID " + s.voice.take(6) + "…"
+    }
+
+    /** The saved ElevenLabs voice ID ("" when the default George is used). */
+    fun elevenVoiceId(): String = settings()?.takeIf { it.provider == Provider.ELEVENLABS && it.voice != ELEVEN_VOICE }?.voice.orEmpty()
+
+    /**
+     * Q235: ElevenLabs only. Speaks the test line with [voiceId] (any voice in the user's ElevenLabs library, their own
+     * cloned voice too) using the saved key, and keeps it only if that worked. Blank = back to the default voice.
+     * Blocking; call off the main thread.
+     */
+    fun setElevenVoice(voiceId: String): TestResult {
+        val s = settings() ?: return TestResult.Failed("Save an ElevenLabs key first.")
+        if (s.provider != Provider.ELEVENLABS) return TestResult.Failed("Voice IDs are for ElevenLabs only.")
+        val id = voiceId.trim().ifEmpty { ELEVEN_VOICE }
+        if (id.length !in 10..40 || !id.all { it.isLetterOrDigit() })
+            return TestResult.Failed("A voice ID is about 20 letters and digits (ElevenLabs → Voices → ⋯ → Copy voice ID).")
+        return when (val r = elevenLabs(s.apiKey, s.model, id, TEST_PHRASE)) {
+            is Synth.Ok -> {
+                val updated = s.copy(voice = id)
+                store.write(updated)
+                cached = updated
+                loaded = true
+                clearProviderBlock()
+                XLog.i(TAG, "elevenlabs voice set (${if (id == ELEVEN_VOICE) "default" else "custom"})")
+                TestResult.Ok(s.model, r.audio)
+            }
+            is Synth.Fail -> TestResult.Failed(r.message)
+        }
     }
 
     /** Only call with a key that just passed [testKey]. Replaces any saved key (one provider at a time). */
     fun save(provider: Provider, apiKey: String, model: String) {
-        val s = Settings(provider, apiKey.trim(), model, if (provider == Provider.GEMINI) GEMINI_VOICE else ELEVEN_VOICE)
+        // A new ElevenLabs key keeps the voice ID chosen before (Q235).
+        val keepVoice = settings()?.takeIf { it.provider == Provider.ELEVENLABS && provider == Provider.ELEVENLABS }?.voice
+        val s = Settings(provider, apiKey.trim(), model, if (provider == Provider.GEMINI) GEMINI_VOICE else keepVoice ?: ELEVEN_VOICE)
         store.write(s)
         clearProviderBlock()
         DhVaani.select(false) // the newest choice wins
+        runCatching { PiperTts.select(null) }
         cached = s
         loaded = true
     }
@@ -249,6 +284,11 @@ object VoiceTts {
         val gen = generation.incrementAndGet()
         synchronized(turn) { busyGen = gen; busySince = SystemClock.elapsedRealtime() }
         stopPlayback()
+        // Q239: the on-phone Piper voice of the chosen language, when the text is in its script.
+        if (runCatching { PiperTts.canSpeak(clean) }.getOrDefault(false)) {
+            speakWithPiper(clean, gen)
+            return
+        }
         if (DhVaani.isSelected()) {
             speakWithDhVaani(clean, gen)
             return
@@ -321,7 +361,37 @@ object VoiceTts {
 
     // ------------------------------------------------------------------ DhVaani (optional, on phone)
 
-    /** Sentence by sentence so the first sound comes sooner; any failure falls back to Android. */
+    // ------------------------------------------------------------------ Piper (on phone, Q239)
+
+    /** Sentence by sentence; any failure hands the rest to the phone voice. */
+    private fun speakWithPiper(text: String, gen: Int) {
+        worker.execute {
+            val parts = text.split(Regex("(?<=[.!?।॥])\\s+")).filter { it.isNotBlank() }
+            for ((index, part) in parts.withIndex()) {
+                if (gen != generation.get()) return@execute
+                try {
+                    val pcm = PiperTts.synthesize(part)
+                    if (pcm != null && gen == generation.get()) playPcm(pcm.bytes, gen, pcm.sampleRate)
+                    if (index == parts.lastIndex) finished(gen)
+                } catch (e: Throwable) {
+                    XLog.e(TAG, "piper failed; using android voice", e)
+                    showProblem("Phone voice (Piper) failed: ${e.javaClass.simpleName}")
+                    if (gen == generation.get()) speakWithAndroid(parts.drop(index).joinToString(" "), gen)
+                    return@execute
+                }
+            }
+        }
+    }
+
+    /** If DhVaani has not produced the first sentence by then, the phone voice speaks instead (Q231). */
+    private const val DHVAANI_FIRST_SOUND_MS = 12_000L
+
+    /**
+     * Sentence by sentence so the first sound comes sooner; any failure falls back to Android.
+     * Q231 (9 Dec, HMD Vibe2): "Namaste!" (1.2 s of audio) took 66 s, so the sample stayed silent with no message.
+     * Now: if this phone was measured too slow, the phone voice speaks right away (one toast says why); otherwise a
+     * 12 s watchdog hands the text to the phone voice when DhVaani has not started speaking yet.
+     */
     private fun speakWithDhVaani(text: String, gen: Int) {
         if (!DhVaani.isReady()) {
             XLog.w(TAG, "dhvaani selected but not ready; using android voice")
@@ -329,23 +399,48 @@ object VoiceTts {
             speakWithAndroid(text, gen)
             return
         }
+        if (DhVaani.tooSlow()) {
+            XLog.w(TAG, "dhvaani too slow on this phone (${DhVaani.slowness()}x real time); using android voice")
+            if (!slowToastShown) {
+                slowToastShown = true
+                showProblem("DhVaani is too slow on this phone (about ${DhVaani.slowness().toInt()}× slower than speech), so the phone voice speaks.")
+            }
+            speakWithAndroid(text, gen)
+            return
+        }
+        val wasLoaded = DhVaani.loaded()   // the first reply after app start also loads the model (~10 s)
+        val gaveUp = java.util.concurrent.atomic.AtomicBoolean(false)
+        val firstSound = java.util.concurrent.atomic.AtomicBoolean(false)
+        main.postDelayed({
+            if (gen == generation.get() && !firstSound.get() && gaveUp.compareAndSet(false, true)) {
+                XLog.w(TAG, "dhvaani: no sound after ${DHVAANI_FIRST_SOUND_MS} ms; using android voice")
+                // Too slow only if the model was already loaded; a cold start just loads on (next reply tries again).
+                if (wasLoaded) DhVaani.markTooSlow()
+                showProblem("DhVaani is taking too long; the phone voice speaks this time.")
+                speakWithAndroid(text, gen)
+            }
+        }, DHVAANI_FIRST_SOUND_MS)
         worker.execute {
             val parts = text.split(Regex("(?<=[.!?।])\\s+")).filter { it.isNotBlank() }
             for ((index, part) in parts.withIndex()) {
-                if (gen != generation.get()) return@execute
+                if (gen != generation.get() || gaveUp.get()) return@execute
                 try {
-                    val pcm = DhVaani.synthesize(part) { gen != generation.get() } ?: return@execute
+                    val pcm = DhVaani.synthesize(part) { gen != generation.get() || gaveUp.get() } ?: return@execute
+                    if (index == 0 && !firstSound.compareAndSet(false, true)) return@execute
+                    if (index == 0 && gaveUp.get()) return@execute
                     if (gen == generation.get()) playPcm(pcm, gen)
                     if (index == parts.lastIndex) finished(gen)
                 } catch (e: Throwable) { // includes OutOfMemoryError and native load errors
                     XLog.e(TAG, "dhvaani failed; using android voice", e)
                     showProblem("DhVaani failed: ${e.javaClass.simpleName}: ${e.message.orEmpty().take(160)}")
-                    if (gen == generation.get()) speakWithAndroid(parts.drop(index).joinToString(" "), gen)
+                    if (gen == generation.get() && gaveUp.compareAndSet(false, true)) speakWithAndroid(parts.drop(index).joinToString(" "), gen)
                     return@execute
                 }
             }
         }
     }
+
+    @Volatile private var slowToastShown = false
 
     // ------------------------------------------------------------------ Android built-in voice
 
@@ -414,8 +509,7 @@ object VoiceTts {
         waiting = null
         val tts = androidTts ?: return
         if (attempt.gen != generation.get()) return
-        val hindi = attempt.text.any { it in '\u0900'..'\u097F' }
-        var locale = Locale(if (hindi) "hi" else "en", "IN")
+        var locale = VoiceLang.ttsLocale(attempt.text)   // Q239: the chosen voice language when the text is in it
         if (tts.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) {
             XLog.w(TAG, "android tts: language not available: $locale; using the phone's language")
             locale = Locale.getDefault()
@@ -636,12 +730,12 @@ object VoiceTts {
         if (audio.isMp3) playMp3(audio.bytes, gen) else playPcm(audio.bytes, gen)
     }
 
-    private fun playPcm(pcm: ByteArray, gen: Int) {
-        val minBuf = AudioTrack.getMinBufferSize(PCM_SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    private fun playPcm(pcm: ByteArray, gen: Int, sampleRate: Int = PCM_SAMPLE_RATE) {
+        val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = AudioTrack.Builder()
             .setAudioAttributes(speechAttributes)
             .setAudioFormat(AudioFormat.Builder()
-                .setSampleRate(PCM_SAMPLE_RATE)
+                .setSampleRate(sampleRate)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                 .build())
