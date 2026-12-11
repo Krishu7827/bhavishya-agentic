@@ -197,6 +197,8 @@ fun ChatScreen(
     onAutoReplyOpened: () -> Unit = {},
     /** Sidebar → Files: its own page (Q142/Q156). */
     onOpenFiles: () -> Unit = {},
+    /** Sidebar → Skills: its own page. */
+    onOpenSkills: () -> Unit = {},
     /** Files arriving from outside (shared in, Files → Send with Momo); taken once. */
     incoming: ComposeChatActivity.Incoming? = null,
     onIncomingTaken: () -> Unit = {},
@@ -481,6 +483,7 @@ fun ChatScreen(
             autoReplyOn = autoReplyOn,
             onOpenAutoReply = { closeDrawer(); showMonitorSheet = true },
             onOpenFiles = { closeDrawer(); onOpenFiles() },
+            onOpenSkills = { closeDrawer(); onOpenSkills() },
             userName = userName,
             userPictureUrl = userPictureUrl,
             usagePercent = usagePercent,

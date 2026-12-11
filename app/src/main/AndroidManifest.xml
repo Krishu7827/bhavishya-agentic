@@ -146,6 +146,20 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Skills: teach once, run many times (autoskill/). -->
+        <activity
+            android:name=".autoskill.ui.SkillsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".autoskill.ui.SkillRunActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".ui.files.FileViewerActivity"
             android:exported="false" />
@@ -332,6 +346,9 @@
         <!-- Scheduled tasks: alarms and notification buttons -->
         <receiver
             android:name=".schedule.ScheduledTaskReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".autoskill.SkillReceiver"
             android:exported="false" />
 
         <!-- Debug: trigger tasks via ADB broadcast -->

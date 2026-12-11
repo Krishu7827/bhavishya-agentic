@@ -225,6 +225,7 @@ class ComposeChatActivity : ComponentActivity() {
                 incoming = _incoming.value,
                 onIncomingTaken = { _incoming.value = null },
                 onOpenFiles = { site.bhavishya.agent.ui.files.FilesActivity.start(this) },
+                onOpenSkills = { site.bhavishya.agent.autoskill.ui.SkillsActivity.start(this) },
                 openAutoReply = _openAutoReply.value,
                 onAutoReplyOpened = { _openAutoReply.value = false },
                 notchOn = notchOn,

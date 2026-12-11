@@ -102,6 +102,8 @@ internal fun MoSidebar(
     autoReplyOn: Boolean,
     onOpenAutoReply: () -> Unit,
     onOpenFiles: () -> Unit,
+    /** Sidebar → Skills (teach once, run many times). */
+    onOpenSkills: () -> Unit = {},
     userName: String?,
     userPictureUrl: String?,
     usagePercent: Int?,
@@ -219,6 +221,8 @@ internal fun MoSidebar(
             }
             CardDivider(colors)
             FeatureRow(R.drawable.ph_folder_simple, stringResource(R.string.drawer_files), colors, onOpenFiles)
+            CardDivider(colors)
+            FeatureRow(R.drawable.ph_magic_wand, stringResource(R.string.drawer_skills), colors, onOpenSkills)
         }
         Spacer(Modifier.height(4.dp))
 

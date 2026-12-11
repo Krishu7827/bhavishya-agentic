@@ -102,6 +102,7 @@ class TaskOrchestrator(
     // ==================== Task Execution ====================
 
     fun cancelCurrentTask() {
+        site.bhavishya.agent.autoskill.SkillRunner.cancel()
         if (!taskSessionStore.markStopping()) return
         site.bhavishya.agent.voice.TaskSpeech.endTask()
         if (::agentService.isInitialized) {
@@ -125,6 +126,14 @@ class TaskOrchestrator(
         responseStyle: ResponseStyle = ResponseStyle.TEXT,
     ) {
         XLog.i(TAG, "startNewTask: messageID=$messageID, responseStyle=$responseStyle, isFallback=$isFallback")
+        // A taught skill is driving the phone: don't let a second automation fight it.
+        if (site.bhavishya.agent.autoskill.SkillRunner.isRunning) {
+            val busy = site.bhavishya.agent.autoskill.SkillNotices.t(R.string.sk_err_skill_running)
+            XLog.w(TAG, "Rejecting task: a skill is running (${site.bhavishya.agent.autoskill.SkillRunner.runningSkillId})")
+            taskEventCallback?.invoke(TaskEvent.Failed(busy))
+            ChannelManager.sendMessage(channel, busy, messageID)
+            return
+        }
         // Acquire task lock if not already held
         if (!isTaskRunning()) {
             if (!tryAcquireTask(messageID, channel, task)) {
@@ -143,6 +152,16 @@ class TaskOrchestrator(
                 )
                 taskEventCallback?.invoke(TaskEvent.Failed("Another task is still running. Stop it first."))
                 ChannelManager.sendMessage(channel, "Another task is still running. Stop it first.", messageID)
+                return
+            }
+        }
+
+        // A skill the user taught ("punch in chalao"): runs on the phone, no AI. Checked before the
+        // built-in quick commands, because the user's own phrase is the more specific meaning.
+        if (!isFallback) {
+            val taught = site.bhavishya.agent.autoskill.SkillVoice.match(task)
+            if (taught != null) {
+                runTaughtSkill(taught, channel, messageID)
                 return
             }
         }
@@ -482,6 +501,45 @@ class TaskOrchestrator(
                 onTaskFinished()
             }
         }, responseStyle = responseStyle)
+    }
+
+    /** Runs a taught skill for chat/voice while holding the task lock; reports like any task. */
+    private fun runTaughtSkill(match: site.bhavishya.agent.autoskill.SkillVoice.Match, channel: Channel, messageID: String) {
+        val app = BhavishyaApplication.instance
+        val skill = match.skill
+        XLog.i(TAG, "Taught skill route: ${skill.id} '${skill.name}' rest='${match.rest.take(80)}'")
+        fun finishWith(message: String, ok: Boolean) {
+            ChannelManager.sendMessage(channel, message, messageID)
+            taskEventCallback?.invoke(if (ok) TaskEvent.Completed(message) else TaskEvent.Failed(message))
+            releaseTask()
+            ForegroundService.resetToIdle(app)
+            if (ok) FloatingCircleManager.setSuccessState(message) else FloatingCircleManager.setErrorState(message)
+            onTaskFinished()
+        }
+        if (skill.vars.isNotEmpty()) {
+            // Rows are always looked at before anything is submitted: open the run page with what was said.
+            try {
+                app.startActivity(site.bhavishya.agent.autoskill.ui.SkillsActivity.runIntent(app, skill.id, match.rest))
+            } catch (e: Exception) {
+                XLog.e(TAG, "Could not open the skill run page", e)
+            }
+            finishWith(site.bhavishya.agent.autoskill.SkillNotices.t(R.string.sk_voice_preview, skill.name), true)
+            return
+        }
+        val reason = site.bhavishya.agent.autoskill.SkillRunner.start(
+            app, skill, emptyList(), site.bhavishya.agent.autoskill.SkillRunner.Source.VOICE, ownsTaskLock = true,
+            listener = object : site.bhavishya.agent.autoskill.SkillRunner.Listener {
+                override fun onProgress(line: String) {
+                    taskEventCallback?.invoke(TaskEvent.Progress(0, line))
+                    ForegroundService.updateTaskStatus(app, line)
+                }
+
+                override fun onDone(outcome: site.bhavishya.agent.autoskill.SkillRunner.Outcome) {
+                    finishWith(outcome.message(), outcome.allOk)
+                }
+            },
+        )
+        if (reason != null) finishWith(reason, false)
     }
 
     private fun runQuickCommand(

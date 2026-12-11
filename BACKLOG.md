@@ -8,6 +8,12 @@ Priority: `P0` = blocks users, fix now. `P1` = next up. `P2` = when we get to it
 
 ---
 
+## Skills: teach once, run many times — 2026-12-11
+
+- [ ] **P1 / code written, not yet built or device-tested** Skills section (`autoskill/`, sidebar → Skills): teach by doing (accessibility events → small versioned JSON on the phone), review/edit steps, variables + data rows (paste, file, voice, register photo), run by tap / voice phrase / time reminder (tap = consent). Runs: accessibility-tree locator scoring (id, text, description, inner text, class, place) → relaxed match + popup + scroll → optional one AI call per missing step, saved back into the skill. Event-driven waits (no fixed sleeps), risky steps never retried, per-day row dedupe marked at the moment of the submit tap, success only when the success text/toast is seen. Next: build + unit tests, SK1–SK14 on two phones, then 100-run reliability numbers (median/P95, success, recovery, duplicate rate) before any release claim.
+- [ ] **P2** Skills v2 ideas: conditional branches/loops inside a skill, sub-skills, OCR fallback for screens with no accessibility tree (Flutter/WebView/games), notification and app-open triggers, export/import a skill as a file.
+
+
 ## User-directed synthesized voice notes — 2026-12-11
 
 - [x] **P1 / encrypted build installed 17:01** Provision the existing Chirp key into an encrypted built-in APK and reinstall on the connected HMD. User explicitly chose embedded encryption instead of device-only Android Keystore after being told that the APK contains the decrypt logic/material and the key remains extractable. AES-GCM envelope retained in ignored owner-only local.properties; generated fields/APK contain no plaintext key. Decrypted input equivalence, packaged encrypted fields, plaintext absence and installed/local SHA256 verified. TS5 catalog/error-path and TS1–TS4 playback acceptance remain user-owned; no provider calls made.

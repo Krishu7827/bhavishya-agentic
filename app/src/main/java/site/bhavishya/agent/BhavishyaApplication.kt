@@ -57,6 +57,7 @@ class BhavishyaApplication : BaseApp() {
         // Lightweight initialization (main thread)
         appViewModelInstance.initCommon()
         site.bhavishya.agent.schedule.ScheduledRunner.init(this)
+        site.bhavishya.agent.autoskill.SkillAlarms.rearmAll()
         Thread({
             try {
                 android.util.Log.e("BHAVISHYA_INIT", "app-async-init thread STARTED")

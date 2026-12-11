@@ -58,6 +58,15 @@ This is the repo map for coding agents. Keep canonical information in existing f
 - For GPU/local runtime reports, collect logs and keep CPU fallback truthful before changing backend selection.
 
 
+## Skills — teach once, run many times (11 Dec 2026)
+- Own section: `autoskill/` (engine) + `autoskill/ui/` (SkillsActivity: list, teach, edit, run/rows; SkillRunActivity: reminder tap → run). Sidebar → Skills (MomoDrawer `onOpenSkills`). Strings: `res/values*/strings_skills.xml`.
+- `TaughtSkill.kt` model, `SkillJson.kt` (schema v1 + migrate), `SkillStore.kt` (files/autoskill: skills, runs.jsonl, per-day done rows).
+- `SkillRecorder.kt` teach mode (fed from BhavishyaAccessibilityService.onAccessibilityEvent); `SkillPill.kt` overlay bar (accessibility overlay, no extra permission).
+- `SkillRunner.kt` executor: `NodeFinder` + `LocatorScore` (layer 1), `NodeFinder.recover` (layer 2), `AiHeal` (layer 3, once per step). `ScreenSignal.kt` event-driven waits + toasts. `AiRows` rows from text/photo.
+- Triggers: `SkillVoice.kt` (TaskOrchestrator.startNewTask → runTaughtSkill, before QuickCommand), `SkillAlarms.kt` + `SkillReceiver` (AlarmManager reminders; rearmed in BhavishyaApplication), `SkillNotices.kt`.
+- Pure logic (TextMatch, RowsParser, LocatorScore, TriggerTime, SkillVoice.matchIn) has JVM tests in `app/src/test/java/site/bhavishya/agent/autoskill/`. QA: QA_CHECKLIST SK1–SK14.
+
+
 ## Session-test fixes, Q164–Q190 (8 Dec 2026)
 - Spec: docs/MOMO_REDESIGN_SPEC.md "Session-test fixes — round 5/6/7". QA: QA_CHECKLIST.md R1–R16.
 - Tap on tucked Momo = wake pipeline: FloatingCircleManager.wakeByTap(); overlay callbacks wired in wireOverlay() (were never set).

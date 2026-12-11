@@ -90,7 +90,7 @@ object ScheduledRunner {
         if (waking) return
         runningId?.let {
             // Safety net if a run ended without telling us.
-            if (vm.isTaskRunning()) { later(BUSY_RETRY_MS); return }
+            if (vm.isTaskRunning() || site.bhavishya.agent.autoskill.SkillRunner.isRunning) { later(BUSY_RETRY_MS); return }
             finish()
         }
         val run = Schedules.pending().filterNot { it.needsTap }.minByOrNull { it.dueAt } ?: return
@@ -99,7 +99,7 @@ object ScheduledRunner {
             later(0)
             return
         }
-        if (vm.isTaskRunning()) { later(BUSY_RETRY_MS); return }
+        if (vm.isTaskRunning() || site.bhavishya.agent.autoskill.SkillRunner.isRunning) { later(BUSY_RETRY_MS); return }
 
         val keyguard = app.getSystemService(KeyguardManager::class.java)
         if (keyguard.isDeviceLocked) {

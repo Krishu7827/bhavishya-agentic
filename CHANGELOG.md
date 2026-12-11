@@ -8,6 +8,8 @@ Versions (Q197): small fixes → x.y.(z+1); new features → x.(y+1).0; `version
 
 ## Unreleased
 
+- Skills (new section in the sidebar): teach Bhavishya a task once by doing it in any app; it saves the steps on the phone and runs them again by one tap, by voice ("punch in chalao") or from a time reminder. Runs need no AI, survive moved buttons and new popups, never submit the same entry twice in a day, and say "done" only after seeing the success text. Skills with blanks (shop, quantity) run over a list typed, pasted, spoken or photographed. Not yet device-tested.
+
 - Voice input now requests automatic language switching where Android's speech recognizer supports it, independently of the output voice. Chat and task replies use the chosen speaking language, including selected Chirp or active Piper voices, unless the user requests a different reply language. Older/unsupported speech recognizers still follow the phone's input language; device listening tests are pending.
 - Chirp 3 HD can gently vary speaking pace when a spoken answer contains a clear happy or sad emoji; it keeps the reply's words, skips the emoji name, and stays neutral for mixed signals. The preview SSML control is available for synchronous Chirp voices across their offered languages, but a specific emotional tone is not guaranteed; device listening tests are pending.
 - Momo's voice-task answers and chat Read aloud now speak the whole reply in order, even when it is long. Short on-screen cards remain short; device listening tests are still pending.

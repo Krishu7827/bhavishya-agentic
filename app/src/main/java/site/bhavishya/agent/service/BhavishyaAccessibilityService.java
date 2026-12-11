@@ -170,6 +170,9 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
         }
         // Momo stays above the keyboard (v4).
         if (event != null) KeyboardWatch.INSTANCE.onEvent(event.getEventType());
+        // Skills: screen-change signal for event-driven waits, and teach mode.
+        site.bhavishya.agent.autoskill.ScreenSignal.onEvent(event, getPackageName());
+        site.bhavishya.agent.autoskill.SkillRecorder.onEvent(this, event);
         // Q167/Q178: ads in the player Bhavishya just started are skipped or muted, with no AI.
         site.bhavishya.agent.media.AdWatch.INSTANCE.onEvent(event);
         // Test report: which app is in front (only when it changes).
@@ -208,6 +211,7 @@ public class BhavishyaAccessibilityService extends AccessibilityService {
     public boolean onUnbind(Intent intent) {
         if (paymentAppGuard != null) paymentAppGuard.stop();
         TapHighlight.release(this);
+        site.bhavishya.agent.autoskill.SkillPill.INSTANCE.hide();
         try { getAccessibilityButtonController().unregisterAccessibilityButtonCallback(shortcutButton); } catch (Exception ignored) {}
         // After the payment-app pause (disableSelf) Android unbinds but may not destroy us right away.
         // Forget this instance now, so the app never reports "on" for a service that is gone and a
