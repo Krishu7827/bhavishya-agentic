@@ -2,6 +2,36 @@
 <!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
 <!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="tool_name_speak">तैयार आवाज़ सुनाएँ</string>
+    <string name="speak_tool_failed">आवाज़ नहीं चली: %1$s</string>
+
+    <string name="bv_subtitle">अपनी पसंद की आवाज़ चुनें।</string>
+    <string name="bv_current">चुनी आवाज़: %1$s · %2$s</string>
+    <string name="bv_preview">सुनें</string>
+    <string name="bv_loading">तैयार हो रहा…</string>
+    <string name="bv_playing">स्ट्रीमिंग प्रीव्यू…</string>
+    <string name="bv_media_muted">मीडिया वॉल्यूम बढ़ाकर फिर कोशिश करें।</string>
+    <string name="bv_audio_output">मीडिया वॉल्यूम और जुड़े हेडफ़ोन या Bluetooth इस्तेमाल होंगे।</string>
+    <string name="bv_use">आवाज़ चुनें</string>
+    <string name="bv_selected">चुनी गई</string>
+    <string name="bv_previous">पिछली</string>
+    <string name="bv_next">अगली</string>
+    <string name="bv_usage">ऐप डेवलपर की key से सीधे Google की स्ट्रीमिंग आवाज़। Google Cloud का शुल्क लग सकता है।</string>
+    <string name="vs_stream_model_migrated">Gemini आवाज़ अब स्ट्रीमिंग मॉडल पर है। आपकी सेव की गई key और आवाज़ नहीं बदली।</string>
+    <string name="vs_removed_engine_migrated">Piper और DhVaani हटा दिए गए हैं। अब बची हुई cloud या Android आवाज़ चलेगी। डाउनलोड की गई फ़ाइलें नहीं हटाई गईं।</string>
+    <string name="vs_preview_cancelled">आवाज़ का प्रीव्यू रुक गया। नई key या आवाज़ सेव नहीं हुई।</string>
+    <string name="vs_settings_unreadable">आवाज़ की सेटिंग्स लोड नहीं हो सकीं। Voice replies में सेव की गई key हटाएँ या बदलें।</string>
+    <string name="bv_stop">बोलना रोकें</string>
+    <string name="bv_other_instead">दूसरी आवाज़ इस्तेमाल करें</string>
+    <string name="bv_other">दूसरी आवाज़ें</string>
+    <string name="bv_hide_other">दूसरी आवाज़ें छिपाएँ</string>
+    <string name="bv_retry">फिर कोशिश करें</string>
+    <string name="bv_load_failed">आवाज़ें लोड नहीं हुईं।</string>
+    <string name="bv_empty">आवाज़ें उपलब्ध नहीं। बाद में कोशिश करें।</string>
+    <string name="bv_preview_failed">यह आवाज़ नहीं सुनाई जा सकी।</string>
+    <string name="bv_save_failed">आवाज़ का चुनाव सेव नहीं हुआ।</string>
+    <string name="bv_saved_provider">सेव की गई %1$s आवाज़</string>
+    <string name="bv_play_active">मौजूदा आवाज़ सुनें</string>
 
     <!-- Common -->
     <string name="common_cancel">रहने दें</string>
@@ -575,7 +605,7 @@
 
     <!-- Voice -->
     <string name="vs_head">असली जैसी आवाज़ (वैकल्पिक)</string>
-    <string name="vs_body">अपनी Gemini (Google AI Studio) या ElevenLabs key डालें, Bhavishya उसी आवाज़ में बोलेगा। Key इस फ़ोन पर encrypted रहती है और सिर्फ़ उसी provider को जाती है; ख़र्च आपके अकाउंट पर। Key न हो तो फ़ोन की आवाज़ चलेगी।</string>
+    <string name="vs_body">अपनी Gemini (Google AI Studio) या ElevenLabs key डालें। जवाबों में इसे इस्तेमाल करने के लिए पहले ऊपर चुनी आवाज़ का चुनाव हटाएँ। Key इस फ़ोन पर encrypted रहती है और सिर्फ़ उसी provider को जाती है; ख़र्च आपके अकाउंट पर। फ़ोन की आवाज़ फ़ॉलबैक है।</string>
     <string name="vs_test_phone">फ़ोन की आवाज़ सुनें</string>
     <string name="vs_on">%1$s आवाज़ चालू ✓</string>
     <string name="vs_key_line">Key %1$s · %2$s आवाज़</string>
@@ -586,25 +616,8 @@
     <string name="vs_checking">%1$s से key जाँच रहे हैं…</string>
     <string name="vs_check_hint">Paste करते ही key जाँची जाएगी।</string>
     <string name="vs_test_save">जाँचकर सेव करें</string>
-    <string name="vs_dh_title">DhVaani आवाज़ (वैकल्पिक, प्रयोग)</string>
-    <string name="vs_dh_in_use">चालू है। न चले तो फ़ोन की आवाज़।</string>
-    <string name="vs_dh_about">फ़ोन पर ही चलता है। लगभग 177 MB और आपकी आवाज़ की छोटी रिकॉर्डिंग चाहिए।</string>
-    <string name="vs_dh_downloading">डाउनलोड हो रहा है…</string>
-    <string name="vs_dh_download">डाउनलोड करें (~177 MB)</string>
-    <string name="vs_dh_stop_rec">रिकॉर्डिंग रोकें</string>
-    <string name="vs_dh_rec_again">फिर से रिकॉर्ड करें</string>
-    <string name="vs_dh_rec">मेरी आवाज़ रिकॉर्ड करें</string>
-    <string name="vs_dh_use_phone">फ़ोन की आवाज़ लगाएँ</string>
-    <string name="vs_dh_use">DhVaani लगाएँ</string>
-    <string name="vs_dh_delete">DhVaani फ़ाइलें हटाएँ</string>
-    <string name="vs_dh_starting">डाउनलोड शुरू… यह स्क्रीन खुली रखें।</string>
-    <string name="vs_dh_downloaded">डाउनलोड हो गया। अब आवाज़ रिकॉर्ड करें।</string>
-    <string name="vs_dh_need_mic">माइक की अनुमति दें, फिर Record दबाएँ।</string>
-    <string name="vs_dh_recording">रिकॉर्डिंग… ऊपर की पंक्ति पढ़ें, फिर रोकें दबाएँ।</string>
-    <string name="vs_dh_rec_fail">रिकॉर्ड नहीं हुआ (%1$s)।</string>
-    <string name="vs_dh_saved">आवाज़ सेव हो गई।</string>
     <string name="vs_paste_first">पहले key paste करें।</string>
-    <string name="vs_key_ok">%1$s key चल गई और सेव हो गई। अब Bhavishya सुनाई देना चाहिए।</string>
+    <string name="vs_key_ok">%1$s का स्ट्रीमिंग प्रीव्यू पूरा हुआ। Key सेव हो गई।</string>
     <string name="vs_key_bad">%1$s Key सेव नहीं हुई।</string>
     <string name="vs_remove_q">आवाज़ की key हटाएँ?</string>
     <string name="vs_remove_body">Key इस फ़ोन से हट जाएगी, जवाब फ़ोन की आवाज़ में।</string>
@@ -1148,23 +1161,6 @@ Reply:
     <string name="vs_voice_id_ok">आवाज़ सेव हो गई। अब Bhavishya इसी में बोलेगा।</string>
     <string name="vs_voice_id_bad">यह आवाज़ नहीं चली: %1$s</string>
     <string name="vs_lang_title">आवाज़ की भाषा</string>
-    <string name="vs_lang_sub">Momo इसी भाषा में जवाब बोलेगा। फ़ोन जहाँ समर्थित हो, माइक्रोफ़ोन आपकी बोली की भाषा अपने-आप पहचानने की कोशिश करेगा।</string>
+    <string name="vs_lang_sub">दूसरी आवाज़ों के जवाब की भाषा। ऊपर की आवाज़ें वहीं चुनी भाषा इस्तेमाल करती हैं। फ़ोन जहाँ समर्थित हो, माइक्रोफ़ोन आपकी बोली की भाषा अपने-आप पहचानने की कोशिश करेगा।</string>
     <string name="vs_lang_change">भाषा बदलें</string>
-    <string name="vs_piper_title">फ़ोन की आवाज़ (Piper, बिना इंटरनेट)</string>
-    <string name="vs_piper_sub">%1$s की आवाज़ें जो इसी फ़ोन पर चलती हैं।</string>
-    <string name="vs_piper_pick_lang">ऊपर आवाज़ की भाषा चुनें, फिर उसकी फ़ोन वाली आवाज़ें दिखेंगी।</string>
-    <string name="vs_piper_not_here">Piper अभी इस फ़ोन पर %1$s नहीं पढ़ सकता; फ़ोन की Google आवाज़ बोलेगी।</string>
-    <string name="vs_piper_load">आवाज़ें दिखाएँ</string>
-    <string name="vs_piper_loading">आवाज़ों की सूची आ रही है…</string>
-    <string name="vs_piper_none">Piper में अभी %1$s की आवाज़ नहीं है; फ़ोन की Google आवाज़ बोलेगी।</string>
-    <string name="vs_piper_download">डाउनलोड</string>
-    <string name="vs_piper_use">लगाएँ</string>
-    <string name="vs_piper_in_use">लगी हुई है</string>
-    <string name="vs_piper_delete">हटाएँ</string>
-    <string name="vs_piper_all">Piper की सभी भाषाएँ (%1$d)</string>
-    <string name="vs_piper_all_title">Piper में ये भाषाएँ हैं</string>
-    <string name="vs_piper_on_phone">%1$s · %2$d आवाज़ें · इस फ़ोन पर पढ़ सकता है</string>
-    <string name="vs_piper_google">%1$s · %2$d आवाज़ें · फ़ोन की Google आवाज़ बोलेगी</string>
-    <string name="vs_piper_failed">आवाज़ों की सूची नहीं आई। इंटरनेट देखें।</string>
-    <string name="vs_piper_saved">अब Momo की आवाज़ %1$s है।</string>
 </resources>

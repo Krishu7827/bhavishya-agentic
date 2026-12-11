@@ -20,6 +20,7 @@ import site.bhavishya.agent.AppRequirement
 import site.bhavishya.agent.BhavishyaApplication
 import site.bhavishya.agent.R
 import site.bhavishya.agent.ServiceBindingState
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.agent.SteeringQueue
 import site.bhavishya.agent.agent.TokenMonitor
 import site.bhavishya.agent.channel.Channel
@@ -197,21 +198,37 @@ object FloatingCircleManager {
      */
     @Volatile private var spokenTaskText: String? = null
     @Volatile private var spokenTaskAt = 0L
+    @Volatile private var taskNarrationSuppressed = false
     private const val SPOKEN_TASK_TTL_MS = 15 * 60_000L
 
+    fun resetTaskNarration() {
+        taskNarrationSuppressed = false
+        XLog.d(TAG, "task narration reset for new task")
+    }
+
+    fun silenceTaskNarration() {
+        taskNarrationSuppressed = true
+        spokenTaskText = null
+        XLog.i(TAG, "task narration suppressed through task end: explicit speech requested")
+        ThreadUtils.runOnUiThread { site.bhavishya.agent.voice.TaskNarrator.pause() }
+    }
+
     private fun markSpokenTask(task: String) {
+        if (taskNarrationSuppressed) return
         spokenTaskText = task.trim()
         spokenTaskAt = SystemClock.elapsedRealtime()
     }
 
     /** The chat screen's mic was used to compose [task]: speak its progress and answer too. */
     fun markDictatedTask(task: String) {
+        if (taskNarrationSuppressed) return
         markSpokenTask(task)
         site.bhavishya.agent.voice.VoiceTts.speakStep(site.bhavishya.agent.voice.TaskNarrator.ack())
     }
 
     /** Speaks [text] if the running task is being narrated. */
     private fun speakIfVoiceTask(text: String, endOfTask: Boolean, step: Boolean = false) {
+        if (taskNarrationSuppressed) { XLog.d(TAG, "task speech suppressed: endOfTask=$endOfTask"); return }
         val task = spokenTaskText
         XLog.i(TAG, "speak request: narrating=${task != null} endOfTask=$endOfTask chars=${text.length}")
         if (task == null) return
@@ -1175,7 +1192,7 @@ object FloatingCircleManager {
     }
 
     private fun dispatchVoiceTask(task: String) {
-        XLog.i(TAG, "voice task: $task")
+        XLog.i(TAG, "voice task: $task, responseStyle=${ResponseStyle.SPOKEN}")
         setState(State.STARTING)
         markSpokenTask(task)
         voiceLed = true
@@ -1191,7 +1208,9 @@ object FloatingCircleManager {
             if (handler != null) {
                 handler(task)
             } else {
-                BhavishyaApplication.appViewModelInstance.startTask(task, "voice_${System.currentTimeMillis()}") { event ->
+                BhavishyaApplication.appViewModelInstance.startTask(
+                    task, "voice_${System.currentTimeMillis()}", responseStyle = ResponseStyle.SPOKEN,
+                ) { event ->
                     if (event is site.bhavishya.agent.TaskEvent.Failed) setErrorState(event.error)
                 }
             }
@@ -1213,6 +1232,7 @@ object FloatingCircleManager {
                     Intent(app, site.bhavishya.agent.ui.chat.ComposeChatActivity::class.java)
                         .putExtra(site.bhavishya.agent.ui.chat.ComposeChatActivity.EXTRA_TASK, task)
                         .putExtra(site.bhavishya.agent.ui.chat.ComposeChatActivity.EXTRA_NEW_CHAT, true)
+                        .putExtra(site.bhavishya.agent.ui.chat.ComposeChatActivity.EXTRA_SPOKEN, true)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 )
             }

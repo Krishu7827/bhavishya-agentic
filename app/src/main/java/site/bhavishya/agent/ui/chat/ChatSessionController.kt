@@ -10,6 +10,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import dev.langchain4j.data.message.AiMessage
 import dev.langchain4j.data.message.SystemMessage
 import dev.langchain4j.data.message.UserMessage
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.agent.llm.BackendLlm
 import site.bhavishya.agent.agent.llm.LlmClient
 import site.bhavishya.agent.agent.llm.LlmSessionManager
@@ -84,7 +85,8 @@ class ChatSessionController(
     fun releaseForTask() = Unit
     fun prepareForTaskStart() = Unit
 
-    fun sendChat(text: String) {
+    fun sendChat(text: String, responseStyle: ResponseStyle = ResponseStyle.TEXT) {
+        XLog.i(TAG, "sendChat: responseStyle=$responseStyle")
         val chatClient = client ?: LlmSessionManager.createCloudClient(temperature = 0.7).also { client = it }
         addUser(text)
         uiState.isAwaitingReply.value = true
@@ -93,7 +95,8 @@ class ChatSessionController(
         executor.submit {
             try {
                 if (history.isEmpty()) rebuildHistoryFromVisibleMessages(excludeLastUser = true)
-                history[0] = SystemMessage.from(systemPrompt())
+                history[0] = SystemMessage.from(systemPrompt(responseStyle))
+                XLog.i(TAG, "sendChat: responseStyle=$responseStyle, style applied to system prompt")
                 history.add(UserMessage.from(text))
                 val response = chatClient.chat(history, emptyList())
                 val responseText = response.text ?: "(no response)"
@@ -151,9 +154,9 @@ class ChatSessionController(
 
     // ------------------------------------------------------------------ helpers
 
-    private fun systemPrompt(): String =
+    private fun systemPrompt(responseStyle: ResponseStyle = ResponseStyle.TEXT): String =
         site.bhavishya.agent.agent.PromptUtils.applyGlobalPrompt(restoredSystemPrompt ?: BASE_SYSTEM_PROMPT) +
-            VoiceLang.promptSection()
+            VoiceLang.promptSection() + responseStyle.promptSection()
 
     private fun buildRestoredSystemPrompt(conversationId: String?, visibleMessages: List<ChatMessage>): String? {
         val meaningful = visibleMessages.filter { it.role == ChatMessage.Role.USER || it.role == ChatMessage.Role.ASSISTANT }

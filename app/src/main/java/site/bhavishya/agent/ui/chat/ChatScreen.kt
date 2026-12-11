@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.painterResource
 import site.bhavishya.agent.R
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.ui.theme.Luxe
 import site.bhavishya.agent.ui.momo.Momo
 import site.bhavishya.agent.ui.momo.MomoMood
@@ -165,7 +166,7 @@ fun ChatScreen(
     sessionTokens: Int = 0,
     sessionCost: Double = 0.0,
     onSendChat: (String) -> Unit,
-    onSendTask: (String) -> Unit,
+    onSendTask: (String, ResponseStyle) -> Unit,
     onStartMonitor: (MonitorTargetSpec) -> Unit = {},
     onSendDirectMessage: (contact: String, app: String, message: String) -> Unit = { _, _, _ -> },
     onNewChat: () -> Unit,
@@ -353,9 +354,9 @@ fun ChatScreen(
         }
     }
     val attach: () -> Unit = { attachMenu = true }
-    val sendWithAttachment: (String) -> Unit = { text ->
+    val sendWithAttachment: (String, ResponseStyle) -> Unit = { text, style ->
         val tags = attachments.joinToString("\n") { ChatFiles.tag(it) }
-        onSendTask(if (tags.isNotEmpty()) tags + "\n" + text else text)
+        onSendTask(if (tags.isNotEmpty()) tags + "\n" + text else text, style)
         attachments.clear()
         askWhat = false
     }
@@ -365,7 +366,7 @@ fun ChatScreen(
         onIncomingTaken()
         goTo(HomeTab.Baat)
         inc.paths.map { java.io.File(it) }.filter { it.exists() && it !in attachments }.forEach { attachments.add(it) }
-        if (inc.sendText.isNotBlank()) { sendWithAttachment(inc.sendText); return@LaunchedEffect }
+        if (inc.sendText.isNotBlank()) { sendWithAttachment(inc.sendText, ResponseStyle.TEXT); return@LaunchedEffect }
         if (inc.prefill.isNotBlank()) prefillText = inc.prefill
         if (inc.askWhat && inc.paths.isNotEmpty()) {
             askWhat = true
@@ -445,7 +446,7 @@ fun ChatScreen(
     val retry: (ChatMessage) -> Unit = { reply ->
         val idx = messages.indexOf(reply)
         val ask = (if (idx >= 0) messages.subList(0, idx) else messages).lastOrNull { it.role == ChatMessage.Role.USER }?.content
-        if (ask != null && !isTaskRunning) onSendTask(ask)
+        if (ask != null && !isTaskRunning) onSendTask(ask, ResponseStyle.TEXT)
     }
     val autoReplyOn = remember(drawerOpen, activeTasks) {
         runCatching {
@@ -613,7 +614,7 @@ fun ChatScreen(
                                         actions = remember {
                                             FileActions(
                                                 onSend = { prefillText = context.getString(R.string.fv_send_prefill) },
-                                                onExplain = { sendWithAttachment(context.getString(R.string.files_explain_prefill)) },
+                                                onExplain = { sendWithAttachment(context.getString(R.string.files_explain_prefill), ResponseStyle.TEXT) },
                                                 onBrowse = { browsing = it },
                                             )
                                         },

@@ -21,9 +21,18 @@ This is the repo map for coding agents. Keep canonical information in existing f
 | Path | Purpose |
 |------|---------|
 | `app/src/main/java/site/bhavishya/agent/` | Android app source |
+| `app/src/main/java/site/bhavishya/agent/voice/BhavishyaVoiceCard.kt` | Direct Google Chirp carousel; explicit streaming preview and selection, no synthesis when browsing |
+| `app/src/main/java/site/bhavishya/agent/tool/impl/SpeakTool.kt` | Generic immediate `speak(text)` contract; no app/recorder workflow |
+| `app/src/main/java/site/bhavishya/agent/voice/TaskSpeech.kt` | Task-owned speech reservation, bounded completion/cancellation, narration isolation |
+| `app/src/main/java/site/bhavishya/agent/voice/VoiceTts.kt` | Shared cancellable voice worker, settings/key migration, replies/narration/previews/tool dispatch |
+| `app/src/main/java/site/bhavishya/agent/voice/SpeechStream.kt` | Bounded incremental PCM AudioTrack playback, transport cancellation, speaker-route/drain checks |
+| `app/src/main/java/site/bhavishya/agent/voice/ChirpTts.kt` | Direct Google catalog and API-key-authenticated gRPC streaming; no backend TTS |
+| `app/src/main/java/site/bhavishya/agent/voice/CloudSpeech.kt` | Gemini Interactions SSE and ElevenLabs PCM streaming |
+| `app/src/main/java/site/bhavishya/agent/voice/AndroidSpeech.kt` | Engine-controlled Android TTS; buffered speaker-routed tool exception, no automatic replay |
 | `app/src/main/java/site/bhavishya/agent/ui/chat/AccessibilityWelcomeDialog.kt` | Themed accessibility-OFF guidance; chat activity owns visibility, coordinator owns system-settings navigation |
 | `app/src/main/java/site/bhavishya/agent/agent/AgentConfig.kt` | Cloud base system prompt restored to original text at user request; runtime round cap remains removed |
 | `app/src/main/java/site/bhavishya/agent/agent/DefaultAgentService.kt` | Agent loop and prompt composition; email-specific guard and its tests removed 2026-11-04, other existing guards retained |
+| `app/src/main/java/site/bhavishya/agent/agent/ResponseStyle.kt` | Per-request TEXT/SPOKEN presentation and shared generation guidance; independent of STT/TTS language and playback |
 | `app/src/main/assets/playbooks/` | Built-in playbooks used by the agent harness |
 | `app/src/main/res/drawable/ic_bhavishya.xml` | Original B. vector mark for adaptive/themed icons and notification status |
 | `app/build.gradle.kts` | Bhavishya APK naming and generated `assets/legal/` copies of root LICENSE/NOTICE; original package/signing retained |

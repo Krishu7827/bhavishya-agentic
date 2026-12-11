@@ -2,6 +2,36 @@
 <!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
 <!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="tool_name_speak">Speak prepared audio</string>
+    <string name="speak_tool_failed">Speech failed: %1$s</string>
+
+    <string name="bv_subtitle">Find a voice that feels like you.</string>
+    <string name="bv_current">Selected: %1$s · %2$s</string>
+    <string name="bv_preview">Preview</string>
+    <string name="bv_loading">Preparing…</string>
+    <string name="bv_playing">Streaming preview…</string>
+    <string name="bv_media_muted">Turn up media volume, then retry.</string>
+    <string name="bv_audio_output">Uses media volume and connected headphones or Bluetooth.</string>
+    <string name="bv_use">Use voice</string>
+    <string name="bv_selected">Selected</string>
+    <string name="bv_previous">Previous</string>
+    <string name="bv_next">Next</string>
+    <string name="bv_usage">Streams directly from Google using the app developer\'s key. Google Cloud charges may apply.</string>
+    <string name="vs_stream_model_migrated">Gemini voice updated to the streaming model. Your saved key and voice are unchanged.</string>
+    <string name="vs_removed_engine_migrated">Piper and DhVaani were removed. Your remaining cloud voice or Android voice is now used. Downloaded files were not deleted.</string>
+    <string name="vs_preview_cancelled">Voice preview stopped. No new key or voice was saved.</string>
+    <string name="vs_settings_unreadable">Voice settings could not be loaded. Remove or replace the saved key in Voice replies.</string>
+    <string name="bv_stop">Stop speech</string>
+    <string name="bv_other_instead">Use another voice instead</string>
+    <string name="bv_other">Other voices</string>
+    <string name="bv_hide_other">Hide other voices</string>
+    <string name="bv_retry">Try again</string>
+    <string name="bv_load_failed">Could not load voices.</string>
+    <string name="bv_empty">No voices available. Try again later.</string>
+    <string name="bv_preview_failed">Could not preview this voice.</string>
+    <string name="bv_save_failed">Could not save your voice choice.</string>
+    <string name="bv_saved_provider">Saved %1$s voice</string>
+    <string name="bv_play_active">Play active voice</string>
 
     <!-- Common -->
     <string name="common_cancel">Cancel</string>
@@ -575,7 +605,7 @@
 
     <!-- Voice -->
     <string name="vs_head">Natural voice replies (optional)</string>
-    <string name="vs_body">Add your own Gemini (Google AI Studio) or ElevenLabs key and Bhavishya speaks with it while it works. Your key stays encrypted on this phone and goes only to that provider; usage counts on your account. Without a key, the phone\'s voice is used.</string>
+    <string name="vs_body">Add your own Gemini (Google AI Studio) or ElevenLabs key. To use it for replies, first clear the voice selected above. Your key stays encrypted on this phone and goes only to that provider; usage counts on your account. The phone\'s voice is the fallback.</string>
     <string name="vs_test_phone">Test phone voice</string>
     <string name="vs_on">%1$s voice is on ✓</string>
     <string name="vs_key_line">Key %1$s · %2$s voice</string>
@@ -586,25 +616,8 @@
     <string name="vs_checking">Checking key with %1$s…</string>
     <string name="vs_check_hint">The key is checked as soon as you paste it.</string>
     <string name="vs_test_save">Test &amp; save</string>
-    <string name="vs_dh_title">DhVaani voice (optional, experimental)</string>
-    <string name="vs_dh_in_use">In use. If it fails, the phone\'s voice is used.</string>
-    <string name="vs_dh_about">Runs on this phone. Needs about 177 MB and a short recording of your voice.</string>
-    <string name="vs_dh_downloading">Downloading…</string>
-    <string name="vs_dh_download">Download (about 177 MB)</string>
-    <string name="vs_dh_stop_rec">Stop recording</string>
-    <string name="vs_dh_rec_again">Record my voice again</string>
-    <string name="vs_dh_rec">Record my voice</string>
-    <string name="vs_dh_use_phone">Use phone voice instead</string>
-    <string name="vs_dh_use">Use DhVaani</string>
-    <string name="vs_dh_delete">Delete DhVaani files</string>
-    <string name="vs_dh_starting">Starting download… keep this screen open.</string>
-    <string name="vs_dh_downloaded">Downloaded. Now record your voice.</string>
-    <string name="vs_dh_need_mic">Allow the microphone, then tap Record again.</string>
-    <string name="vs_dh_recording">Recording… read the sentence above, then tap Stop.</string>
-    <string name="vs_dh_rec_fail">Couldn\'t record (%1$s).</string>
-    <string name="vs_dh_saved">Voice saved.</string>
     <string name="vs_paste_first">Paste your key first.</string>
-    <string name="vs_key_ok">%1$s key works and is saved. You should hear Bhavishya now.</string>
+    <string name="vs_key_ok">%1$s streamed preview finished. Key saved.</string>
     <string name="vs_key_bad">%1$s The key was not saved.</string>
     <string name="vs_remove_q">Remove voice key?</string>
     <string name="vs_remove_body">Your key is deleted from this phone and replies use the phone\'s voice.</string>
@@ -1148,23 +1161,6 @@ What went wrong: </string>
     <string name="vs_voice_id_ok">Voice saved. Bhavishya speaks in it now.</string>
     <string name="vs_voice_id_bad">This voice did not work: %1$s</string>
     <string name="vs_lang_title">Voice language</string>
-    <string name="vs_lang_sub">Momo answers aloud in this language. The microphone tries to detect your spoken language automatically where supported.</string>
+    <string name="vs_lang_sub">Output language for other voices. The carousel uses its selected language above. The microphone tries to detect your spoken language automatically where supported.</string>
     <string name="vs_lang_change">Change language</string>
-    <string name="vs_piper_title">Phone voice (Piper, works without internet)</string>
-    <string name="vs_piper_sub">%1$s voices that run on this phone.</string>
-    <string name="vs_piper_pick_lang">Choose a voice language above to see its phone voices.</string>
-    <string name="vs_piper_not_here">Piper can\'t read %1$s on this phone yet; the phone\'s Google voice speaks it.</string>
-    <string name="vs_piper_load">Show voices</string>
-    <string name="vs_piper_loading">Loading the voice list…</string>
-    <string name="vs_piper_none">Piper has no %1$s voice yet; the phone\'s Google voice speaks it.</string>
-    <string name="vs_piper_download">Download</string>
-    <string name="vs_piper_use">Use</string>
-    <string name="vs_piper_in_use">In use</string>
-    <string name="vs_piper_delete">Delete</string>
-    <string name="vs_piper_all">All Piper languages (%1$d)</string>
-    <string name="vs_piper_all_title">Languages Piper has</string>
-    <string name="vs_piper_on_phone">%1$s · %2$d voices · reads on this phone</string>
-    <string name="vs_piper_google">%1$s · %2$d voices · phone\'s Google voice speaks it</string>
-    <string name="vs_piper_failed">Couldn\'t load the voice list. Check the internet.</string>
-    <string name="vs_piper_saved">%1$s is now Momo\'s voice.</string>
 </resources>

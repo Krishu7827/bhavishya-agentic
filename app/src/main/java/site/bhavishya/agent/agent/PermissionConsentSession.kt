@@ -43,6 +43,9 @@ class PermissionConsentSession {
         private val current = ThreadLocal<PermissionConsentSession>()
         private val active = java.util.concurrent.atomic.AtomicReference<PermissionConsentSession?>()
 
+        internal fun currentSession(): PermissionConsentSession? = current.get()
+        internal fun anotherSessionActive(): Boolean = active.get()?.let { it !== current.get() } == true
+
         @JvmStatic
         fun notePermissionWindowChanged() {
             active.get()?.let {

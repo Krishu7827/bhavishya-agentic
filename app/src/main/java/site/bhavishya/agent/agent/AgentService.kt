@@ -7,7 +7,7 @@ package site.bhavishya.agent.agent
 interface AgentService {
     fun initialize(config: AgentConfig)
     fun updateConfig(config: AgentConfig)
-    fun executeTask(userPrompt: String, callback: AgentCallback)
+    fun executeTask(userPrompt: String, callback: AgentCallback, responseStyle: ResponseStyle = ResponseStyle.TEXT)
     fun cancel()
     fun shutdown()
     fun isRunning(): Boolean
