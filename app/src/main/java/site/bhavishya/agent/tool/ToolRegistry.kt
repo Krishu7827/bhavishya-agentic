@@ -85,6 +85,7 @@ object ToolRegistry {
         register(site.bhavishya.agent.tool.impl.MapsTool())
         register(site.bhavishya.agent.tool.impl.WebSearchTool())
         register(PlayMediaTool())
+        register(SpeakTool())
         register(WhatsAppShareTool())
         // v4 files (Q146, Q161)
         register(site.bhavishya.agent.tool.impl.OpenFileTool())

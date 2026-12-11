@@ -9,6 +9,7 @@ import site.bhavishya.agent.agent.AgentConfig
 import site.bhavishya.agent.agent.AgentService
 import site.bhavishya.agent.agent.AgentServiceFactory
 import site.bhavishya.agent.agent.PipelineRouter
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.agent.skill.SkillExecutor
 import site.bhavishya.agent.agent.skill.SkillRegistry
 import site.bhavishya.agent.channel.Channel
@@ -83,10 +84,18 @@ class TaskOrchestrator(
             messageId = messageId,
             channel = channel,
             taskText = taskText,
-        )
+        ).also { acquired ->
+            if (acquired) {
+                site.bhavishya.agent.voice.TaskSpeech.endTask()
+                FloatingCircleManager.resetTaskNarration()
+            }
+        }
     }
 
-    private fun releaseTask(): TaskSessionState = taskSessionStore.release()
+    private fun releaseTask(): TaskSessionState {
+        site.bhavishya.agent.voice.TaskSpeech.endTask()
+        return taskSessionStore.release()
+    }
 
     fun isTaskRunning(): Boolean = taskSessionStore.isTaskRunning()
 
@@ -94,6 +103,7 @@ class TaskOrchestrator(
 
     fun cancelCurrentTask() {
         if (!taskSessionStore.markStopping()) return
+        site.bhavishya.agent.voice.TaskSpeech.endTask()
         if (::agentService.isInitialized) {
             agentService.cancel()
         }
@@ -112,7 +122,9 @@ class TaskOrchestrator(
         messageID: String,
         agentPromptOverride: String? = null,
         isFallback: Boolean = false,
+        responseStyle: ResponseStyle = ResponseStyle.TEXT,
     ) {
+        XLog.i(TAG, "startNewTask: messageID=$messageID, responseStyle=$responseStyle, isFallback=$isFallback")
         // Acquire task lock if not already held
         if (!isTaskRunning()) {
             if (!tryAcquireTask(messageID, channel, task)) {
@@ -224,7 +236,7 @@ class TaskOrchestrator(
                                     .let { g -> route.params.entries.fold(g) { acc, (k, v) -> acc.replace("{$k}", v) } }
                                 XLog.i(TAG, "Skill ${skill.id} failed, falling back to agent loop: $fallbackGoal")
                                 taskEventCallback?.invoke(TaskEvent.ToolAction("Retrying with AI agent"))
-                                startNewTask(channel, fallbackGoal, messageID, isFallback = true)
+                                startNewTask(channel, fallbackGoal, messageID, isFallback = true, responseStyle = responseStyle)
                             }
                         }, "skill-executor").start()
                         return
@@ -305,6 +317,9 @@ class TaskOrchestrator(
 
             override fun onToolCall(round: Int, toolId: String, toolName: String, parameters: String) {
                 XLog.d(TAG, "onToolCall: $toolId($toolName), $parameters")
+                if (toolId == "speak") {
+                    FloatingCircleManager.silenceTaskNarration()
+                }
                 // Don't show floating circle for finish tool (it's just completion, not a real action)
                 val isFinish = toolName == "finish" || toolId == "finish"
                 if (!floatingShown && !isFinish) {
@@ -466,7 +481,7 @@ class TaskOrchestrator(
                 FloatingCircleManager.setErrorState("Blocked by a system dialog.")
                 onTaskFinished()
             }
-        })
+        }, responseStyle = responseStyle)
     }
 
     private fun runQuickCommand(

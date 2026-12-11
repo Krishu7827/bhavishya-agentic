@@ -5,6 +5,11 @@ import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Properties
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 plugins {
     alias(libs.plugins.android.application)
@@ -58,6 +63,42 @@ android {
         versionName = readLocalOrEnvString("BHAVISHYA_VERSION_NAME", "0.8.0")
         buildConfigField("String", "VERSION_INFO", getVersionGit())
         buildConfigField("String", "APP_ORIGIN", "\"Bhavishya | bhavishya.site\"")
+        val voiceProperties = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+        }
+        val chirpKey = System.getenv("CHIRP_TTS_API_KEY")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: voiceProperties.getProperty("CHIRP_TTS_API_KEY", "").trim()
+        require(chirpKey.all { it.isLetterOrDigit() || it == '_' || it == '-' }) { "Invalid CHIRP_TTS_API_KEY format" }
+        // APK wrapping prevents plaintext storage, not extraction: the unwrap key ships too.
+        val (chirpPayload, chirpWrapKey) = if (chirpKey.isNotEmpty()) {
+            val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+            Base64.getEncoder().encodeToString(cipher.iv + cipher.doFinal(chirpKey.toByteArray(Charsets.UTF_8))) to
+                Base64.getEncoder().encodeToString(key.encoded)
+        } else {
+            voiceProperties.getProperty("CHIRP_TTS_KEY_PAYLOAD", "").trim() to
+                voiceProperties.getProperty("CHIRP_TTS_KEY_WRAP", "").trim()
+        }
+        require(chirpPayload.isEmpty() == chirpWrapKey.isEmpty()) { "Incomplete encrypted Chirp key configuration" }
+        if (chirpPayload.isNotEmpty()) {
+            val valid = try {
+                val payload = Base64.getDecoder().decode(chirpPayload)
+                val wrap = Base64.getDecoder().decode(chirpWrapKey)
+                require(payload.size > 28 && wrap.size == 32)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                    init(Cipher.DECRYPT_MODE, SecretKeySpec(wrap, "AES"), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
+                }
+                val plain = cipher.doFinal(payload.copyOfRange(12, payload.size)).toString(Charsets.UTF_8)
+                plain.isNotBlank() && plain.all { it.isLetterOrDigit() || it == '_' || it == '-' }
+            } catch (_: IllegalArgumentException) {
+                false
+            } catch (_: java.security.GeneralSecurityException) {
+                false
+            }
+            require(valid) { "Invalid encrypted Chirp key configuration; provision it again" }
+        }
+        buildConfigField("String", "CHIRP_TTS_KEY_PAYLOAD", "\"$chirpPayload\"")
+        buildConfigField("String", "CHIRP_TTS_KEY_WRAP", "\"$chirpWrapKey\"")
         buildConfigField("String", "BUILD_FINGERPRINT", "\"${getBuildFingerprint()}\"")
         // Plans are bought on bhavishya.site (Razorpay). The Play app must not sell or point to outside payment,
         // so it only shows the current plan. true = Google Play Billing inside the app (code kept, off).
@@ -70,8 +111,6 @@ android {
         getByName("debug") {
             isMinifyEnabled = false
             isShrinkResources = false
-            // Q239: DhVaani switched off (55× slower than speech on the test phone); Piper replaces it. Code kept.
-            buildConfigField("boolean", "DHVAANI_ENABLED", "false")
             buildConfigField("String", "AUTH_BASE_URL", "\"http://127.0.0.1:3000\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
@@ -85,7 +124,7 @@ android {
         // Same package as debug, so installing one replaces the other.
         create("live") {
             initWith(getByName("debug"))
-            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://65-2-231-144.sslip.io\"")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("debug")
         }
@@ -93,13 +132,11 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
-            // DhVaani is non-commercial licensed: keep off until written permission exists.
-            buildConfigField("boolean", "DHVAANI_ENABLED", "false")
-            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://65-2-231-144.sslip.io\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             buildConfigField("String", "RAZORPAY_KEY", "\"rzp_test_U3VNjVs3TkZ77z\"")
             isShrinkResources = true
-            buildConfigField("String", "AUTH_BASE_URL", "\"https://bhavishya.site/agentic\"")
+            buildConfigField("String", "AUTH_BASE_URL", "\"https://65-2-231-144.sslip.io\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"1047696225901-sujo59rj92o47q69o6fsvpiuc08785d3.apps.googleusercontent.com\"")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -123,6 +160,7 @@ android {
     packaging {
         resources {
             excludes += setOf(
+                "META-INF/INDEX.LIST",
                 "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE",
                 "META-INF/LICENSE.txt",
@@ -150,6 +188,8 @@ dependencies {
         exclude(group = "dev.langchain4j", module = "langchain4j-http-client-jdk")
     }
     implementation(libs.okhttp)
+    implementation("com.google.api.grpc:grpc-google-cloud-texttospeech-v1:2.105.0")
+    implementation("io.grpc:grpc-okhttp:1.85.1")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     implementation(libs.okhttp.logging)
     implementation(libs.retrofit)

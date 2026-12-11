@@ -17,30 +17,30 @@ object VoiceLang {
     private const val KEY = "voice_lang"
 
     /**
-     * [tag] = BCP-47 for output voice; [piper] = Piper's language code (voices.json "language.family");
+     * [tag] = BCP-47 for output voice;
      * [scriptStart] = first code point of the Unicode block its script uses (0 = Latin).
      */
-    data class Lang(val tag: String, val english: String, val native: String, val piper: String, val scriptStart: Int) {
+    data class Lang(val tag: String, val english: String, val native: String, val scriptStart: Int) {
         val isIndicScript get() = scriptStart in 0x0900..0x0D7F
         fun ownScript(c: Char) = scriptStart != 0 && c.code in scriptStart until scriptStart + 0x80
     }
 
-    val AUTO = Lang("auto", "Auto (as now)", "Auto", "", 0)
+    val AUTO = Lang("auto", "Auto (as now)", "Auto", 0)
     val ALL: List<Lang> = listOf(
         AUTO,
-        Lang("hi-IN", "Hindi", "हिन्दी", "hi", 0x0900),
-        Lang("en-IN", "English (India)", "English", "en", 0),
-        Lang("mr-IN", "Marathi", "मराठी", "mr", 0x0900),
-        Lang("bn-IN", "Bengali", "বাংলা", "bn", 0x0980),
-        Lang("gu-IN", "Gujarati", "ગુજરાતી", "gu", 0x0A80),
-        Lang("pa-IN", "Punjabi", "ਪੰਜਾਬੀ", "pa", 0x0A00),
-        Lang("or-IN", "Odia", "ଓଡ଼ିଆ", "or", 0x0B00),
-        Lang("ta-IN", "Tamil", "தமிழ்", "ta", 0x0B80),
-        Lang("te-IN", "Telugu", "తెలుగు", "te", 0x0C00),
-        Lang("kn-IN", "Kannada", "ಕನ್ನಡ", "kn", 0x0C80),
-        Lang("ml-IN", "Malayalam", "മലയാളം", "ml", 0x0D00),
-        Lang("ne-NP", "Nepali", "नेपाली", "ne", 0x0900),
-        Lang("ur-IN", "Urdu", "اردو", "ur", 0x0600),
+        Lang("hi-IN", "Hindi", "हिन्दी", 0x0900),
+        Lang("en-IN", "English (India)", "English", 0),
+        Lang("mr-IN", "Marathi", "मराठी", 0x0900),
+        Lang("bn-IN", "Bengali", "বাংলা", 0x0980),
+        Lang("gu-IN", "Gujarati", "ગુજરાતી", 0x0A80),
+        Lang("pa-IN", "Punjabi", "ਪੰਜਾਬੀ", 0x0A00),
+        Lang("or-IN", "Odia", "ଓଡ଼ିଆ", 0x0B00),
+        Lang("ta-IN", "Tamil", "தமிழ்", 0x0B80),
+        Lang("te-IN", "Telugu", "తెలుగు", 0x0C00),
+        Lang("kn-IN", "Kannada", "ಕನ್ನಡ", 0x0C80),
+        Lang("ml-IN", "Malayalam", "മലയാളം", 0x0D00),
+        Lang("ne-NP", "Nepali", "नेपाली", 0x0900),
+        Lang("ur-IN", "Urdu", "اردو", 0x0600),
     )
 
     fun current(): Lang = runCatching { KVUtils.getString(KEY, "auto") }.getOrNull()
@@ -70,14 +70,12 @@ object VoiceLang {
     /** Output guidance for both chat and task replies; the input language is independent. */
     fun promptSection(): String {
         val chirpLanguage = ChirpTts.selected()?.languageCode
-        val piperLanguage = if (chirpLanguage == null && PiperTts.isActive()) PiperTts.selected()?.family else null
         val l = chirpLanguage?.let { tag -> ALL.firstOrNull { it.tag == tag } }
-            ?: piperLanguage?.let { family -> ALL.firstOrNull { it.piper == family } }
             ?: current()
         val tag = chirpLanguage ?: l.tag
         if (tag == AUTO.tag) return ""
         val language = if (l.tag != tag) Locale.forLanguageTag(tag).getDisplayLanguage(Locale.ENGLISH) else l.english
-        XLog.d("VoiceLang", "prompt: output=$tag, source=${when { chirpLanguage != null -> "Chirp"; piperLanguage != null -> "Piper"; else -> "voice language" }}")
+        XLog.d("VoiceLang", "prompt: output=$tag, source=${if (chirpLanguage != null) "Chirp" else "voice language"}")
         return "\n\n## Spoken output language\nThe selected text-to-speech voice uses $language ($tag). " +
             "Speech recognition can accept a different input language. Unless the user explicitly asks for another " +
             "reply language, answer in $language${if (l.tag == tag && l.isIndicScript) " in its own script (not Roman letters)" else ""} " +

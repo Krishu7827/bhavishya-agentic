@@ -1,36 +1,71 @@
 package site.bhavishya.agent.voice
 
-import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaType
+import com.google.cloud.texttospeech.v1.AudioEncoding
+import com.google.cloud.texttospeech.v1.StreamingAudioConfig
+import com.google.cloud.texttospeech.v1.StreamingSynthesisInput
+import com.google.cloud.texttospeech.v1.StreamingSynthesizeConfig
+import com.google.cloud.texttospeech.v1.StreamingSynthesizeRequest
+import com.google.cloud.texttospeech.v1.StreamingSynthesizeResponse
+import com.google.cloud.texttospeech.v1.TextToSpeechGrpc
+import com.google.cloud.texttospeech.v1.VoiceSelectionParams
+import io.grpc.Metadata
+import io.grpc.Status
+import io.grpc.okhttp.OkHttpChannelBuilder
+import io.grpc.stub.ClientCallStreamObserver
+import io.grpc.stub.ClientResponseObserver
+import io.grpc.stub.MetadataUtils
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import site.bhavishya.agent.BuildConfig
-import site.bhavishya.agent.BhavishyaApplication
-import site.bhavishya.agent.auth.AuthApiException
-import site.bhavishya.agent.auth.AuthSession
 import site.bhavishya.agent.utils.KVUtils
 import site.bhavishya.agent.utils.XLog
-import java.io.ByteArrayOutputStream
-import java.io.IOException
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
-/** Backend-mediated Google Cloud voices. No Google credentials are stored on the phone. */
+/** Direct Google Cloud catalog and bidirectional Chirp streaming; no backend session. */
 object ChirpTts {
     private const val TAG = "ChirpTts"
     private const val KEY_SELECTION = "chirp_selection"
-    private const val MAX_CATALOG_BYTES = 2_000_000
-    private const val MAX_AUDIO_BYTES = 16_000_000
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .callTimeout(30, TimeUnit.SECONDS)
-        .followRedirects(false)
-        .build()
-    private val speakClient = client.newBuilder().callTimeout(9, TimeUnit.SECONDS).build()
+    private val client = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS).followRedirects(false).build()
+    private val channel by lazy { OkHttpChannelBuilder.forAddress("texttospeech.googleapis.com", 443)
+        .useTransportSecurity().maxInboundMessageSize(1_000_000).build() }
 
     data class Voice(val name: String, val languageCodes: List<String>, val gender: String)
     data class Selection(val name: String, val languageCode: String)
+
+    private val configuredKey: String by lazy {
+        check(BuildConfig.CHIRP_TTS_KEY_PAYLOAD.isNotBlank() && BuildConfig.CHIRP_TTS_KEY_WRAP.isNotBlank()) {
+            "Chirp key is missing from this build. Ask the developer to configure CHIRP_TTS_API_KEY."
+        }
+        try {
+            val payload = Base64.getDecoder().decode(BuildConfig.CHIRP_TTS_KEY_PAYLOAD)
+            val wrap = Base64.getDecoder().decode(BuildConfig.CHIRP_TTS_KEY_WRAP)
+            require(payload.size > 28 && wrap.size == 32) { "Invalid encrypted Chirp key size" }
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(wrap, "AES"), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
+            }
+            cipher.doFinal(payload.copyOfRange(12, payload.size)).toString(Charsets.UTF_8).also { key ->
+                require(key.isNotBlank() && key.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
+                    "Invalid decrypted Chirp key format"
+                }
+                XLog.i(TAG, "Embedded Chirp key decrypted for direct Google requests")
+            }
+        } catch (e: IllegalArgumentException) {
+            XLog.e(TAG, "Invalid embedded Chirp key envelope", e)
+            throw IllegalStateException("Chirp key configuration is invalid. Ask the developer to rebuild the app.", e)
+        } catch (e: java.security.GeneralSecurityException) {
+            XLog.e(TAG, "Embedded Chirp key decryption failed", e)
+            throw IllegalStateException("Chirp key could not be decrypted. Ask the developer to rebuild the app.", e)
+        }
+    }
+
+    private fun apiKey(): String = configuredKey
 
     fun selected(): Selection? {
         val saved = KVUtils.getString(KEY_SELECTION, "")
@@ -43,13 +78,10 @@ object ChirpTts {
 
     fun select(voice: Voice, language: String) {
         require(language in voice.languageCodes) { "Voice does not support $language" }
+        apiKey()
         XLog.i(TAG, "select: ${voice.name} ($language)")
         check(KVUtils.putString(KEY_SELECTION, JSONObject().put("name", voice.name)
-            .put("languageCode", language).toString())) {
-            "Could not save Chirp voice"
-        }
-        PiperTts.select(null)
-        DhVaani.select(false)
+            .put("languageCode", language).toString())) { "Could not save Chirp voice" }
     }
 
     fun clear() {
@@ -57,68 +89,76 @@ object ChirpTts {
         check(KVUtils.putString(KEY_SELECTION, "")) { "Could not clear Chirp voice" }
     }
 
-    /** Blocking: call from a worker thread. The server returns only voices currently available. */
     fun voices(): List<Voice> {
-        XLog.i(TAG, "loading Chirp catalog")
-        val response = call("GET", "/v1/tts/voices", null, client)
-        val list = JSONObject(response.toString(Charsets.UTF_8)).getJSONArray("voices")
-        val voices = (0 until list.length()).map { i ->
-            val item = list.getJSONObject(i)
-            val codes = item.getJSONArray("languageCodes")
-            Voice(item.getString("name"), (0 until codes.length()).map(codes::getString), item.optString("ssmlGender"))
+        XLog.i(TAG, "loading direct Google Chirp catalog")
+        val request = Request.Builder().url("https://texttospeech.googleapis.com/v1/voices")
+            .header("x-goog-api-key", apiKey()).build()
+        return client.newCall(request).execute().use { response ->
+            check(response.isSuccessful) { "Chirp catalog failed (HTTP ${response.code}). Check the build key, restrictions and Cloud TTS API access." }
+            val source = checkNotNull(response.body).source()
+            check(!source.request(2_000_001)) { "Chirp catalog is too large." }
+            val list = JSONObject(source.readUtf8()).getJSONArray("voices")
+            (0 until list.length()).map { i ->
+                val item = list.getJSONObject(i)
+                val codes = item.getJSONArray("languageCodes")
+                Voice(item.getString("name"), (0 until codes.length()).map(codes::getString), item.optString("ssmlGender"))
+            }.filter { it.name.contains("-Chirp3-HD-") }.also { XLog.i(TAG, "direct catalog loaded: ${it.size} voices") }
         }
-        XLog.i(TAG, "catalog loaded: ${voices.size} voices, ${voices.flatMap { it.languageCodes }.distinct().size} languages")
-        return voices
     }
 
-    /** Blocking; throws with a user-facing reason so the caller can fall back to Android TTS. */
-    fun synthesize(text: String, selection: Selection, tone: String? = null): VoiceTts.Audio {
-        XLog.i(TAG, "synthesize: ${selection.name} (${selection.languageCode}), chars=${text.length}, tone=${tone ?: "neutral"}")
-        val payload = JSONObject().put("text", text).put("voice", selection.name)
-            .put("languageCode", selection.languageCode)
-        if (tone != null) payload.put("tone", tone)
-        val audio = call("POST", "/v1/tts/synthesize", payload, speakClient)
-        if (audio.isEmpty()) throw IOException("Chirp returned empty audio.")
-        XLog.i(TAG, "synthesize succeeded: bytes=${audio.size}")
-        return VoiceTts.Audio(audio, isMp3 = true)
+    private sealed interface Event {
+        class Audio(val bytes: ByteArray) : Event
+        class Failed(val code: Status.Code) : Event
+        data object Done : Event
     }
 
-    private fun call(method: String, path: String, payload: JSONObject?, http: OkHttpClient): ByteArray {
-        val session = AuthSession.getInstance(BhavishyaApplication.instance)
-        if (session.state.value !is AuthSession.State.Available) throw IOException("Sign in to use Chirp.")
-        return runBlocking {
-            session.withAuth { token ->
-                val builder = Request.Builder().url(BuildConfig.AUTH_BASE_URL.trimEnd('/') + path)
-                    .header("Authorization", "Bearer $token")
-                if (payload == null) builder.get() else builder.post(payload.toString().toRequestBody("application/json".toMediaType()))
-                http.newCall(builder.build()).execute().use { response ->
-                    val limit = if (payload == null) MAX_CATALOG_BYTES else MAX_AUDIO_BYTES
-                    val bytes = response.body?.byteStream()?.use { stream ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val read = stream.read(buffer)
-                            if (read == -1) break
-                            if (output.size() + read > limit) throw IOException("Chirp response is too large.")
-                            output.write(buffer, 0, read)
-                        }
-                        output.toByteArray()
-                    } ?: ByteArray(0)
-                    XLog.i(TAG, "$method $path status=${response.code}")
-                    if (!response.isSuccessful) {
-                        val error = runCatching { JSONObject(bytes.toString(Charsets.UTF_8)).getJSONObject("error") }.getOrNull()
-                        val code = error?.optString("code").orEmpty()
-                        if (response.code == 401) throw AuthApiException(401, code)
-                        if (response.code == 400 && code == "INVALID_REQUEST" && payload?.has("tone") == true) {
-                            throw IOException("Chirp backend rejected the emotion request. Check backend tone support and speech length.")
-                        }
-                        val message = error?.optString("message")?.takeIf(String::isNotBlank)
-                            ?: "Chirp is unavailable (HTTP ${response.code})."
-                        throw IOException(message)
+    internal fun stream(text: String, selection: Selection, sink: SpeechStream, tone: String? = null) {
+        sink.checkActive()
+        val headers = Metadata().apply { put(Metadata.Key.of("x-goog-api-key", Metadata.ASCII_STRING_MARSHALLER), apiKey()) }
+        val queue = ArrayBlockingQueue<Event>(2)
+        var audioBytes = 0L
+        var control: ClientCallStreamObserver<StreamingSynthesizeRequest>? = null
+        var cancellation: java.io.Closeable? = null
+        val observer = object : ClientResponseObserver<StreamingSynthesizeRequest, StreamingSynthesizeResponse> {
+            override fun beforeStart(requestStream: ClientCallStreamObserver<StreamingSynthesizeRequest>) {
+                control = requestStream
+                requestStream.disableAutoRequestWithInitial(1)
+                cancellation = sink.onCancel { requestStream.cancel("Speech cancelled", null) }
+            }
+            override fun onNext(value: StreamingSynthesizeResponse) {
+                check(queue.offer(Event.Audio(value.audioContent.toByteArray()))) { "Chirp flow-control overflow" }
+            }
+            override fun onError(t: Throwable) { queue.offer(Event.Failed(Status.fromThrowable(t).code)) }
+            override fun onCompleted() { queue.offer(Event.Done) }
+        }
+        XLog.i(TAG, "stream start voice=${selection.name} chars=${text.length} tone=${tone ?: "neutral"}")
+        val requests = TextToSpeechGrpc.newStub(channel).withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers))
+            .withDeadlineAfter(60, TimeUnit.SECONDS).streamingSynthesize(observer)
+        try {
+            sink.checkActive()
+            val audio = StreamingAudioConfig.newBuilder().setAudioEncoding(AudioEncoding.PCM).setSampleRateHertz(24000)
+                .setSpeakingRate(when (tone) { "gentle" -> 0.92; "cheerful" -> 1.08; else -> 1.0 })
+            val config = StreamingSynthesizeConfig.newBuilder().setVoice(VoiceSelectionParams.newBuilder()
+                .setLanguageCode(selection.languageCode).setName(selection.name)).setStreamingAudioConfig(audio)
+            requests.onNext(StreamingSynthesizeRequest.newBuilder().setStreamingConfig(config).build())
+            requests.onNext(StreamingSynthesizeRequest.newBuilder().setInput(StreamingSynthesisInput.newBuilder().setText(text)).build())
+            requests.onCompleted()
+            while (true) {
+                sink.checkActive()
+                when (val event = queue.poll(100, TimeUnit.MILLISECONDS)) {
+                    null -> Unit
+                    is Event.Audio -> { audioBytes += event.bytes.size; sink.write(event.bytes); control?.request(1) }
+                    is Event.Failed -> error("Chirp streaming failed (${event.code}). Check connectivity, API key restrictions, Cloud TTS access and quota.")
+                    Event.Done -> {
+                        check(audioBytes > 0 && audioBytes % 2 == 0L) { "Chirp returned empty or incomplete PCM audio." }
+                        XLog.i(TAG, "stream upstream complete voice=${selection.name} bytes=$audioBytes")
+                        return
                     }
-                    bytes
                 }
             }
+        } finally {
+            control?.cancel("Speech stream closed", null)
+            cancellation?.close()
         }
     }
 }

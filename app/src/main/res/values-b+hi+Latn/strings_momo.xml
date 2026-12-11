@@ -2,6 +2,36 @@
 <!-- Generated from the Bhavishya lines sheet (one row = one key, three languages). -->
 <!-- Limits: labels ≤3 words, buttons ≤4, helper ≤8, bubble/toast/status ≤6. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="tool_name_speak">Taiyaar awaaz sunao</string>
+    <string name="speak_tool_failed">Awaaz nahi chali: %1$s</string>
+
+    <string name="bv_subtitle">Apni pasand ki voice chuno.</string>
+    <string name="bv_current">Chuni voice: %1$s · %2$s</string>
+    <string name="bv_preview">Suno</string>
+    <string name="bv_loading">Taiyar ho raha…</string>
+    <string name="bv_playing">Streaming preview…</string>
+    <string name="bv_media_muted">Media volume badhao, phir try karo.</string>
+    <string name="bv_audio_output">Media volume aur connected headphones ya Bluetooth use honge.</string>
+    <string name="bv_use">Voice chuno</string>
+    <string name="bv_selected">Chuni hui</string>
+    <string name="bv_previous">Pichhli</string>
+    <string name="bv_next">Agli</string>
+    <string name="bv_usage">App developer ki key se seedhe Google ki streaming awaaz. Google Cloud ka charge lag sakta hai.</string>
+    <string name="vs_stream_model_migrated">Gemini awaaz ab streaming model par hai. Tumhari saved key aur voice nahi badli.</string>
+    <string name="vs_removed_engine_migrated">Piper aur DhVaani hata diye gaye. Ab bachi hui cloud ya Android awaaz chalegi. Downloaded files nahi hatayi gayi.</string>
+    <string name="vs_preview_cancelled">Voice preview ruk gaya. Nayi key ya voice save nahi hui.</string>
+    <string name="vs_settings_unreadable">Voice settings load nahi hui. Voice replies mein saved key hatao ya badlo.</string>
+    <string name="bv_stop">Bolna roko</string>
+    <string name="bv_other_instead">Doosri voice use karo</string>
+    <string name="bv_other">Doosri voices</string>
+    <string name="bv_hide_other">Doosri voices chhupao</string>
+    <string name="bv_retry">Phir try karo</string>
+    <string name="bv_load_failed">Voices load nahi hui.</string>
+    <string name="bv_empty">Voices available nahi. Baad mein try karo.</string>
+    <string name="bv_preview_failed">Yeh voice nahi suna sake.</string>
+    <string name="bv_save_failed">Voice choice save nahi hui.</string>
+    <string name="bv_saved_provider">Saved %1$s voice</string>
+    <string name="bv_play_active">Current voice suno</string>
 
     <!-- Common -->
     <string name="common_cancel">Rehne do</string>
@@ -575,7 +605,7 @@
 
     <!-- Voice -->
     <string name="vs_head">Asli jaisi awaaz (optional)</string>
-    <string name="vs_body">Apni Gemini (Google AI Studio) ya ElevenLabs key daalo, Bhavishya usi awaaz mein bolega. Key is phone pe encrypted rehti hai aur sirf usi provider ko jaati hai; kharcha tumhare account pe. Key na ho to phone ki awaaz chalegi.</string>
+    <string name="vs_body">Apni Gemini (Google AI Studio) ya ElevenLabs key daalo. Jawabon mein use karne ke liye pehle upar chuni voice ka selection hatao. Key is phone pe encrypted rehti hai aur sirf usi provider ko jaati hai; kharcha tumhare account pe. Phone ki awaaz fallback hai.</string>
     <string name="vs_test_phone">Phone ki awaaz suno</string>
     <string name="vs_on">%1$s awaaz chalu ✓</string>
     <string name="vs_key_line">Key %1$s · %2$s awaaz</string>
@@ -586,25 +616,8 @@
     <string name="vs_checking">%1$s se key check ho rahi…</string>
     <string name="vs_check_hint">Paste karte hi key check hogi.</string>
     <string name="vs_test_save">Check karke save karo</string>
-    <string name="vs_dh_title">DhVaani awaaz (optional, naya)</string>
-    <string name="vs_dh_in_use">Chalu hai. Na chale to phone ki awaaz.</string>
-    <string name="vs_dh_about">Phone pe hi chalta hai. Lagbhag 177 MB aur tumhari awaaz ki chhoti recording chahiye.</string>
-    <string name="vs_dh_downloading">Download ho raha…</string>
-    <string name="vs_dh_download">Download karo (~177 MB)</string>
-    <string name="vs_dh_stop_rec">Recording roko</string>
-    <string name="vs_dh_rec_again">Phir se record karo</string>
-    <string name="vs_dh_rec">Meri awaaz record karo</string>
-    <string name="vs_dh_use_phone">Phone ki awaaz lagao</string>
-    <string name="vs_dh_use">DhVaani lagao</string>
-    <string name="vs_dh_delete">DhVaani files hatao</string>
-    <string name="vs_dh_starting">Download shuru… ye screen khuli rakho.</string>
-    <string name="vs_dh_downloaded">Download ho gaya. Ab awaaz record karo.</string>
-    <string name="vs_dh_need_mic">Mic ki ijazat do, phir Record dabao.</string>
-    <string name="vs_dh_recording">Recording… upar ki line padho, phir Roko dabao.</string>
-    <string name="vs_dh_rec_fail">Record nahi hua (%1$s).</string>
-    <string name="vs_dh_saved">Awaaz save ho gayi.</string>
     <string name="vs_paste_first">Pehle key paste karo.</string>
-    <string name="vs_key_ok">%1$s key chal gayi, save ho gayi. Ab Bhavishya sunai dena chahiye.</string>
+    <string name="vs_key_ok">%1$s ka streaming preview poora hua. Key save ho gayi.</string>
     <string name="vs_key_bad">%1$s Key save nahi hui.</string>
     <string name="vs_remove_q">Awaaz ki key hatayein?</string>
     <string name="vs_remove_body">Key is phone se hat jayegi, jawab phone ki awaaz mein.</string>
@@ -1148,23 +1161,6 @@ Kya galat hua: </string>
     <string name="vs_voice_id_ok">Awaaz save ho gayi. Ab Bhavishya isi me bolega.</string>
     <string name="vs_voice_id_bad">Yeh awaaz nahi chali: %1$s</string>
     <string name="vs_lang_title">Awaaz ki bhasha</string>
-    <string name="vs_lang_sub">Momo is bhasha me jawab bolega. Phone support kare to mic aapki boli ki bhasha auto detect karne ki koshish karega.</string>
+    <string name="vs_lang_sub">Doosri voices ke jawab ki bhasha. Upar ki voices wahin chuni bhasha use karti hain. Phone support kare to mic aapki boli ki bhasha auto detect karne ki koshish karega.</string>
     <string name="vs_lang_change">Bhasha badlo</string>
-    <string name="vs_piper_title">Phone ki awaaz (Piper, bina internet)</string>
-    <string name="vs_piper_sub">%1$s ki awaazein jo isi phone par chalti hain.</string>
-    <string name="vs_piper_pick_lang">Upar awaaz ki bhasha chuno, phir uski phone wali awaazein dikhengi.</string>
-    <string name="vs_piper_not_here">Piper abhi is phone par %1$s nahi padh sakta; phone ki Google awaaz bolegi.</string>
-    <string name="vs_piper_load">Awaazein dikhao</string>
-    <string name="vs_piper_loading">Awaazon ki list aa rahi hai…</string>
-    <string name="vs_piper_none">Piper me abhi %1$s ki awaaz nahi hai; phone ki Google awaaz bolegi.</string>
-    <string name="vs_piper_download">Download</string>
-    <string name="vs_piper_use">Lagao</string>
-    <string name="vs_piper_in_use">Lagi hui hai</string>
-    <string name="vs_piper_delete">Hatao</string>
-    <string name="vs_piper_all">Piper ki saari bhashayein (%1$d)</string>
-    <string name="vs_piper_all_title">Piper me yeh bhashayein hain</string>
-    <string name="vs_piper_on_phone">%1$s · %2$d awaazein · is phone par padh sakta hai</string>
-    <string name="vs_piper_google">%1$s · %2$d awaazein · phone ki Google awaaz bolegi</string>
-    <string name="vs_piper_failed">Awaazon ki list nahi aayi. Internet dekho.</string>
-    <string name="vs_piper_saved">Ab Momo ki awaaz %1$s hai.</string>
 </resources>

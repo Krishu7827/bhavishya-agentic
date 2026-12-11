@@ -16,6 +16,7 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import android.text.format.DateUtils
 import android.widget.Toast
+import site.bhavishya.agent.agent.ResponseStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -1194,7 +1195,7 @@ internal fun MoComposer(
     onClearReply: () -> Unit,
     prefillText: String,
     onPrefillConsumed: () -> Unit,
-    onSend: (String) -> Unit,
+    onSend: (String, ResponseStyle) -> Unit,
     onStop: () -> Unit,
     onAttach: (() -> Unit)?,
     colors: BhavishyaColors,
@@ -1231,6 +1232,7 @@ internal fun MoComposer(
                 val joined = if (t.isBlank()) spoken else (if (t.endsWith(" ")) t else "$t ") + spoken
                 value = TextFieldValue(joined, TextRange(joined.length))
                 dictated = true
+                XLog.d("MoComposer", "recognized draft: responseStyle=${ResponseStyle.SPOKEN}")
             } else {
                 Toast.makeText(context, R.string.voice_input_error, Toast.LENGTH_SHORT).show()
             }
@@ -1262,6 +1264,8 @@ internal fun MoComposer(
     LaunchedEffect(prefillText) {
         if (prefillText.isNotEmpty()) {
             value = TextFieldValue(prefillText, TextRange(prefillText.length))
+            dictated = false
+            XLog.d("MoComposer", "prefilled draft: responseStyle=${ResponseStyle.TEXT}")
             onPrefillConsumed()
             runCatching { focus.requestFocus() }
             keyboard?.show()
@@ -1281,6 +1285,7 @@ internal fun MoComposer(
             site.bhavishya.agent.utils.SessionTrace.note(text.removePrefix("#").trim())
             Toast.makeText(context, "Note saved for the test report", Toast.LENGTH_SHORT).show()
             value = TextFieldValue("")
+            dictated = false
             return
         }
         if (text.isEmpty() || !enabled || isAwaitingReply) return
@@ -1292,9 +1297,11 @@ internal fun MoComposer(
             site.bhavishya.agent.voice.VoiceWords.learnFromRetype(text)
             site.bhavishya.agent.voice.VoiceWords.learnTyped(text)
         }
+        val responseStyle = if (dictated) ResponseStyle.SPOKEN else ResponseStyle.TEXT
+        XLog.i("MoComposer", "send: responseStyle=$responseStyle")
         dictated = false
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        onSend(full)
+        onSend(full, responseStyle)
         onClearReply()
         value = TextFieldValue("")
     }
@@ -1342,7 +1349,14 @@ internal fun MoComposer(
             }
             BasicTextField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = {
+                    val replacingAll = value.text.isNotEmpty() && value.selection.length == value.text.length && it.text != value.text
+                    if (dictated && (it.text.isBlank() || replacingAll)) {
+                        dictated = false
+                        XLog.d("MoComposer", "dictated draft cleared/replaced: responseStyle=${ResponseStyle.TEXT}")
+                    }
+                    value = it
+                },
                 enabled = enabled,
                 textStyle = TextStyle(fontFamily = MomoType.Body, fontSize = 16.sp, lineHeight = 22.sp, color = colors.textPrimary),
                 cursorBrush = SolidColor(colors.accent),

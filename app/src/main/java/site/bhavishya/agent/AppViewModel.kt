@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import site.bhavishya.agent.BhavishyaApplication.Companion.appViewModelInstance
 import site.bhavishya.agent.TaskEvent
 import site.bhavishya.agent.agent.AgentConfig
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.agent.llm.ModelConfigRepository
 import site.bhavishya.agent.channel.Channel
 import site.bhavishya.agent.channel.ChannelManager
@@ -54,8 +55,10 @@ class AppViewModel : ViewModel() {
         task: String,
         taskId: String,
         agentPromptOverride: String? = null,
+        responseStyle: ResponseStyle = ResponseStyle.TEXT,
         onEvent: (TaskEvent) -> Unit,
     ) {
+        XLog.i(TAG, "startTask: taskId=$taskId, responseStyle=$responseStyle")
         onBeforeTask?.invoke()
         taskOrchestrator.taskEventCallback = onEvent
         val needsModel = site.bhavishya.agent.agent.QuickCommand.parse(task) == null
@@ -63,7 +66,9 @@ class AppViewModel : ViewModel() {
             onEvent(TaskEvent.Failed("AI service not ready"))
             return
         }
-        taskOrchestrator.startNewTask(Channel.LOCAL, task, taskId, agentPromptOverride = agentPromptOverride)
+        taskOrchestrator.startNewTask(
+            Channel.LOCAL, task, taskId, agentPromptOverride = agentPromptOverride, responseStyle = responseStyle,
+        )
     }
 
     fun stopTask() {

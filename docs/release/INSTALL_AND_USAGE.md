@@ -36,11 +36,24 @@ Requirements: Android Studio (JDK 17), Android SDK 36, a phone with Android 9+ (
 ```bash
 cd pokeclaw
 ./gradlew :app:assembleDebug   # talks to http://127.0.0.1:3000 (use: adb reverse tcp:3000 tcp:3000)
-./gradlew :app:assembleLive    # debug build, talks to https://bhavishya.site/agentic
+./gradlew :app:assembleLive    # debug build, talks to https://65-2-231-144.sslip.io
 ./gradlew :app:bundleRelease   # Play Store AAB (needs KEYSTORE_FILE/PASSWORD/KEY_ALIAS/KEY_PASSWORD in local.properties)
 adb install -r app/build/outputs/apk/live/*.apk
 ```
 Debug and live builds share the package name: installing one replaces the other.
+
+Both `live` and `release` now use `https://65-2-231-144.sslip.io` as the backend root (no `/agentic` prefix). Auth, subscription and chat share this base URL; Chirp TTS calls Google directly. Debug stays on localhost. Rebuild and install the matching variant to apply this change; an already-installed APK does not change automatically. Public health: `curl https://65-2-231-144.sslip.io/health`. The `/agentic` deployment examples above describe the previous host; the new server must expose backend routes at its root and have its matching `PUBLIC_BASE_URL` configured by the operator. Changing the app URL does not deploy or reconfigure the server.
+
+### Client-side voice streaming (unreleased; device acceptance pending)
+
+- Chirp: supply `CHIRP_TTS_API_KEY` through the build environment (legacy untracked root `local.properties` input is also accepted). A nonblank environment value takes precedence. Gradle wraps the value using AES-256-GCM; generated BuildConfig/APK fields contain only the encrypted payload and unwrap key, never a plaintext API-key field. Never commit credentials. Enable Google Cloud Text-to-Speech and billing for its project. A build without provisioning still builds, but Chirp catalog/synthesis reports a missing-key error; there is no backend or automatic voice fallback.
+- Persistent encrypted provisioning: untracked root `local.properties` may instead contain `CHIRP_TTS_KEY_PAYLOAD` and `CHIRP_TTS_KEY_WRAP`. Both are Base64: payload = 12-byte IV + ciphertext + 16-byte authentication tag; wrap = random 32-byte AES key. Generate these together from the intended API key, keep the file owner-only, and do not retain a plaintext `CHIRP_TTS_API_KEY` entry. Gradle authenticates/decrypts the pair before packaging; incomplete/malformed envelopes fail the build. Explicit plaintext input takes precedence over this pair and is wrapped afresh; it does not overwrite the persisted pair. The installed debug build uses persistent encrypted provisioning, so normal rebuilds retain its key.
+- Catalog: HTTPS `texttospeech.googleapis.com/v1/voices`. Synthesis: TLS/HTTP2 gRPC `texttospeech.googleapis.com:443`, `StreamingSynthesize`, authenticated with `x-goog-api-key`. Speech goes directly from the app to Google, independently of app sign-in/backend TTS quotas; Google Cloud charges apply.
+- An APK-embedded key is extractable, **not a secret**. Encryption here is obfuscation: the APK contains the unwrap key and decrypts the API key in memory; the encrypted local pair is likewise recoverable. It is not Android Keystore protection. Use a dedicated key, API restrictions, monitored quotas/budgets and rotation. Confirm any application restrictions against the actual Android gRPC transport before distribution; the host API-key probe does not certify Android-restricted keys. Do not disable restrictions just to bypass an authentication error.
+- ElevenLabs and Gemini retain user-supplied encrypted keys. ElevenLabs uses its streaming PCM endpoint; Gemini uses Interactions SSE with `gemini-3.8-flash-tts`. Saved legacy Gemini TTS model selections migrate with a notice, preserving key/voice. Model access and billing can differ; no silent model retry.
+- Replies, narration, voice previews/key tests and `speak(text)` consume cloud PCM incrementally rather than waiting for a complete audio file. Long text uses bounded sequential synthesis segments. The tool now takes only exact `text` (1–6000 characters), begins synthesis at the call, and returns after playback drains; old prepare/play/release IDs are rejected. The model still chooses microphone, recording and send controls. Playback success does not verify recording or delivery.
+- Android TTS remains available: ordinary speech is engine-controlled, while the tool buffers native synthesis before speaker-routed playback and reports `streaming=false`. Failed/timed-out speech is not automatically replayed. Piper/DhVaani code and controls are removed; selected-engine flags migrate with a notice, downloaded user files remain untouched, and wakeword ONNX is retained.
+- Interrupted, muted, unsupported, empty or incomplete streams report errors instead of success or replay. Keys/voice changes save only after their uncancelled preview completes. Release still requires the [TS1–TS5/device QA gates](../../QA_CHECKLIST.md).
 
 ## 3. Using the app
 1. Sign in with Google. New accounts get a "friend's referral code" step (Skip is fine).

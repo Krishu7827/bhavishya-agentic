@@ -21,6 +21,7 @@ import site.bhavishya.agent.TaskEvent
 import site.bhavishya.agent.agent.DirectDeviceDataGuard
 import site.bhavishya.agent.agent.PipelineRouter
 import site.bhavishya.agent.agent.QuickCommand
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.agent.TaskPromptEnvelope
 import site.bhavishya.agent.service.BhavishyaAccessibilityService
 import site.bhavishya.agent.service.ForegroundService
@@ -68,7 +69,8 @@ class TaskFlowController(
     private var taskSteps = 0
     private var taskTokens = ""
 
-    fun sendTask(text: String) {
+    fun sendTask(text: String, responseStyle: ResponseStyle = ResponseStyle.TEXT) {
+        XLog.i(TAG, "sendTask: responseStyle=$responseStyle")
         if (appViewModel.isTaskRunning()) {
             addSystem("Another task is still running. Stop it first.")
             onTaskTerminal?.invoke(TaskEvent.Failed("Another task is still running. Stop it first."))
@@ -129,7 +131,7 @@ class TaskFlowController(
                     val connected = BhavishyaAccessibilityService.awaitRunning(5000)
                     activity.runOnUiThread {
                         if (connected) {
-                            sendTask(text)
+                            sendTask(text, responseStyle)
                         } else {
                             Toast.makeText(activity, activity.getString(R.string.task_access_no_connect), Toast.LENGTH_LONG).show()
                             addSystem("Accessibility service didn't connect. Go to Settings and toggle it off then on.")
@@ -183,7 +185,7 @@ class TaskFlowController(
 
             activity.runOnUiThread {
                 try {
-                    appViewModel.startTask(text, taskId, agentPromptOverride = agentPromptOverride) { event ->
+                    appViewModel.startTask(text, taskId, agentPromptOverride = agentPromptOverride, responseStyle = responseStyle) { event ->
                         activity.runOnUiThread { handleTaskEvent(event) }
                     }
                 } catch (e: Exception) {

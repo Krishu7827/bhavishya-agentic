@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import site.bhavishya.agent.TaskEvent
+import site.bhavishya.agent.agent.ResponseStyle
 import site.bhavishya.agent.automation.ExternalAutomationContract
 import site.bhavishya.agent.automation.ExternalAutomationEntrypoint
 import site.bhavishya.agent.appViewModel
@@ -44,6 +45,7 @@ class ComposeChatActivity : ComponentActivity() {
         private const val EXTRA_CHAT = "chat"
         /** With EXTRA_TASK: start the task in a new chat (app-icon "Speak a task" shortcut). */
         const val EXTRA_NEW_CHAT = "new_chat"
+        const val EXTRA_SPOKEN = "spoken"
         /** From Momo's long-press menu: open the auto-reply people picker. */
         const val EXTRA_OPEN_AUTO_REPLY = "open_auto_reply"
         /** Files to attach in the chat (paths): Files → "Send with Momo", "Share to Bhavishya". */
@@ -184,13 +186,13 @@ class ComposeChatActivity : ComponentActivity() {
         // so they land in this chat thread.
         FloatingCircleManager.onVoiceTask = { text ->
             // No permission sheet here: the user is in another app; sendTask reports what is missing.
-            runOnUiThread { taskFlowController.sendTask(text) }
+            runOnUiThread { taskFlowController.sendTask(text, ResponseStyle.SPOKEN) }
         }
         // App-icon long-press "Speak a task": same flow, but in a fresh chat thread.
         FloatingCircleManager.onVoiceTaskNewChat = { text ->
             runOnUiThread {
                 if (!appViewModel.isTaskRunning()) newChat()
-                taskFlowController.sendTask(text)
+                taskFlowController.sendTask(text, ResponseStyle.SPOKEN)
             }
         }
 
@@ -239,7 +241,7 @@ class ComposeChatActivity : ComponentActivity() {
                 sessionTokens = _sessionTokens.value,
                 sessionCost = _sessionCost.value,
                 onSendChat = { text -> withPermissions { sendChat(text) } },
-                onSendTask = { text -> withPermissions { taskFlowController.sendTask(text) } },
+                onSendTask = { text, style -> withPermissions { taskFlowController.sendTask(text, style) } },
                 onStartMonitor = { target -> withPermissions { taskFlowController.startMonitor(target) } },
                 onSendDirectMessage = { contact, app, message ->
                     withPermissions { taskFlowController.sendTask("send \"$message\" to $contact on $app") }
@@ -522,8 +524,8 @@ class ComposeChatActivity : ComponentActivity() {
     /** Always true: AI is the backend gateway (sign-in/plan/quota are checked per request). */
     private fun requireCloudModelForUi(): Boolean = true
 
-    private fun sendChat(text: String) {
-        if (requireCloudModelForUi()) chatSessionController.sendChat(text)
+    private fun sendChat(text: String, responseStyle: ResponseStyle = ResponseStyle.TEXT) {
+        if (requireCloudModelForUi()) chatSessionController.sendChat(text, responseStyle)
     }
 
     private fun handleIntentAutomation(intent: Intent?, initialDelayMs: Long) {
@@ -553,7 +555,9 @@ class ComposeChatActivity : ComponentActivity() {
         val automationText = taskText ?: chatText ?: return
         val isTask = taskText != null
         val inNewChat = isTask && intent?.getBooleanExtra(EXTRA_NEW_CHAT, false) == true
+        val responseStyle = if (intent?.getBooleanExtra(EXTRA_SPOKEN, false) == true) ResponseStyle.SPOKEN else ResponseStyle.TEXT
         intent?.removeExtra(EXTRA_NEW_CHAT)
+        intent?.removeExtra(EXTRA_SPOKEN)
         captureExternalAutomationCallback(intent, isTask)
 
         XLog.i(
@@ -566,11 +570,11 @@ class ComposeChatActivity : ComponentActivity() {
             override fun run() {
                 if (isTask) {
                     if (inNewChat && !appViewModel.isTaskRunning()) newChat()
-                    taskFlowController.sendTask(automationText)
+                    taskFlowController.sendTask(automationText, responseStyle)
                     return
                 }
                 if (chatSessionController.isModelReady()) {
-                    sendChat(automationText)
+                    sendChat(automationText, responseStyle)
                 } else {
                     handler.postDelayed(this, 1000)
                 }

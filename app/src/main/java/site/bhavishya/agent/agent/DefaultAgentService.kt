@@ -119,7 +119,8 @@ class DefaultAgentService : AgentService {
         XLog.i(TAG, "Agent config updated, new model: ${config.modelName}")
     }
 
-    override fun executeTask(userPrompt: String, callback: AgentCallback) {
+    override fun executeTask(userPrompt: String, callback: AgentCallback, responseStyle: ResponseStyle) {
+        XLog.i(TAG, "executeTask: responseStyle=$responseStyle")
         if (running.get()) {
             callback.onError(0, IllegalStateException("Agent is already running a task"), 0)
             return
@@ -177,7 +178,7 @@ class DefaultAgentService : AgentService {
         taskFuture = executor?.submit {
             try {
                 consent.run {
-                    runAgentLoop(userPrompt, callbackProxy)
+                    runAgentLoop(userPrompt, callbackProxy, responseStyle)
                 }
             } catch (e: Exception) {
                 if (terminalCallback == null) {
@@ -442,7 +443,7 @@ class DefaultAgentService : AgentService {
 
     // ==================== Main Execution Loop ====================
 
-    private fun runAgentLoop(userPrompt: String, callback: AgentCallback) {
+    private fun runAgentLoop(userPrompt: String, callback: AgentCallback, responseStyle: ResponseStyle) {
         // Pre-flight check
         preCheck()?.let {
             callback.onError(0, RuntimeException(it), 0)
@@ -496,7 +497,9 @@ class DefaultAgentService : AgentService {
                 "last_task" to TaskMemory.promptSection(rawUserRequest),
                 "files" to site.bhavishya.agent.files.FileInspector.promptSection(rawUserRequest))
             append(buildDeviceContext())
+            append(responseStyle.promptSection())
         }
+        XLog.i(TAG, "runAgentLoop: responseStyle=$responseStyle, style applied to system prompt")
 
         val messages = mutableListOf<ChatMessage>()
         messages.add(SystemMessage.from(fullSystemPrompt))

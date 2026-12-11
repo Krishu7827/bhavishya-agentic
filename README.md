@@ -93,6 +93,8 @@ At its core, it is becoming a **mobile agent harness**:
 - playbooks, rules, and guards that can be iterated against real device QA
 - a product shell on top so the same harness is usable by normal people, not just developers
 
+Unreleased voice work: direct client-side Chirp, ElevenLabs and Gemini incremental audio playback now share replies, narration, previews and the generic `speak(text)` tool. Piper/DhVaani are removed; Android TTS remains an engine-controlled exception. Device/provider acceptance is pending; this is not a release or latency claim. See [voice setup and limitations](docs/release/INSTALL_AND_USAGE.md#client-side-voice-streaming-unreleased-device-acceptance-pending).
+
 That distinction matters. The long-term goal is not to hardcode one-off app flows forever. The goal is to build the strongest practical harness for AI phone agents on Android, then ship product experiences on top of that foundation.
 
 That is also why the project invests so heavily in:
